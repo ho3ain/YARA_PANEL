@@ -3014,6 +3014,123 @@ paths:
                 items:
                   $ref: '#/components/schemas/Prescription'
 
+  /pharmacy/customers:
+    get:
+      tags: [pharmacy]
+      summary: 'List THIS pharmacy''s customers (>=1 prescription at the pharmacy) with activity aggregates'
+      description: >-
+        OPS-061. Customer definition (Decision Log row 17, PO-SIGNED): a
+        patient with >=1 prescription at THIS pharmacy
+        (prescriptions.pharmacy_id); refill requests are an activity signal,
+        never membership. Scope is server-derived from the actor's ACTIVE
+        membership — there is no global patient listing and no client
+        pharmacy_id parameter. Identity (name) fields require the
+        `pharmacy.customer.pii.read` permission (seeded to `pharmacist`).
+        The projection NEVER includes measurements, symptoms, notes or
+        diagnoses. Every read is audited as `pharmacy.customer.view`
+        (ids/counts only). Deterministic order: last prescription desc,
+        patient_id asc.
+      parameters:
+        - { in: query, name: page, required: false, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: limit, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200':
+          description: Paginated customer list for the actor's pharmacy
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pharmacy_id, total, page, limit, customers]
+                properties:
+                  pharmacy_id: { type: string, format: uuid }
+                  total: { type: integer, description: 'COUNT(DISTINCT patient_id) of prescriptions at this pharmacy' }
+                  page: { type: integer }
+                  limit: { type: integer }
+                  customers:
+                    type: array
+                    items:
+                      type: object
+                      required: [patient_id, prescription_count, refill_request_count]
+                      properties:
+                        patient_id: { type: string, format: uuid }
+                        first_name: { type: string, nullable: true }
+                        last_name: { type: string, nullable: true }
+                        prescription_count: { type: integer }
+                        first_prescription_at: { type: string, format: date-time }
+                        last_prescription_at: { type: string, format: date-time }
+                        refill_request_count: { type: integer, description: 'ACTIVITY SIGNAL only (row 17) — never membership' }
+                        last_refill_request_at: { type: string, format: date-time, nullable: true }
+        '403': { description: 'PERMISSION_DENIED (pharmacy.customer.pii.read) or no active pharmacy membership' }
+
+  /pharmacy/customers/{patientId}:
+    get:
+      tags: [pharmacy]
+      summary: 'Customer detail: identity + THIS pharmacy''s prescriptions/refill activity (minimum-necessary projection)'
+      description: >-
+        OPS-061. A patient who is not a customer of this pharmacy is
+        indistinguishable from a nonexistent one — uniform 404, no existence
+        leak. Bounded recent lists (<=20) + totals; refills shown as activity.
+        Audited as `pharmacy.customer.view`.
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Customer detail (pharmacy-scoped)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pharmacy_id, customer, prescriptions, refills]
+                properties:
+                  pharmacy_id: { type: string, format: uuid }
+                  customer:
+                    type: object
+                    required: [patient_id]
+                    properties:
+                      patient_id: { type: string, format: uuid }
+                      first_name: { type: string, nullable: true }
+                      last_name: { type: string, nullable: true }
+                      patient_since: { type: string, format: date-time, nullable: true }
+                  prescriptions:
+                    type: object
+                    required: [total, recent]
+                    properties:
+                      total: { type: integer }
+                      recent:
+                        type: array
+                        maxItems: 20
+                        items:
+                          type: object
+                          required: [prescription_id, status, created_at]
+                          properties:
+                            prescription_id: { type: string, format: uuid }
+                            status: { type: string, enum: [PENDING, ACCEPTED, REJECTED, CONVERTED, CANCELLED, EXPIRED, FILLED] }
+                            created_at: { type: string, format: date-time }
+                  refills:
+                    type: object
+                    required: [total, by_status, recent]
+                    properties:
+                      total: { type: integer }
+                      by_status:
+                        type: object
+                        description: 'count per locked refill status (PENDING|APPROVED|REJECTED|FULFILLED)'
+                        additionalProperties: { type: integer }
+                      recent:
+                        type: array
+                        maxItems: 20
+                        items:
+                          type: object
+                          required: [id, status, created_at]
+                          properties:
+                            id: { type: string, format: uuid }
+                            status: { type: string, enum: [PENDING, APPROVED, REJECTED, FULFILLED] }
+                            created_at: { type: string, format: date-time }
+        '404': { description: 'Not a customer of this pharmacy (or nonexistent) — deliberately indistinguishable' }
+        '403': { description: 'PERMISSION_DENIED (pharmacy.customer.pii.read) or no active pharmacy membership' }
+
   /pharmacist/refills/detect:
     post:
       tags: [prescription]

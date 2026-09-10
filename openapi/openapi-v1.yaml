@@ -321,13 +321,30 @@ paths:
     get:
       tags: [admin-users]
       operationId: adminListStaffUsers
-      summary: 'Admin list of accounts (explicit projection, never the full entity)'
+      summary: >-
+        Admin users list — 1-based page/limit, bounded q search over
+        email/phone (wildcards escaped), role/status/date filters; requires
+        users.read. email/phone are MASKED unless the caller also holds
+        users.pii.read (the server masks; a bulk reveal is audited once per
+        request as users.pii.reveal with no PII in the payload). Stable order:
+        created_at DESC, user_id ASC.
       security: [{ bearer: [] }]
       parameters:
-        - { in: query, name: limit, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
-        - { in: query, name: offset, required: false, schema: { type: integer, minimum: 0, default: 0 } }
+        - { in: query, name: page, required: false, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: limit, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { in: query, name: q, required: false, schema: { type: string, maxLength: 64 }, description: 'Bounded search over email/phone (% and _ are escaped server-side)' }
+        - { in: query, name: role, required: false, schema: { type: string, enum: [admin, caregiver, doctor, patient, pharmacist, support] } }
+        - { in: query, name: status, required: false, schema: { type: string, enum: [active, suspended] } }
+        - { in: query, name: created_from, required: false, schema: { type: string, format: date-time }, description: 'created_at >= created_from (inclusive, ISO-8601)' }
+        - { in: query, name: created_to, required: false, schema: { type: string, format: date-time }, description: 'created_at <= created_to (inclusive, ISO-8601)' }
       responses:
-        '200': { description: 'Admin list of accounts (explicit projection, never the full entity)' }
+        '200':
+          description: 'Paged accounts (masked PII without users.pii.read)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUsersListResponse'
+        '400': { description: BadRequestException }
         '401': { description: UnauthorizedException }
         '403': { description: ForbiddenException }
     post:
@@ -5283,6 +5300,34 @@ components:
             $ref: '#/components/schemas/ErrorResponse'
 
   schemas:
+    AdminUsersListResponse:
+      type: object
+      required: [total, page, limit, users]
+      properties:
+        total: { type: integer, description: 'Total rows matching the filters' }
+        page: { type: integer, minimum: 1 }
+        limit: { type: integer, minimum: 1, maximum: 100 }
+        users:
+          type: array
+          items:
+            type: object
+            required: [user_id, role, status, created_at]
+            properties:
+              user_id: { type: string, format: uuid }
+              email:
+                type: [string, 'null']
+                description: 'Unmasked with users.pii.read; otherwise masked as l***@d***'
+              phone_number:
+                type: [string, 'null']
+                description: 'Unmasked with users.pii.read; otherwise masked as +98X***XX'
+              role: { type: string }
+              status: { type: string, enum: [active, suspended] }
+              invited_by: { type: [string, 'null'], format: uuid }
+              must_change_password: { type: boolean }
+              preferred_language: { type: [string, 'null'] }
+              last_login: { type: [string, 'null'], format: date-time }
+              created_at: { type: string, format: date-time }
+
     AdminOverviewResponse:
       type: object
       required: [users, content, refills, pharmacies, doctors, alerts]

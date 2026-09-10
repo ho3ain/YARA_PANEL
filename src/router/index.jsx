@@ -13,6 +13,7 @@ import UserProfilePage from "../pages/UserProfile/UserProfilePage";
 
 import WorkspaceLanding from "../pages/workspace/WorkspaceLanding";
 import AdminOverviewPage from "../pages/Admin/AdminOverviewPage";
+import AdminUsersPage from "../pages/Admin/AdminUsersPage";
 import ForbiddenPage from "../pages/Errors/ForbiddenPage";
 import NotFoundPage from "../pages/Errors/NotFoundPage";
 
@@ -50,6 +51,17 @@ export default function AppRouter() {
               <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
                 <RequirePermission codes={["admin.overview.read"]}>
                   <AdminOverviewPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/users"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["users.read"]}>
+                  <AdminUsersPage />
                 </RequirePermission>
               </RequireRole>
             }

@@ -66,6 +66,7 @@ export const ENDPOINTS = {
 
   admin: {
     overview: { method: "GET", path: "/admin/overview" },
+    usersList: { method: "GET", path: "/admin/users" },
   },
 };
 

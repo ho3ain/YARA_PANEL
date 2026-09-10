@@ -17,7 +17,7 @@ import {
 } from "./userProfileApi";
 import { listPharmacies } from "./pharmacyApi";
 import { getUnreadCount } from "./notificationApi";
-import { getAdminOverview } from "./adminApi";
+import { getAdminOverview, listAdminUsers } from "./adminApi";
 
 /**
  * Domain query hooks (OPS-024). Query keys are DETERMINISTIC and
@@ -42,6 +42,7 @@ export const queryKeys = {
   pharmacistProfile: (userId) => ["pharmacy", "profile", userId],
   myPharmacies: (userId) => ["pharmacy", "orgs", userId],
   adminOverview: (userId, range) => ["admin", "overview", userId, range],
+  adminUsers: (userId, params) => ["admin", "users", userId, params],
 };
 
 /** GET /admin/overview — aggregate KPIs (OPS-030); admin workspace only. */
@@ -53,6 +54,22 @@ export function useAdminOverview(range = {}) {
     queryFn: async () => (await getAdminOverview(range)).data,
     enabled: userId !== "anonymous",
     staleTime: 60_000,
+  });
+}
+
+/**
+ * OPS-031 — GET /admin/users. params object must have a stable identity
+ * (callers memoize); the key carries the signed-in user id so a cached page
+ * never leaks across accounts.
+ */
+export function useAdminUsers(params = {}) {
+  const userId = useSessionScope();
+
+  return useQuery({
+    queryKey: queryKeys.adminUsers(userId, params),
+    queryFn: async () => (await listAdminUsers(params)).data,
+    enabled: userId !== "anonymous",
+    placeholderData: (previous) => previous, // keep the previous page while paging
   });
 }
 

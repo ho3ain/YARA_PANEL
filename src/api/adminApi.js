@@ -8,3 +8,12 @@ import { ENDPOINTS } from "./endpoints";
  */
 export const getAdminOverview = (params = {}) =>
   request(ENDPOINTS.admin.overview, { params });
+
+/**
+ * OPS-031 — Admin users list. 1-based page/limit; bounded q search over
+ * email/phone; role/status/date filters. email/phone are masked by the
+ * SERVER unless the session holds users.pii.read — the panel never unmasks.
+ * `params`: { page, limit, q?, role?, status?, created_from?, created_to? }.
+ */
+export const listAdminUsers = (params = {}) =>
+  request(ENDPOINTS.admin.usersList, { params });

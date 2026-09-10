@@ -1,3 +1,22 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* OPS-025 a11y: keyboard skip link — hidden until focused */
+.skip-link {
+  position: absolute;
+  right: -9999px;
+  top: 0;
+  z-index: 1200;
+  background: #0f766e;
+  color: #ffffff;
+  padding: 8px 16px;
+  border-radius: 0 0 12px 12px;
+  text-decoration: none;
+}
+.skip-link:focus {
+  right: 16px;
+}
+#main-content:focus {
+  outline: none;
+}

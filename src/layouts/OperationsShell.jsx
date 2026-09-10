@@ -63,12 +63,16 @@ export default function OperationsShell() {
 
   return (
     <div className="flex h-screen bg-gray-100">
+      <a href="#main-content" className="skip-link">
+        پرش به محتوای اصلی
+      </a>
+
       <Sidebar />
 
       <div className="flex flex-col flex-1 overflow-hidden">
         <Topbar />
 
-        <main className="flex-1 overflow-y-auto p-6" id="main-content">
+        <main className="flex-1 overflow-y-auto p-6" id="main-content" tabIndex={-1}>
           <BreadcrumbTrail pathname={pathname} />
           <ErrorBoundary>
             <Outlet />

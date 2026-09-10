@@ -1,16 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert, Button, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import { useNavigate } from "react-router-dom";
 
 import PrescriptionFilters from "../../components/prescriptions/PrescriptionFilters";
 import PrescriptionTable from "../../components/prescriptions/PrescriptionTable";
-import { searchPharmacistPrescriptions } from "../../api/prescriptionApi";
+import { usePharmacistPrescriptions } from "../../api/hooks";
 
 /**
- * Real data layer only. The response contract is an ARRAY of prescriptions
- * (OpenAPI: GET /pharmacist/prescriptions/search), so the page derives
- * "has next page" from the batch size — no invented totals.
+ * Real data layer only (OPS-024 React Query). The response contract is an
+ * ARRAY of prescriptions (OpenAPI: GET /pharmacist/prescriptions/search), so
+ * the page derives "has next page" from the batch size — no invented totals.
  *
  * Approval / rejection are NOT prescription actions on this workspace's
  * contract (those live on the refill queue), so none are offered here.
@@ -18,40 +18,25 @@ import { searchPharmacistPrescriptions } from "../../api/prescriptionApi";
 export default function PrescriptionsPage() {
   const navigate = useNavigate();
 
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [prescriptions, setPrescriptions] = useState([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  const filters = {
+    search: search || undefined,
+    status: status || undefined,
+    page: page + 1, // backend pagination contract is 1-based page/limit
+    limit: rowsPerPage,
+  };
 
-    try {
-      const res = await searchPharmacistPrescriptions({
-        search: search || undefined,
-        status: status || undefined,
-        page: page + 1, // backend pagination contract is 1-based page/limit
-        limit: rowsPerPage,
-      });
+  const { data: prescriptions, isPending, isError, refetch } =
+    usePharmacistPrescriptions(filters);
 
-      setPrescriptions(Array.isArray(res.data) ? res.data : []);
-    } catch (err) {
-      setError(err);
-      setPrescriptions([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [search, status, page, rowsPerPage]);
+  const loading = isPending;
+  const prescriptionsList = Array.isArray(prescriptions) ? prescriptions : [];
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
-
-  const hasNextPage = prescriptions.length === rowsPerPage;
+  const hasNextPage = prescriptionsList.length === rowsPerPage;
 
   const handleView = (row) => {
     navigate(`/prescriptions/${row.prescription_id ?? row.id}`);
@@ -99,12 +84,12 @@ export default function PrescriptionsPage() {
         }}
       />
 
-      {error && (
+      {isError && (
         <Alert
           severity="error"
           sx={{ mb: 2 }}
           action={
-            <Button color="inherit" size="small" onClick={loadData}>
+            <Button color="inherit" size="small" onClick={() => refetch()}>
               تلاش مجدد
             </Button>
           }
@@ -114,7 +99,7 @@ export default function PrescriptionsPage() {
       )}
 
       <PrescriptionTable
-        rows={prescriptions}
+        rows={prescriptionsList}
         loading={loading}
         page={page}
         rowsPerPage={rowsPerPage}

@@ -1,32 +1,17 @@
-import { useEffect, useState } from "react";
 import { IconButton, Badge } from "@mui/material";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 
-import { getUnreadCount } from "../../api/notificationApi";
+import { useUnreadCount } from "../../api/hooks";
 
 /**
- * Real unread badge only: consumes GET /notifications/unread-count. No badge
- * is rendered while loading, on error, or at zero — a fabricated count is
- * exactly what this component exists to avoid.
+ * Real unread badge only: consumes GET /notifications/unread-count through
+ * the OPS-024 React Query layer. No badge is rendered while loading, on
+ * error, or at zero — a fabricated count is exactly what this component
+ * exists to avoid.
  */
 export default function NotificationsBadge() {
-  const [count, setCount] = useState(null);
-
-  useEffect(() => {
-    let alive = true;
-
-    getUnreadCount()
-      .then((res) => {
-        if (alive && typeof res.data?.count === "number") {
-          setCount(res.data.count);
-        }
-      })
-      .catch(() => undefined); // honest silence: no badge rather than a fake one
-
-    return () => {
-      alive = false;
-    };
-  }, []);
+  const { data } = useUnreadCount();
+  const count = typeof data?.count === "number" ? data.count : null;
 
   if (count === null || count <= 0) {
     return (

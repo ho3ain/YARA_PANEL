@@ -1,18 +1,22 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Box, Paper, Typography, Alert, CircularProgress } from "@mui/material";
+import { useQueryClient } from "@tanstack/react-query";
 
 import EditableField from "../../components/userProfile/EditableField";
 
-import {
-  getPharmacistProfile,
-  updatePharmacistProfile,
-} from "../../api/userProfileApi";
+import { updatePharmacistProfile } from "../../api/userProfileApi";
 
 import {
-  listPharmacies,
   createPharmacy,
   updatePharmacy,
 } from "../../api/pharmacyApi";
+
+import {
+  usePharmacistProfile,
+  useMyPharmacies,
+  queryKeys,
+} from "../../api/hooks";
+import { useAuth } from "../../context/AuthContext";
 
 /**
  * Profile persistence is SERVER-ONLY. The browser never keeps a business
@@ -21,54 +25,45 @@ import {
  * success and never hidden in localStorage.
  */
 export default function PharmacyProfilePage() {
-  const [profile, setProfile] = useState(null);
-  const [pharmacy, setPharmacy] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [saveError, setSaveError] = useState(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setLoadError(false);
+  // Load path via OPS-024 React Query — same honest semantics as before:
+  // the personal profile is primary (error ⇒ retry state); the org list is
+  // secondary (error ⇒ shown as "no pharmacy yet").
+  const {
+    data: profileData,
+    isPending: profileLoading,
+    isError: profileError,
+    refetch,
+  } = usePharmacistProfile();
+  const { data: pharmaciesData } = useMyPharmacies();
 
-    const [profileRes, pharmacyRes] = await Promise.allSettled([
-      getPharmacistProfile(),
-      listPharmacies(),
-    ]);
-
-    if (profileRes.status === "rejected") {
-      // The personal profile is the page's primary content — without it the
-      // page cannot render truthfully, so show the retry state.
-      setLoadError(true);
-      setLoading(false);
-      return;
-    }
-    setProfile(profileRes.value?.data ?? {});
-
-    if (pharmacyRes.status === "fulfilled") {
-      const list = Array.isArray(pharmacyRes.value?.data)
-        ? pharmacyRes.value.data
-        : [];
-      setPharmacy(list[0] ?? null);
-    } else {
-      setPharmacy(null);
-    }
-    setLoading(false);
-  }, []);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  const profile = profileData ?? {};
+  const pharmacyList = Array.isArray(pharmaciesData) ? pharmaciesData : [];
+  const pharmacy = pharmacyList[0] ?? null;
+  const loading = profileLoading;
+  const loadError = profileError;
 
   const updateProfileField = async (field, value) => {
     setSaveError(null);
-    const previous = profile;
-    setProfile((prev) => ({ ...prev, [field]: value }));
+    const previous = profileData;
+    queryClient.setQueryData(queryKeys.pharmacistProfile(user?.user_id ?? "anonymous"), {
+      ...profile,
+      [field]: value,
+    });
 
     try {
       await updatePharmacistProfile({ [field]: value });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.pharmacistProfile(user?.user_id ?? "anonymous"),
+      });
     } catch (err) {
-      setProfile(previous);
+      queryClient.setQueryData(
+        queryKeys.pharmacistProfile(user?.user_id ?? "anonymous"),
+        previous,
+      );
       setSaveError("ذخیرهٔ تغییرات پروفایل ناموفق بود.");
     }
   };
@@ -78,21 +73,18 @@ export default function PharmacyProfilePage() {
 
     if (!pharmacy) {
       try {
-        const res = await createPharmacy({ [field]: value });
-        setPharmacy(res.data);
+        await createPharmacy({ [field]: value });
+        queryClient.invalidateQueries({ queryKey: ["pharmacy", "orgs"] });
       } catch (err) {
         setSaveError("ایجاد داروخانه ناموفق بود.");
       }
       return;
     }
 
-    const previous = pharmacy;
-    setPharmacy((prev) => ({ ...prev, [field]: value }));
-
     try {
       await updatePharmacy(pharmacy.pharmacy_id ?? pharmacy.id, { [field]: value });
+      queryClient.invalidateQueries({ queryKey: ["pharmacy", "orgs"] });
     } catch (err) {
-      setPharmacy(previous);
       setSaveError("ذخیرهٔ اطلاعات داروخانه ناموفق بود.");
     }
   };
@@ -114,7 +106,7 @@ export default function PharmacyProfilePage() {
           <Typography
             component="button"
             variant="body2"
-            onClick={loadData}
+            onClick={() => refetch()}
             sx={{ cursor: "pointer", textDecoration: "underline" }}
           >
             تلاش مجدد

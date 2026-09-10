@@ -3,6 +3,8 @@ import ReactDOM from "react-dom/client";
 
 import AppRouter from "./router";
 import { AuthProvider } from "./context/AuthContext";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "./app/queryClient";
 
 import "./index.css";
 
@@ -12,8 +14,10 @@ const root = ReactDOM.createRoot(
 
 root.render(
   <React.StrictMode>
-    <AuthProvider>
-      <AppRouter />
-    </AuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <AppRouter />
+      </AuthProvider>
+    </QueryClientProvider>
   </React.StrictMode>
 );

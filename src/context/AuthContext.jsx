@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
 import { getMe, logout as logoutApi } from "../api/authApi";
+import { clearSessionCache } from "../app/queryClient";
 
 export const AuthContext = createContext();
 
@@ -53,6 +54,8 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
     setUser(null);
+    // P0 privacy: the next account never inherits this account's cache.
+    clearSessionCache();
   };
 
   useEffect(() => {

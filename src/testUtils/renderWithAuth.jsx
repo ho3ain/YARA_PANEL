@@ -1,5 +1,7 @@
 import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
 
 import { AuthContext } from "../context/AuthContext";
 
@@ -27,15 +29,26 @@ export function renderWithAuth(
 ) {
   const mockAuth = { user, loading, loginUser, logout, loadUser };
 
+  // A fresh QueryClient per render: caches never leak between tests, and
+  // retries are disabled so failure states surface immediately.
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+
   function Wrapper({ children }) {
     return (
-      <MemoryRouter initialEntries={[route]}>
-        <AuthContext.Provider value={mockAuth}>{children}</AuthContext.Provider>
-      </MemoryRouter>
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={[route]}>
+          <AuthContext.Provider value={mockAuth}>{children}</AuthContext.Provider>
+        </MemoryRouter>
+      </QueryClientProvider>
     );
   }
 
-  return { ...render(ui, { wrapper: Wrapper, ...renderOptions }), mockAuth };
+  return { ...render(ui, { wrapper: Wrapper, ...renderOptions }), mockAuth, queryClient };
 }
 
 /** A user object with the exact shape GET /auth/me returns. */

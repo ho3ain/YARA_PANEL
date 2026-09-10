@@ -1,46 +1,31 @@
-import { useCallback, useEffect, useState } from "react";
-import { Container, Tabs, Tab } from "@mui/material";
+import { useState } from "react";
+import { Alert, Button, CircularProgress, Container, Tabs, Tab, Typography } from "@mui/material";
 
 import {
-  getRefillRequests,
-  approveRefill,
-  rejectRefill,
-  fulfillRefill,
-} from "../../api/refillApi";
+  usePharmacistRefills,
+  useRefillLifecycleMutation,
+} from "../../api/hooks";
 
 import RefillRequestCard from "../../components/refill/RefillRequestCard";
 
 const statuses = ["ALL", "PENDING", "APPROVED", "REJECTED", "FULFILLED"];
 
+/**
+ * The workspace refill queue (OPS-024 React Query). Lifecycle actions are
+ * normal mutations followed by cache invalidation — no optimistic updates,
+ * no fabricated success: the list shows the server's truth after each
+ * transition (OPS-008 atomic state machine on the backend).
+ */
 export default function RefillRequestsPage() {
   const [status, setStatus] = useState("ALL");
-  const [refills, setRefills] = useState([]);
 
-  const load = useCallback(async () => {
-    const res = await getRefillRequests(
-      status === "ALL" ? undefined : status
-    );
+  const { data: refills, isPending, isError, refetch } = usePharmacistRefills(status);
+  const lifecycle = useRefillLifecycleMutation();
 
-    setRefills(Array.isArray(res.data) ? res.data : []);
-  }, [status]);
+  const refillList = Array.isArray(refills) ? refills : [];
 
-  useEffect(() => {
-    load();
-  }, [status, load]);
-
-  const handleApprove = async (refill) => {
-    await approveRefill(refill.id);
-    load();
-  };
-
-  const handleReject = async (refill) => {
-    await rejectRefill(refill.id);
-    load();
-  };
-
-  const handleFulfill = async (refill) => {
-    await fulfillRefill(refill.id);
-    load();
+  const runAction = (action) => async (refill) => {
+    await lifecycle.mutateAsync({ action, id: refill.id });
   };
 
   return (
@@ -57,15 +42,42 @@ export default function RefillRequestsPage() {
       </Tabs>
 
       <div style={{ marginTop: 20 }}>
-        {refills.map((r) => (
-          <RefillRequestCard
-            key={r.id}
-            refill={r}
-            onApprove={handleApprove}
-            onReject={handleReject}
-            onFulfill={handleFulfill}
-          />
-        ))}
+        {isPending && (
+          <div style={{ display: "flex", justifyContent: "center", py: 6 }}>
+            <CircularProgress aria-label="در حال دریافت درخواست‌ها" />
+          </div>
+        )}
+
+        {isError && (
+          <Alert
+            severity="error"
+            sx={{ mb: 2 }}
+            action={
+              <Button color="inherit" size="small" onClick={() => refetch()}>
+                تلاش مجدد
+              </Button>
+            }
+          >
+            دریافت درخواست‌های تمدید ناموفق بود؛ لطفاً دوباره تلاش کنید.
+          </Alert>
+        )}
+
+        {!isPending && !isError && refillList.length === 0 && (
+          <Typography variant="body2" color="text.secondary">
+            درخواستی در این وضعیت ثبت نشده است.
+          </Typography>
+        )}
+
+        {!isPending &&
+          refillList.map((r) => (
+            <RefillRequestCard
+              key={r.id}
+              refill={r}
+              onApprove={runAction("approve")}
+              onReject={runAction("reject")}
+              onFulfill={runAction("fulfill")}
+            />
+          ))}
       </div>
     </Container>
   );

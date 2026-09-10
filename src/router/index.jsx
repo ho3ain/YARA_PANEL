@@ -12,6 +12,7 @@ import PrescriptionDetailsPage from "../pages/Prescriptions/PrescriptionDetailsP
 import UserProfilePage from "../pages/UserProfile/UserProfilePage";
 
 import WorkspaceLanding from "../pages/workspace/WorkspaceLanding";
+import FaqPage from "../pages/support/FaqPage";
 import AdminOverviewPage from "../pages/Admin/AdminOverviewPage";
 import AdminUsersPage from "../pages/Admin/AdminUsersPage";
 import AdminUserDetailPage from "../pages/Admin/AdminUserDetailPage";
@@ -127,6 +128,16 @@ export default function AppRouter() {
             element={
               <RequireRole roles={WORKSPACE_BY_KEY.support.roles}>
                 <WorkspaceLanding workspaceLabel={WORKSPACE_BY_KEY.support} />
+              </RequireRole>
+            }
+          />
+
+          {/* OPS-050 — FAQ/canned responses from the CONTENT platform. */}
+          <Route
+            path="/support/faq"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.support.roles}>
+                <FaqPage />
               </RequireRole>
             }
           />

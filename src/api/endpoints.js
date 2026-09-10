@@ -64,6 +64,14 @@ export const ENDPOINTS = {
     unreadCount: { method: "GET", path: "/notifications/unread-count" },
   },
 
+  // OPS-050 — the FAQ/canned-response source is the CONTENT platform
+  // (OPS-004 decision #10: KB = content type; one source, no parallel FAQ
+  // storage). Published-only browse; the real query contract is q
+  // (topic_id/language/page/limit also accepted by the DTO).
+  content: {
+    articlesList: { method: "GET", path: "/content/articles" },
+  },
+
   admin: {
     overview: { method: "GET", path: "/admin/overview" },
     usersList: { method: "GET", path: "/admin/users" },

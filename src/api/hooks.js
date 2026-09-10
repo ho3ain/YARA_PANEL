@@ -17,6 +17,7 @@ import {
 } from "./userProfileApi";
 import { listPharmacies } from "./pharmacyApi";
 import { getUnreadCount } from "./notificationApi";
+import { listContentArticles } from "./contentApi";
 import {
   getAdminOverview,
   listAdminUsers,
@@ -62,6 +63,12 @@ export const queryKeys = {
     reason,
   ],
   adminAudit: (viewerId, filters) => ["admin", "audit", viewerId, filters],
+  contentArticles: (viewerId, filters) => [
+    "content",
+    "articles",
+    viewerId,
+    filters,
+  ],
   adminRoster: (viewerId, kind, filters) => [
     "admin",
     "roster",
@@ -149,6 +156,23 @@ export function useAdminAudit(filters = {}) {
 }
 
 /** OPS-034 — GET /admin/organizations | /admin/pharmacies | /admin/doctors. */
+/**
+ * OPS-050 — published content articles (the ONE FAQ source). Server-backed
+ * search via `q`, server-side pagination; the key is session-scoped like
+ * every other cache row. A 403 (locked content roles exclude SUPPORT) is an
+ * ERROR state the page must render distinctly — never as an empty list.
+ */
+export function useContentArticles(filters = {}) {
+  const viewerId = useSessionScope();
+
+  return useQuery({
+    queryKey: queryKeys.contentArticles(viewerId, filters),
+    queryFn: async () => (await listContentArticles(filters)).data,
+    enabled: viewerId !== "anonymous",
+    placeholderData: (previous) => previous,
+  });
+}
+
 export function useAdminRoster(kind, filters = {}) {
   const viewerId = useSessionScope();
   const fetchers = {

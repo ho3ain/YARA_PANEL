@@ -375,6 +375,384 @@ paths:
         '401': { description: UnauthorizedException }
         '403': { description: ForbiddenException }
 
+  /support/tickets/{ticket_id}/status:
+    patch:
+      tags: [support]
+      operationId: transitionSupportTicketStatus
+      summary: 'Atomic lifecycle transition — state machine + transactional audit (support.ticket.status; escalate/reopen need support.ticket.escalate + supervisor role)'
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: ticket_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [NEW, OPEN, IN_PROGRESS, WAITING_USER, RESOLVED, CLOSED] }
+                resolution_summary: { type: string, maxLength: 2000, description: 'REQUIRED when status=RESOLVED' }
+                escalated: { type: boolean, description: 'supervisor escalation' }
+      responses:
+        '200':
+          description: 'Transitioned (transactionally audited + domain history row)'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupportTicketTransitionResponse' }
+        '400': { description: 'INVALID_TICKET_TRANSITION | RESOLUTION_SUMMARY_REQUIRED | TICKET_REOPEN_WINDOW_EXPIRED' }
+        '401': { description: UnauthorizedException }
+        '403': { description: 'SUPPORT_PERMISSION_DENIED | SUPPORT_FORBIDDEN | SUPPORT_CROSS_ORG' }
+        '404': { description: NotFoundException }
+        '409': { description: 'TICKET_CHANGED — concurrent modification' }
+
+  /support/tickets/{ticket_id}:
+    get:
+      tags: [support]
+      operationId: getSupportTicket
+      summary: 'Ticket detail (SupportAccessPolicy-enforced: org isolation + customer ownership)'
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: ticket_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: 'Ticket detail for the authorized viewer'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupportTicketDetailResponse' }
+        '401': { description: UnauthorizedException }
+        '403':
+          description: 'SUPPORT_CROSS_ORG | SUPPORT_PERMISSION_DENIED | SUPPORT_FORBIDDEN (non-staff actors receive 404 — no existence leak)'
+        '404': { description: NotFoundException }
+
+  /support/tickets:
+    get:
+      tags: [support]
+      operationId: listSupportTickets
+      summary: >-
+        Support inbox list — scope is SERVER-DERIVED (active support-team org
+        memberships of the actor + the customer-first rule: opened_by or
+        explicit CUSTOMER participant). Filters only NARROW the scope;
+        organization_id is not a parameter. Server-side pagination (1-based
+        page/limit, max 100), stable ordering (primary + conversation_id
+        tiebreaker). q searches subject + message content (bounded, escaped,
+        parameterized — no pg_trgm at this corpus size, evidence in the
+        OPS-043 report). has_unread uses the participant last_read_at marker
+        (never fabricated).
+      security: [{ bearer: [] }]
+      parameters:
+        - { in: query, name: q, required: false, schema: { type: string, maxLength: 64 }, description: 'subject/message search; %, _ and backslash escaped server-side' }
+        - { in: query, name: status, required: false, schema: { type: array, items: { type: string, enum: [NEW, OPEN, IN_PROGRESS, WAITING_USER, RESOLVED, CLOSED] } }, description: 'repeatable (status=OPEN&status=NEW)' }
+        - { in: query, name: priority, required: false, schema: { type: array, items: { type: string, enum: [LOW, NORMAL, HIGH, URGENT] } }, description: 'repeatable' }
+        - { in: query, name: category, required: false, schema: { type: string, format: uuid } }
+        - { in: query, name: assignee, required: false, schema: { type: string }, description: 'me | none | <user uuid>' }
+        - { in: query, name: has_unread, required: false, schema: { type: boolean } }
+        - { in: query, name: escalated, required: false, schema: { type: boolean } }
+        - { in: query, name: updated_from, required: false, schema: { type: string, format: date-time }, description: 'inclusive' }
+        - { in: query, name: updated_to, required: false, schema: { type: string, format: date-time }, description: 'inclusive' }
+        - { in: query, name: sort, required: false, schema: { type: string, enum: [updated_desc, updated_asc, created_desc, created_asc], default: updated_desc } }
+        - { in: query, name: page, required: false, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: limit, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200':
+          description: 'Paged tickets (projection WITHOUT resolution_summary/message content)'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupportTicketListResponse' }
+        '401': { description: UnauthorizedException }
+        '403': { description: 'SUPPORT_PERMISSION_DENIED — staff inbox requires support.ticket.read (live-checked, deny-audited); customers receive their OWN tickets without it' }
+
+    post:
+      tags: [support]
+      operationId: createSupportTicket
+      summary: >-
+        Self-service ticket creation — opened_by, organization and the
+        customer relationship are derived server-side (SUPPORT_ORG_ID routing
+        or the single active support org; otherwise 503
+        SUPPORT_ROUTING_UNAVAILABLE). One ACTIVE case per (customer, category)
+        → 409 SUPPORT_ACTIVE_CASE_EXISTS. Idempotency-Key REQUIRED
+        (OPS-047): scoped to the authenticated principal + method + path +
+        canonical payload — an identical retry replays the original response,
+        the same key with a DIFFERENT request is 409
+        SUPPORT_IDEMPOTENCY_KEY_CONFLICT. Throttled 20/min.
+      security: [{ bearer: [] }]
+      parameters:
+        - { in: header, name: Idempotency-Key, required: true, schema: { type: string, minLength: 1, maxLength: 200 }, description: 'principal-scoped retry safety; keys never replay across different users' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SupportTicketCreateRequest' }
+      responses:
+        '201':
+          description: 'Ticket created (status NEW; customer participant; optional initial CUSTOMER message)'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupportTicketCreateResponse' }
+        '400': { description: 'VALIDATION_FAILED | SUPPORT_CATEGORY_UNKNOWN | SUPPORT_CATEGORY_DISABLED | SUPPORT_IDEMPOTENCY_KEY_REQUIRED' }
+        '401': { description: UnauthorizedException }
+        '403': { description: 'SUPPORT_PERMISSION_DENIED — suspended account (audited)' }
+        '409': { description: 'SUPPORT_ACTIVE_CASE_EXISTS | SUPPORT_IDEMPOTENCY_KEY_CONFLICT (same key, different request)' }
+        '429': { description: 'Throttled (20 create-requests/min per actor)' }
+        '503': { description: 'SUPPORT_ROUTING_UNAVAILABLE — no unique handling organization resolvable' }
+
+  /support/tickets/{ticket_id}/customer-context:
+    get:
+      tags: [support]
+      operationId: getSupportCustomerContext
+      summary: >-
+        MINIMUM-NECESSARY customer context for support (NOT a medical-record
+        viewer). account + product_state require support.context.read_basic;
+        care_summary additionally requires support.context.read_care and
+        returns ONLY active medication names (bounded), the active plan flag,
+        a 14-day adherence BAND (good/medium/low — aggregates, never raw
+        logs) and the customer's recent TECHNICAL support events (same org).
+        Closed tickets → 403. Every access is audited (support.context.view)
+        with the level and returned field KEYS only.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: ticket_id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: access_reason, required: true, schema: { type: string, enum: [ticket_id] }, description: 'EXACT value required — free-form reasons are rejected' }
+      responses:
+        '200':
+          description: 'Context projection (explicit allow-list; unavailable sources are omitted, never fabricated)'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupportCustomerContextResponse' }
+        '400': { description: 'VALIDATION_FAILED — malformed query parameters' }
+        '401': { description: UnauthorizedException }
+        '403': { description: 'SUPPORT_PERMISSION_DENIED | SUPPORT_FORBIDDEN | SUPPORT_CROSS_ORG | SUPPORT_TICKET_CLOSED | SUPPORT_CONTEXT_REASON_INVALID' }
+        '404': { description: NotFoundException }
+        '429': { description: 'Throttled (20 req/min per actor on this endpoint)' }
+
+  /support/tickets/{ticket_id}/messages:
+    get:
+      tags: [support]
+      operationId: getSupportTicketMessages
+      summary: >-
+        Bounded message thread (cursor before_seq + limit, max 100).
+        Visibility enforced at the DATA-ACCESS layer: customers receive
+        CUSTOMER + SYSTEM only; support staff additionally receive INTERNAL.
+        Soft-deleted messages are never returned.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: ticket_id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: before_seq, required: false, schema: { type: integer, minimum: 1 }, description: 'return messages with conversation_seq strictly below this cursor' }
+        - { in: query, name: limit, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200':
+          description: 'One bounded page, newest first; next_before_seq = lowest returned conversation_seq'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupportTicketMessagesResponse' }
+        '401': { description: UnauthorizedException }
+        '403': { description: 'SUPPORT_CROSS_ORG | SUPPORT_PERMISSION_DENIED | SUPPORT_FORBIDDEN (non-staff foreign actors receive 404)' }
+        '404': { description: NotFoundException }
+    post:
+      tags: [support]
+      operationId: postSupportTicketMessage
+      summary: >-
+        Post a ticket message (OPS-046). Idempotency-Key header REQUIRED —
+        a retry with the same key resolves to the SAME row (exactly-once).
+        visibility is CLIENT-SELECTABLE only as CUSTOMER | INTERNAL — SYSTEM
+        is server-only (400 SUPPORT_MESSAGE_VISIBILITY_INVALID).
+        author_role is SERVER-DERIVED (customer relationship → CUSTOMER,
+        staff → AGENT). INTERNAL requires the locked permission
+        support.ticket.note_internal. conversation_seq is assigned under a
+        conversation row lock (monotonic, gapless). CLOSED tickets accept no
+        replies (403 SUPPORT_TICKET_CLOSED). A customer-authored message
+        raises the locked support.customer_reply notification. Audits carry
+        metadata (author_role/visibility/length) — NEVER the text.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: ticket_id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { in: header, name: Idempotency-Key, required: true, schema: { type: string, minLength: 1, maxLength: 200 }, description: 'retry safety: same key + same ticket ⇒ the original row is returned' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content: { type: string, minLength: 1, maxLength: 5000, description: 'normalized (trimmed) bounded text' }
+                visibility: { type: string, enum: [CUSTOMER, INTERNAL], default: CUSTOMER, description: 'SYSTEM is server-only and rejected' }
+      responses:
+        '201':
+          description: 'Message created (or the identical row of a retried key)'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupportMessage' }
+        '400': { description: 'VALIDATION_FAILED | SUPPORT_IDEMPOTENCY_KEY_REQUIRED | SUPPORT_MESSAGE_VISIBILITY_INVALID | SUPPORT_MESSAGE_EMPTY | SUPPORT_MESSAGE_TOO_LONG' }
+        '401': { description: UnauthorizedException }
+        '403': { description: 'SUPPORT_TICKET_CLOSED | SUPPORT_CROSS_ORG | SUPPORT_PERMISSION_DENIED | SUPPORT_FORBIDDEN (non-staff foreign actors receive 404)' }
+        '404': { description: NotFoundException }
+        '409': { description: 'SUPPORT_IDEMPOTENCY_KEY_CONFLICT — same key, different content or a different author on this ticket' }
+        '429': { description: 'Throttled (60 message-posts/min per actor)' }
+
+  /support/tickets/{ticket_id}/messages/{message_id}:
+    patch:
+      tags: [support]
+      operationId: editSupportTicketMessage
+      summary: >-
+        Edit OWN message (creator-only; the row is PRESERVED — same id/seq/
+        author — content replaced, edited_at set). Editing INTERNAL notes
+        still requires support.ticket.note_internal (live re-check). Audited
+        (support.message.edit) with ticket/visibility/length — never text.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: ticket_id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: message_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content: { type: string, minLength: 1, maxLength: 5000 }
+      responses:
+        '200':
+          description: Edited message (same row)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupportMessage' }
+        '400': { description: 'VALIDATION_FAILED | SUPPORT_MESSAGE_EMPTY | SUPPORT_MESSAGE_TOO_LONG' }
+        '401': { description: UnauthorizedException }
+        '403': { description: 'SUPPORT_TICKET_CLOSED | SUPPORT_CROSS_ORG | SUPPORT_FORBIDDEN' }
+        '404': { description: 'NotFoundException (unknown message AND messages you do not author — no existence leak)' }
+    delete:
+      tags: [support]
+      operationId: deleteSupportTicketMessage
+      summary: >-
+        Soft-delete OWN message (creator-only; deleted_at set, the row is
+        preserved and disappears from every thread view). Audited
+        (support.message.delete) with length — never text.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: ticket_id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: message_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: '{ deleted: true }'
+        '401': { description: UnauthorizedException }
+        '403': { description: 'SUPPORT_TICKET_CLOSED | SUPPORT_CROSS_ORG | SUPPORT_FORBIDDEN' }
+        '404': { description: 'NotFoundException (unknown message AND messages you do not author)' }
+
+  /support/tickets/{ticket_id}/read:
+    patch:
+      tags: [support]
+      operationId: markSupportTicketRead
+      summary: >-
+        Mark the ticket read for THIS actor (OPS-046 read state): bumps the
+        caller's participant last_read_at server-side (a staff viewer gets an
+        AGENT participant row on first use). Read state is per-actor; the
+        list unread filter never counts INTERNAL messages for customers.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: ticket_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: '{ last_read_at: <server timestamp> }'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [last_read_at]
+                properties:
+                  last_read_at: { type: string, format: date-time }
+        '401': { description: UnauthorizedException }
+        '403': { description: 'SUPPORT_CROSS_ORG | SUPPORT_PERMISSION_DENIED | SUPPORT_FORBIDDEN (non-staff foreign actors receive 404)' }
+        '404': { description: NotFoundException }
+
+  /support/tickets/{ticket_id}/priority:
+    patch:
+      tags: [support]
+      operationId: setSupportTicketPriority
+      summary: 'Set ticket priority (support.ticket.priority; transactional audit + domain event)'
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: ticket_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [priority]
+              properties:
+                priority: { type: string, enum: [LOW, NORMAL, HIGH, URGENT] }
+      responses:
+        '200':
+          description: 'Priority set (transactionally audited)'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupportTicketMutationResponse' }
+        '400': { description: VALIDATION_FAILED }
+        '401': { description: UnauthorizedException }
+        '403': { description: 'SUPPORT_PERMISSION_DENIED | SUPPORT_FORBIDDEN | SUPPORT_CROSS_ORG' }
+        '404': { description: NotFoundException }
+
+  /support/tickets/{ticket_id}/category:
+    patch:
+      tags: [support]
+      operationId: setSupportTicketCategory
+      summary: 'Move ticket to an existing ENABLED category (support.ticket.category; 400 SUPPORT_CATEGORY_UNKNOWN | SUPPORT_CATEGORY_DISABLED)'
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: ticket_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [category_id]
+              properties:
+                category_id: { type: string, format: uuid }
+      responses:
+        '200':
+          description: 'Category set (transactionally audited)'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupportTicketMutationResponse' }
+        '400': { description: 'VALIDATION_FAILED | SUPPORT_CATEGORY_UNKNOWN | SUPPORT_CATEGORY_DISABLED' }
+        '401': { description: UnauthorizedException }
+        '403': { description: 'SUPPORT_PERMISSION_DENIED | SUPPORT_FORBIDDEN | SUPPORT_CROSS_ORG' }
+        '404': { description: NotFoundException }
+
+  /support/tickets/{ticket_id}/assignee:
+    patch:
+      tags: [support]
+      operationId: setSupportTicketAssignee
+      summary: >-
+        Assign/unassign (support.ticket.assign). The target must be an ACTIVE
+        member of the ticket organization with an eligible support role —
+        assignment NEVER grants access by itself (400 SUPPORT_ASSIGNEE_INVALID
+        otherwise). null = unassign.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: ticket_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                assignee_id: { type: [string, 'null'], format: uuid }
+      responses:
+        '200':
+          description: 'Assignee set (transactionally audited)'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupportTicketMutationResponse' }
+        '400': { description: 'VALIDATION_FAILED | SUPPORT_ASSIGNEE_INVALID' }
+        '401': { description: UnauthorizedException }
+        '403': { description: 'SUPPORT_PERMISSION_DENIED | SUPPORT_FORBIDDEN | SUPPORT_CROSS_ORG' }
+        '404': { description: NotFoundException }
+
   /admin/audit:
     get:
       tags: [audit]
@@ -2085,7 +2463,10 @@ paths:
   /notifications/unread-count:
     get:
       tags: [notification]
-      summary: Get unread notification count
+      summary: >-
+        Get unread notification count (type-agnostic — SUPPORT lifecycle
+        notifications of OPS-044 participate; accessible to patient,
+        support-staff and admin actors for their OWN notifications)
       responses:
         '200':
           description: Unread count
@@ -3700,8 +4081,7 @@ paths:
       parameters:
         - { in: query, name: page, required: false, schema: { type: integer, minimum: 1, default: 1 } }
         - { in: query, name: limit, required: false, schema: { type: integer, minimum: 1, maximum: 100 } }
-        - { in: query, name: status, required: false, schema: { type: string, enum: [DRAFT, READY_FOR_REVIEW, APPROVED, SCHEDULED, PUBLISHED, ARCHIVED] } }
-        - { in: query, name: search, required: false, schema: { type: string, maxLength: 120 } }
+        - { in: query, name: q, required: false, schema: { type: string, maxLength: 120 }, description: 'title search — the DTO field is q (was wrongly documented as search)' }
         - { in: query, name: topic_id, required: false, schema: { type: string, format: uuid } }
         - { in: query, name: language, required: false, schema: { type: string, maxLength: 10 } }
       responses:
@@ -5494,6 +5874,194 @@ components:
               payload:
                 type: [object, 'null']
                 description: 'MASKED + truncated — email/phone shapes masked, secret/clinical keys redacted'
+
+    SupportTicketTransitionResponse:
+      type: object
+      required: [conversation_id, status, escalated, updated_at]
+      properties:
+        conversation_id: { type: string, format: uuid }
+        status: { type: string, enum: [NEW, OPEN, IN_PROGRESS, WAITING_USER, RESOLVED, CLOSED] }
+        escalated: { type: boolean }
+        resolved_at: { type: [string, 'null'], format: date-time }
+        closed_at: { type: [string, 'null'], format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    SupportTicketDetailResponse:
+      type: object
+      required: [conversation_id, status, priority, created_at, updated_at, viewer, allowed_actions, participants, messages_preview]
+      properties:
+        conversation_id: { type: string, format: uuid }
+        subject: { type: [string, 'null'] }
+        status: { type: string, enum: [NEW, OPEN, IN_PROGRESS, WAITING_USER, RESOLVED, CLOSED] }
+        priority: { type: string, enum: [LOW, NORMAL, HIGH, URGENT] }
+        category_id: { type: [string, 'null'], format: uuid }
+        assignee_id: { type: [string, 'null'], format: uuid }
+        escalated: { type: boolean }
+        resolution_summary: { type: 'string', description: 'STAFF VIEWERS ONLY — absent for customer viewers' }
+        resolved_at: { type: [string, 'null'], format: date-time }
+        closed_at: { type: [string, 'null'], format: date-time }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        viewer:
+          type: object
+          required: [scope]
+          properties:
+            scope: { type: string, enum: [staff, customer] }
+        allowed_actions:
+          type: array
+          items: { type: string, enum: [reply, assign, change_status, change_priority, change_category, add_internal_note, escalate, reopen] }
+          description: 'backend-calculated capability list (never client-inferred); mirrors SupportAccessPolicy.decide'
+        participants:
+          type: array
+          items:
+            type: object
+            required: [user_id, role]
+            properties:
+              user_id: { type: string, format: uuid }
+              role: { type: string, enum: [CUSTOMER, AGENT, SUPERVISOR] }
+              joined_at: { type: [string, 'null'], format: date-time }
+        messages_preview:
+          type: array
+          items: { $ref: '#/components/schemas/SupportTicketMessage' }
+
+    SupportCustomerContextResponse:
+      type: object
+      required: [ticket_id, access_reason, levels, account, product_state]
+      properties:
+        ticket_id: { type: string, format: uuid }
+        access_reason: { type: string, enum: [ticket_id] }
+        levels:
+          type: array
+          items: { type: string, enum: [account, product_state, care_summary] }
+        account:
+          type: object
+          description: 'read_basic level — masked email, role, status, member_since, has_patient_profile'
+          properties:
+            masked_email: { type: [string, 'null'] }
+            role: { type: [string, 'null'] }
+            account_status: { type: [string, 'null'] }
+            member_since: { type: [string, 'null'], format: date-time }
+            has_patient_profile: { type: boolean }
+        product_state:
+          type: object
+          description: 'read_basic level — counts/flags only, no names'
+          properties:
+            active_medication_count: { type: integer }
+            active_plan_flag: { type: boolean }
+        care_summary:
+          type: object
+          description: 'read_care level ONLY — the locked minimum projection; measurements/symptoms/diagnoses/notes/raw logs are structurally excluded'
+          properties:
+            active_medication_names:
+              type: array
+              maxItems: 20
+              items: { type: string }
+            active_plan_flag: { type: boolean }
+            adherence_band: { type: [string, 'null'], enum: [good, medium, low, null], description: '14-day aggregate of completed adherence occurrences; null = no data' }
+            recent_technical_events:
+              type: array
+              maxItems: 5
+              items:
+                type: object
+                properties:
+                  ticket_id: { type: string, format: uuid }
+                  action: { type: string }
+                  created_at: { type: string, format: date-time }
+
+    SupportTicketListItem:
+      type: object
+      required: [conversation_id, status, priority, escalated, created_at, updated_at]
+      properties:
+        conversation_id: { type: string, format: uuid }
+        subject: { type: [string, 'null'] }
+        status: { type: string, enum: [NEW, OPEN, IN_PROGRESS, WAITING_USER, RESOLVED, CLOSED] }
+        priority: { type: string, enum: [LOW, NORMAL, HIGH, URGENT] }
+        category_id: { type: [string, 'null'], format: uuid }
+        assignee_id: { type: [string, 'null'], format: uuid }
+        escalated: { type: boolean }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    SupportTicketListResponse:
+      type: object
+      required: [total, page, limit, items]
+      properties:
+        total: { type: integer }
+        page: { type: integer, minimum: 1 }
+        limit: { type: integer, minimum: 1, maximum: 100 }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/SupportTicketListItem' }
+
+    SupportTicketCreateRequest:
+      type: object
+      required: [subject, category_id]
+      properties:
+        subject: { type: string, minLength: 1, maxLength: 200 }
+        category_id: { type: string, format: uuid }
+        priority: { type: string, enum: [LOW, NORMAL, HIGH, URGENT], default: NORMAL }
+        initial_message: { type: string, minLength: 1, maxLength: 5000 }
+
+    SupportTicketCreateResponse:
+      type: object
+      required: [conversation_id, subject, status, priority, category_id, escalated, created_at]
+      properties:
+        conversation_id: { type: string, format: uuid }
+        subject: { type: string }
+        status: { type: string, enum: [NEW] }
+        priority: { type: string, enum: [LOW, NORMAL, HIGH, URGENT] }
+        category_id: { type: string, format: uuid }
+        escalated: { type: boolean }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    SupportTicketMessage:
+      type: object
+      required: [message_id, sender_id, content, visibility, author_role, sent_at]
+      properties:
+        message_id: { type: string, format: uuid }
+        conversation_seq: { type: [integer, 'null'], description: 'monotonic per-conversation sequence (cursor)' }
+        sender_id: { type: string, format: uuid }
+        content: { type: string }
+        message_type: { type: string }
+        visibility: { type: string, enum: [CUSTOMER, INTERNAL, SYSTEM], description: 'INTERNAL never exposed to customers (data-access enforced)' }
+        author_role: { type: string, enum: [CUSTOMER, AGENT, SYSTEM] }
+        sent_at: { type: string, format: date-time }
+        edited_at: { type: [string, 'null'], format: date-time }
+
+    SupportMessage:
+      type: object
+      required: [message_id, conversation_id, conversation_seq, sender_id, content, visibility, author_role, sent_at]
+      properties:
+        message_id: { type: string, format: uuid }
+        conversation_id: { type: string, format: uuid }
+        conversation_seq: { type: [integer, 'null'], description: 'assigned under a conversation row lock — monotonic, gapless' }
+        sender_id: { type: string, format: uuid, description: 'server-derived from the authenticated actor' }
+        content: { type: string, description: 'normalized (trimmed), bounded to 5000' }
+        visibility: { type: string, enum: [CUSTOMER, INTERNAL], description: 'SYSTEM is server-only — never returned from a client write' }
+        author_role: { type: string, enum: [CUSTOMER, AGENT], description: 'server-derived; the client never chooses it' }
+        sent_at: { type: string, format: date-time }
+        edited_at: { type: [string, 'null'], format: date-time }
+
+    SupportTicketMessagesResponse:
+      type: object
+      required: [items, next_before_seq, has_more]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/SupportTicketMessage' }
+        next_before_seq: { type: [integer, 'null'], description: 'cursor for the next older page (lowest returned conversation_seq)' }
+        has_more: { type: boolean }
+
+    SupportTicketMutationResponse:
+      type: object
+      required: [conversation_id, updated_at]
+      properties:
+        conversation_id: { type: string, format: uuid }
+        priority: { type: string, enum: [LOW, NORMAL, HIGH, URGENT] }
+        category_id: { type: [string, 'null'], format: uuid }
+        assignee_id: { type: [string, 'null'], format: uuid }
+        updated_at: { type: string, format: date-time }
 
     AdminOrganizationsListResponse:
       type: object

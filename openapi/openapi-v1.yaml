@@ -3054,24 +3054,48 @@ paths:
   /pharmacist/refills/{id}/approve:
     post:
       tags: [prescription]
-      summary: Approve a refill request
+      summary: Approve a refill request (PENDING → APPROVED)
+      description: >-
+        Transition is validated by the refill state machine and applied with an
+        atomic gated UPDATE. If the refill moved concurrently or is terminal,
+        the mutation is refused with 409 REFILL_CHANGED.
       parameters:
         - name: id
           in: path
           required: true
           schema: { type: string, format: uuid }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, maxLength: 1000, description: 'Optional note (legacy alias `note` accepted)' }
       responses:
         '200':
           description: Refill approved
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RefillRequest'
+                type: object
+                required: [success, data, pharmacy_id]
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data: { $ref: '#/components/schemas/RefillRequest' }
+                  pharmacy_id: { type: string, format: uuid }
+        '400': { description: 'Illegal transition for the current status (state machine)' }
+        '409': { description: 'REFILL_CHANGED — terminal (REJECTED/FULFILLED) or concurrently modified; reload and retry' }
 
   /pharmacist/refills/{id}/reject:
     post:
       tags: [prescription]
-      summary: Reject a refill request
+      summary: Reject a refill request — a reason is REQUIRED (PENDING/APPROVED → REJECTED)
+      description: >-
+        The rejection reason is mandatory (400 REFILL_REJECT_REASON_REQUIRED
+        otherwise) and is recorded in the audit trail. Allowed from PENDING or
+        APPROVED only; REJECTED is terminal. Atomic gated UPDATE — a concurrent
+        move or terminal state returns 409 REFILL_CHANGED.
       parameters:
         - name: id
           in: path
@@ -3088,30 +3112,60 @@ paths:
                 reason:
                   type: string
                   maxLength: 1000
+                  description: 'Mandatory rejection reason (audited)'
+                note:
+                  type: string
+                  maxLength: 1000
+                  description: 'DEPRECATED legacy alias, accepted only when `reason` is absent'
       responses:
         '200':
           description: Refill rejected
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RefillRequest'
+                type: object
+                required: [success, data, pharmacy_id]
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data: { $ref: '#/components/schemas/RefillRequest' }
+                  pharmacy_id: { type: string, format: uuid }
+        '400': { description: 'REFILL_REJECT_REASON_REQUIRED — reason missing/blank (input validation)' }
+        '409': { description: 'REFILL_CHANGED — terminal (REJECTED/FULFILLED) or concurrently modified; reload and retry' }
 
   /pharmacist/refills/{id}/fulfill:
     post:
       tags: [prescription]
-      summary: Fulfill a refill request
+      summary: Fulfill a refill request (APPROVED → FULFILLED, terminal and irreversible)
+      description: >-
+        Only an APPROVED refill can be fulfilled; FULFILLED is terminal — any
+        further transition returns 409 REFILL_CHANGED forever.
       parameters:
         - name: id
           in: path
           required: true
           schema: { type: string, format: uuid }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, maxLength: 1000, description: 'Optional note (legacy alias `note` accepted)' }
       responses:
         '200':
           description: Refill fulfilled
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RefillRequest'
+                type: object
+                required: [success, data, pharmacy_id]
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data: { $ref: '#/components/schemas/RefillRequest' }
+                  pharmacy_id: { type: string, format: uuid }
+        '400': { description: 'Illegal transition for the current status (e.g. PENDING → FULFILLED)' }
+        '409': { description: 'REFILL_CHANGED — terminal or concurrently modified; reload and retry' }
 
   # ======================================================================
   # User Profile
@@ -6858,7 +6912,11 @@ components:
         pharmacy_id: { type: string, format: uuid, nullable: true }
         status:
           type: string
-          enum: [PENDING, APPROVED, REJECTED, COMPLETED]
+          enum: [PENDING, APPROVED, REJECTED, FULFILLED]
+          description: >-
+            LOCKED four-state vocabulary (OPS-004). REJECTED and FULFILLED are
+            terminal; FULFILLED is irreversible. Transitions: PENDING →
+            APPROVED | REJECTED; APPROVED → FULFILLED | REJECTED.
         note: { type: string, maxLength: 1000 }
         created_at: { type: string, format: date-time }
 

@@ -592,10 +592,10 @@ export function useRefillLifecycleMutation() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ action, id, note }) => {
-      if (action === "approve") return approveRefill(id, note);
-      if (action === "reject") return rejectRefill(id, note);
-      if (action === "fulfill") return fulfillRefill(id, note);
+    mutationFn: ({ action, id, reason }) => {
+      if (action === "approve") return approveRefill(id, reason);
+      if (action === "reject") return rejectRefill(id, reason);
+      if (action === "fulfill") return fulfillRefill(id, reason);
       return Promise.reject(new Error("unknown refill action"));
     },
     onSuccess: () => {

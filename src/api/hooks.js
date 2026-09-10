@@ -17,7 +17,13 @@ import {
 } from "./userProfileApi";
 import { listPharmacies } from "./pharmacyApi";
 import { getUnreadCount } from "./notificationApi";
-import { getAdminOverview, listAdminUsers, getAdminUser, getAdminUserHealth } from "./adminApi";
+import {
+  getAdminOverview,
+  listAdminUsers,
+  getAdminUser,
+  getAdminUserHealth,
+  listAdminAudit,
+} from "./adminApi";
 
 /**
  * Domain query hooks (OPS-024). Query keys are DETERMINISTIC and
@@ -51,6 +57,7 @@ export const queryKeys = {
     targetId,
     reason,
   ],
+  adminAudit: (viewerId, filters) => ["admin", "audit", viewerId, filters],
 };
 
 /** GET /admin/overview — aggregate KPIs (OPS-030); admin workspace only. */
@@ -109,6 +116,18 @@ export function useAdminUserHealth(userId, accessReason) {
       viewerId !== "anonymous" &&
       typeof accessReason === "string" &&
       accessReason.trim().length > 0,
+  });
+}
+
+/** OPS-033 — GET /admin/audit: the real audit trail (masked payloads). */
+export function useAdminAudit(filters = {}) {
+  const viewerId = useSessionScope();
+
+  return useQuery({
+    queryKey: queryKeys.adminAudit(viewerId, filters),
+    queryFn: async () => (await listAdminAudit(filters)).data,
+    enabled: viewerId !== "anonymous",
+    placeholderData: (previous) => previous,
   });
 }
 

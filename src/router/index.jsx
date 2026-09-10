@@ -15,6 +15,7 @@ import WorkspaceLanding from "../pages/workspace/WorkspaceLanding";
 import AdminOverviewPage from "../pages/Admin/AdminOverviewPage";
 import AdminUsersPage from "../pages/Admin/AdminUsersPage";
 import AdminUserDetailPage from "../pages/Admin/AdminUserDetailPage";
+import AuditCenterPage from "../pages/Admin/AuditCenterPage";
 
 import ForbiddenPage from "../pages/Errors/ForbiddenPage";
 import NotFoundPage from "../pages/Errors/NotFoundPage";
@@ -70,6 +71,17 @@ export default function AppRouter() {
               <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
                 <RequirePermission codes={["users.read"]}>
                   <AdminUsersPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/audit"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["audit.read"]}>
+                  <AuditCenterPage />
                 </RequirePermission>
               </RequireRole>
             }

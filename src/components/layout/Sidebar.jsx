@@ -5,6 +5,7 @@ import AddIcon from "@mui/icons-material/Add";
 import LocalPharmacyIcon from "@mui/icons-material/LocalPharmacy";
 import PersonIcon from "@mui/icons-material/Person";
 import PeopleIcon from "@mui/icons-material/People";
+import FactCheckIcon from "@mui/icons-material/FactCheck";
 import RefreshIcon from "@mui/icons-material/Refresh";
 
 import { useAuth } from "../../context/AuthContext";
@@ -47,6 +48,7 @@ const NAV_BY_WORKSPACE = {
   admin: [
     { label: "نمای کلی", path: "/admin", icon: <DashboardIcon fontSize="small" /> },
     { label: "کاربران", path: "/admin/users", icon: <PeopleIcon fontSize="small" /> },
+    { label: "حسابرسی", path: "/admin/audit", icon: <FactCheckIcon fontSize="small" /> },
   ],
   support: [
     { label: "فضای کاری پشتیبانی", path: "/support", icon: <DashboardIcon fontSize="small" /> },

@@ -32,3 +32,11 @@ export const getAdminUserHealth = (userId, accessReason) =>
     params: { user_id: userId },
     query: { access_reason: accessReason },
   });
+
+/** OPS-033 — Audit Center: real audit rows, server-side filters/pagination. */
+export const listAdminAudit = (params = {}) =>
+  request(ENDPOINTS.admin.auditList, { params });
+
+/** OPS-033 — throttled CSV export (audit.export; 429 ⇒ AUDIT_EXPORT_THROTTLED). */
+export const exportAdminAudit = (params = {}) =>
+  request(ENDPOINTS.admin.auditExport, { params });

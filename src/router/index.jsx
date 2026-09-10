@@ -14,7 +14,7 @@ import UserProfilePage from "../pages/UserProfile/UserProfilePage";
 import WorkspaceLanding from "../pages/workspace/WorkspaceLanding";
 import FaqPage from "../pages/support/FaqPage";
 import SupportInboxPage from "../pages/support/SupportInboxPage";
-import TicketDetailRoute from "../pages/support/TicketDetailRoute";
+import TicketDetailPage from "../pages/support/TicketDetailPage";
 import AdminOverviewPage from "../pages/Admin/AdminOverviewPage";
 import AdminUsersPage from "../pages/Admin/AdminUsersPage";
 import AdminUserDetailPage from "../pages/Admin/AdminUserDetailPage";
@@ -144,13 +144,12 @@ export default function AppRouter() {
             }
           />
 
-          {/* OPS-051 — canonical detail route RESERVATION (the inbox links
-              here); the real detail workspace is OPS-052. */}
+          {/* OPS-052 — the ticket detail workspace on the canonical route. */}
           <Route
             path="/support/tickets/:ticketId"
             element={
               <RequireRole roles={WORKSPACE_BY_KEY.support.roles}>
-                <TicketDetailRoute />
+                <TicketDetailPage />
               </RequireRole>
             }
           />

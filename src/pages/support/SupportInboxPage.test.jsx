@@ -3,7 +3,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import SupportInboxPage from "./SupportInboxPage";
-import TicketDetailRoute from "./TicketDetailRoute";
+import TicketDetailPage from "./TicketDetailPage";
 import { renderWithAuth, aPharmacistUser } from "../../testUtils/renderWithAuth";
 import * as supportApi from "../../api/supportApi";
 
@@ -13,6 +13,9 @@ jest.mock("../../api/supportApi", () => {
     ...actual,
     listSupportTickets: jest.fn(),
     listSupportCategories: jest.fn(),
+    getSupportTicket: jest.fn(),
+    listTicketMessages: jest.fn(),
+    markTicketRead: jest.fn(),
   };
 });
 
@@ -59,17 +62,41 @@ function renderInbox({ route = "/support/tickets", withDetail = false } = {}) {
     <Routes>
       <Route path="/support/tickets" element={<SupportInboxPage />} />
       {withDetail && (
-        <Route path="/support/tickets/:ticketId" element={<TicketDetailRoute />} />
+        <Route path="/support/tickets/:ticketId" element={<TicketDetailPage />} />
       )}
     </Routes>,
     { user: aSupportAgent(), route },
   );
 }
 
+const DETAIL = {
+  conversation_id: "t-1",
+  subject: "تیکت اول",
+  status: "OPEN",
+  priority: "NORMAL",
+  category_id: "c-1",
+  assignee_id: null,
+  escalated: false,
+  created_at: "2026-09-01T10:00:00Z",
+  updated_at: "2026-09-09T10:00:00Z",
+  viewer: { scope: "staff" },
+  allowed_actions: ["reply"],
+  participants: [],
+  messages_preview: [],
+};
+
 beforeEach(() => {
   supportApi.listSupportTickets.mockReset();
   supportApi.listSupportCategories.mockReset();
+  supportApi.getSupportTicket.mockReset();
+  supportApi.listTicketMessages.mockReset();
+  supportApi.markTicketRead.mockReset();
   supportApi.listSupportCategories.mockResolvedValue({ data: CATEGORIES });
+  supportApi.getSupportTicket.mockResolvedValue({ data: DETAIL });
+  supportApi.listTicketMessages.mockResolvedValue({
+    data: { items: [], next_before_seq: null, has_more: false },
+  });
+  supportApi.markTicketRead.mockResolvedValue({ data: {} });
 });
 
 describe("SupportInboxPage — states", () => {
@@ -411,17 +438,16 @@ describe("SupportInboxPage — navigation & accessibility", () => {
     renderWithAuth(
       <Routes>
         <Route path="/support/tickets" element={<SupportInboxPage />} />
-        <Route path="/support/tickets/:ticketId" element={<TicketDetailRoute />} />
+        <Route path="/support/tickets/:ticketId" element={<TicketDetailPage />} />
         <Route path="*" element={<LocationProbe />} />
       </Routes>,
       { user: aSupportAgent(), route: "/support/tickets" },
     );
 
     await userEvent.click(await screen.findByText("تیکت اول"));
-    expect(await screen.findByText("جزئیات تیکت هنوز در دسترس نیست")).toBeInTheDocument();
-    expect(screen.getByText("t-1")).toBeInTheDocument(); // the real id, honestly shown
-    await userEvent.click(screen.getByRole("link", { name: "بازگشت به صندوق تیکت‌ها" }));
-    await screen.findByText("صندوق تیکت‌های پشتیبانی");
+    // the REAL detail workspace renders (subject from GET /support/tickets/:id)
+    expect(await screen.findByText("تیکت اول")).toBeInTheDocument();
+    expect(supportApi.getSupportTicket).toHaveBeenCalledWith("t-1");
   });
 
   it("subject links are real focusable anchors (keyboard-activatable)", async () => {
@@ -432,7 +458,7 @@ describe("SupportInboxPage — navigation & accessibility", () => {
     expect(link).toHaveAttribute("href", "/support/tickets/t-1");
     link.focus();
     await userEvent.keyboard("{Enter}");
-    await screen.findByText("جزئیات تیکت هنوز در دسترس نیست");
+    expect(await screen.findByText("اقدامات")).toBeInTheDocument();
   });
 
   it("rows are NOT clickable surfaces — only the subject link navigates", async () => {

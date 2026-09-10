@@ -79,6 +79,15 @@ export const ENDPOINTS = {
   support: {
     ticketsList: { method: "GET", path: "/support/tickets" },
     categoriesList: { method: "GET", path: "/support/categories" },
+    // OPS-052 — the ticket detail surface (OPS-042/043/046/047 contracts).
+    ticketDetail: { method: "GET", path: "/support/tickets/{ticket_id}" },
+    ticketMessages: { method: "GET", path: "/support/tickets/{ticket_id}/messages" },
+    ticketMessageCreate: { method: "POST", path: "/support/tickets/{ticket_id}/messages" },
+    ticketRead: { method: "PATCH", path: "/support/tickets/{ticket_id}/read" },
+    ticketPriority: { method: "PATCH", path: "/support/tickets/{ticket_id}/priority" },
+    ticketCategory: { method: "PATCH", path: "/support/tickets/{ticket_id}/category" },
+    ticketAssignee: { method: "PATCH", path: "/support/tickets/{ticket_id}/assignee" },
+    ticketStatus: { method: "PATCH", path: "/support/tickets/{ticket_id}/status" },
   },
 
   admin: {

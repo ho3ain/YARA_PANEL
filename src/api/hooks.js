@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { useAuth } from "../context/AuthContext";
 import {
@@ -18,7 +23,18 @@ import {
 import { listPharmacies } from "./pharmacyApi";
 import { getUnreadCount } from "./notificationApi";
 import { listContentArticles } from "./contentApi";
-import { listSupportTickets, listSupportCategories } from "./supportApi";
+import {
+  listSupportTickets,
+  listSupportCategories,
+  getSupportTicket,
+  listTicketMessages,
+  sendTicketMessage,
+  markTicketRead,
+  setTicketPriority,
+  setTicketCategory,
+  setTicketAssignee,
+  setTicketStatus,
+} from "./supportApi";
 import {
   getAdminOverview,
   listAdminUsers,
@@ -80,6 +96,14 @@ export const queryKeys = {
     params,
   ],
   supportCategories: (viewerId) => ["support", "categories", viewerId],
+  // OPS-052 — per-ticket keys, still session-scoped.
+  supportTicket: (viewerId, ticketId) => ["support", "ticket", viewerId, ticketId],
+  supportTicketMessages: (viewerId, ticketId) => [
+    "support",
+    "ticket-messages",
+    viewerId,
+    ticketId,
+  ],
   adminRoster: (viewerId, kind, filters) => [
     "admin",
     "roster",
@@ -198,6 +222,120 @@ export function useSupportTickets(params = {}) {
     queryFn: async () => (await listSupportTickets(params)).data,
     enabled: viewerId !== "anonymous",
     placeholderData: (previous) => previous,
+  });
+}
+
+/**
+ * OPS-052 — the ticket detail (backend-calculated allowed_actions etc).
+ * Mutation hooks invalidate THIS key after success so the header/actions
+ * always re-render from server state (never stale local copies).
+ */
+export function useSupportTicket(ticketId) {
+  const viewerId = useSessionScope();
+
+  return useQuery({
+    queryKey: queryKeys.supportTicket(viewerId, ticketId),
+    queryFn: async () => (await getSupportTicket(ticketId)).data,
+    enabled: viewerId !== "anonymous" && Boolean(ticketId),
+  });
+}
+
+/**
+ * OPS-052 — the message thread as an infinite cursor (before_seq). Pages are
+ * newest-first (the backend contract); renderers reverse for display.
+ */
+export function useTicketMessages(ticketId, { limit = 30 } = {}) {
+  const viewerId = useSessionScope();
+
+  return useInfiniteQuery({
+    queryKey: queryKeys.supportTicketMessages(viewerId, ticketId),
+    queryFn: async ({ pageParam }) =>
+      (await listTicketMessages(ticketId, { before_seq: pageParam, limit })).data,
+    initialPageParam: undefined,
+    getNextPageParam: (lastPage) =>
+      lastPage?.has_more ? lastPage.next_before_seq : undefined,
+    enabled: viewerId !== "anonymous" && Boolean(ticketId),
+  });
+}
+
+/** Base for ticket mutations: invalidate detail + thread after ANY success. */
+function useTicketInvalidation(ticketId) {
+  const queryClient = useQueryClient();
+  const viewerId = useSessionScope();
+  return () => {
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.supportTicket(viewerId, ticketId),
+    });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.supportTicketMessages(viewerId, ticketId),
+    });
+    // the inbox list also reflects status/assignee/unread changes
+    queryClient.invalidateQueries({ queryKey: ["support", "tickets", viewerId] });
+  };
+}
+
+/**
+ * OPS-052/047 — message send. CONSERVATIVE (no optimistic append): the
+ * thread is refetched from the server after a confirmed create, so a message
+ * appears exactly when the server has assigned its real conversation_seq.
+ * Mutations do NOT retry (queryClient default) — the panel re-submits
+ * deliberately with the SAME Idempotency-Key for the same logical send.
+ */
+export function useSendTicketMessage(ticketId) {
+  const invalidate = useTicketInvalidation(ticketId);
+
+  return useMutation({
+    mutationFn: ({ content, visibility, idempotencyKey }) =>
+      sendTicketMessage(ticketId, { content, visibility }, idempotencyKey).then(
+        (r) => r.data,
+      ),
+    onSuccess: () => invalidate(),
+  });
+}
+
+/** Per-actor read marker (OPS-046) — one call per logical view. */
+export function useMarkTicketRead(ticketId) {
+  const invalidate = useTicketInvalidation(ticketId);
+
+  return useMutation({
+    mutationFn: () => markTicketRead(ticketId),
+    onSuccess: () => invalidate(),
+  });
+}
+
+export function useSetTicketPriority(ticketId) {
+  const invalidate = useTicketInvalidation(ticketId);
+  return useMutation({
+    mutationFn: (priority) => setTicketPriority(ticketId, priority).then((r) => r.data),
+    onSuccess: () => invalidate(),
+  });
+}
+
+export function useSetTicketCategory(ticketId) {
+  const invalidate = useTicketInvalidation(ticketId);
+  return useMutation({
+    mutationFn: (categoryId) => setTicketCategory(ticketId, categoryId).then((r) => r.data),
+    onSuccess: () => invalidate(),
+  });
+}
+
+export function useSetTicketAssignee(ticketId) {
+  const invalidate = useTicketInvalidation(ticketId);
+  return useMutation({
+    mutationFn: (assigneeId) => setTicketAssignee(ticketId, assigneeId).then((r) => r.data),
+    onSuccess: () => invalidate(),
+  });
+}
+
+/** OPS-042 — 409 TICKET_CHANGED surfaces to the UI, which refetches. */
+export function useSetTicketStatus(ticketId) {
+  const invalidate = useTicketInvalidation(ticketId);
+  return useMutation({
+    mutationFn: ({ status, resolution_summary, escalated }) =>
+      setTicketStatus(ticketId, { status, resolution_summary, escalated }).then(
+        (r) => r.data,
+      ),
+    onSuccess: () => invalidate(),
   });
 }
 

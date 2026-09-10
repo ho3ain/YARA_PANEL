@@ -87,3 +87,110 @@ export function listSupportTickets(params) {
 export function listSupportCategories() {
   return request(ENDPOINTS.support.categoriesList);
 }
+
+/* ─────────── OPS-052 — the ticket detail surface ─────────── */
+
+/**
+ * Ticket detail (OPS-043): identity + status/priority/category/assignee/
+ * escalated + viewer.scope + BACKEND-calculated allowed_actions +
+ * participants + messages_preview. Nothing here is derived client-side.
+ */
+export function getSupportTicket(ticketId) {
+  return request(ENDPOINTS.support.ticketDetail, { params: { ticket_id: ticketId } });
+}
+
+/**
+ * The message thread (OPS-046): bounded cursor pagination — `before_seq`
+ * returns messages with conversation_seq STRICTLY BEFORE the cursor,
+ * newest-first, with `next_before_seq`/`has_more` as the ONLY pagination
+ * signals. Visibility is enforced in the backend DATA-ACCESS layer.
+ */
+export function listTicketMessages(ticketId, { before_seq, limit = 30 } = {}) {
+  return request(ENDPOINTS.support.ticketMessages, {
+    params: { ticket_id: ticketId },
+    query: {
+      ...(before_seq !== undefined ? { before_seq } : {}),
+      limit,
+    },
+  });
+}
+
+/**
+ * Post a message (OPS-046/047). `idempotencyKey` is REQUIRED by the backend
+ * (missing key → 400); the SAME key + same request replays the original
+ * response, same key + different content → 409
+ * SUPPORT_IDEMPOTENCY_KEY_CONFLICT. visibility is CUSTOMER|INTERNAL only —
+ * SYSTEM is server-only and the author role is server-derived.
+ */
+export function sendTicketMessage(ticketId, { content, visibility }, idempotencyKey) {
+  return request(ENDPOINTS.support.ticketMessageCreate, {
+    params: { ticket_id: ticketId },
+    data: { content, visibility },
+    headers: { "Idempotency-Key": idempotencyKey },
+  });
+}
+
+/** Mark THIS ticket read for the current actor (per-actor last_read_at). */
+export function markTicketRead(ticketId) {
+  return request(ENDPOINTS.support.ticketRead, {
+    params: { ticket_id: ticketId },
+    data: {},
+  });
+}
+
+/** Set priority — backend-audited, `support.ticket.priority` on the server. */
+export function setTicketPriority(ticketId, priority) {
+  return request(ENDPOINTS.support.ticketPriority, {
+    params: { ticket_id: ticketId },
+    data: { priority },
+  });
+}
+
+/** Move to an existing ENABLED category — `support.ticket.category`. */
+export function setTicketCategory(ticketId, categoryId) {
+  return request(ENDPOINTS.support.ticketCategory, {
+    params: { ticket_id: ticketId },
+    data: { category_id: categoryId },
+  });
+}
+
+/** Assign (uuid) / unassign (null) — backend validates active same-org staff. */
+export function setTicketAssignee(ticketId, assigneeId) {
+  return request(ENDPOINTS.support.ticketAssignee, {
+    params: { ticket_id: ticketId },
+    data: { assignee_id: assigneeId },
+  });
+}
+
+/**
+ * Lifecycle transition (OPS-042 state machine). 409 TICKET_CHANGED on
+ * concurrent modification; reopen = transition to OPEN (RESOLVED/CLOSED
+ * only, 7-day window enforced server-side).
+ */
+export function setTicketStatus(ticketId, { status, resolution_summary, escalated } = {}) {
+  return request(ENDPOINTS.support.ticketStatus, {
+    params: { ticket_id: ticketId },
+    data: {
+      status,
+      ...(resolution_summary ? { resolution_summary } : {}),
+      // Same-status + escalated:true is the backend's escalation path (not a
+      // status move); the state machine still owns every transition rule.
+      ...(escalated === true ? { escalated: true } : {}),
+    },
+  });
+}
+
+/**
+ * The OPS-042 transition graph, mirrored for TRUTHFUL UI OPTIONS ONLY — the
+ * backend state machine remains the sole authority and rejects any illegal
+ * transition. Offering only graph-reachable targets keeps the panel from
+ * inviting guaranteed-to-fail mutations.
+ */
+export const SUPPORT_TICKET_TRANSITIONS = {
+  NEW: ["OPEN", "IN_PROGRESS", "WAITING_USER"],
+  OPEN: ["IN_PROGRESS", "WAITING_USER", "RESOLVED", "CLOSED"],
+  IN_PROGRESS: ["OPEN", "WAITING_USER", "RESOLVED", "CLOSED"],
+  WAITING_USER: ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"],
+  RESOLVED: ["CLOSED", "OPEN"],
+  CLOSED: ["OPEN"],
+};

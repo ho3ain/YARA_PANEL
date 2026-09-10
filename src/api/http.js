@@ -2,7 +2,7 @@ import api, { AUTH_PATHS, clearSessionTokens, normalizeApiError } from "./client
 import { buildPath } from "./endpoints";
 
 /** Call a registered endpoint with concrete path params / query / body. */
-export function request(endpoint, { params = {}, query, data, paramsSerializer } = {}) {
+export function request(endpoint, { params = {}, query, data, paramsSerializer, headers } = {}) {
   const path = buildPath(endpoint, params);
   return api.request({
     method: endpoint.method,
@@ -14,6 +14,8 @@ export function request(endpoint, { params = {}, query, data, paramsSerializer }
     // silently dropping the filter. Opt-in per call; existing callers are
     // unchanged.
     ...(paramsSerializer ? { paramsSerializer: { serialize: paramsSerializer } } : {}),
+    // OPS-052 — Idempotency-Key and friends are passed verbatim.
+    ...(headers ? { headers } : {}),
   });
 }
 

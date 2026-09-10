@@ -1,4 +1,14 @@
-import { buildTicketListParams, listSupportTickets, listSupportCategories } from "./supportApi";
+import {
+  buildTicketListParams,
+  listSupportTickets,
+  listSupportCategories,
+  getSupportTicket,
+  listTicketMessages,
+  sendTicketMessage,
+  markTicketRead,
+  setTicketStatus,
+  SUPPORT_TICKET_TRANSITIONS,
+} from "./supportApi";
 import { request, serializeQuery } from "./http";
 import { ENDPOINTS } from "./endpoints";
 
@@ -79,5 +89,70 @@ describe("supportApi — request shaping (OPS-051)", () => {
   it("reads the categories through the registry", () => {
     listSupportCategories();
     expect(request).toHaveBeenCalledWith(ENDPOINTS.support.categoriesList);
+  });
+});
+
+describe("supportApi — ticket detail seam (OPS-052)", () => {
+  it("reads the detail through the canonical param route", () => {
+    getSupportTicket("t-9");
+    expect(request).toHaveBeenCalledWith(ENDPOINTS.support.ticketDetail, {
+      params: { ticket_id: "t-9" },
+    });
+  });
+
+  it("the thread request carries the cursor EXACTLY as the DTO defines it", () => {
+    listTicketMessages("t-9", { before_seq: 42, limit: 30 });
+    expect(request).toHaveBeenCalledWith(ENDPOINTS.support.ticketMessages, {
+      params: { ticket_id: "t-9" },
+      query: { before_seq: 42, limit: 30 },
+    });
+    // no cursor → no invented default cursor
+    listTicketMessages("t-9");
+    expect(request).toHaveBeenLastCalledWith(ENDPOINTS.support.ticketMessages, {
+      params: { ticket_id: "t-9" },
+      query: { limit: 30 },
+    });
+  });
+
+  it("a DIRECT send carries the mandatory Idempotency-Key header + CUSTOMER|INTERNAL visibility", () => {
+    sendTicketMessage("t-9", { content: "متن", visibility: "INTERNAL" }, "key-1");
+    expect(request).toHaveBeenCalledWith(ENDPOINTS.support.ticketMessageCreate, {
+      params: { ticket_id: "t-9" },
+      data: { content: "متن", visibility: "INTERNAL" },
+      headers: { "Idempotency-Key": "key-1" },
+    });
+  });
+
+  it("read marking is a PATCH with no body semantics", () => {
+    markTicketRead("t-9");
+    expect(request).toHaveBeenCalledWith(ENDPOINTS.support.ticketRead, {
+      params: { ticket_id: "t-9" },
+      data: {},
+    });
+  });
+
+  it("status transition: escalated flag only ever sent as TRUE (no un-escalate invention)", () => {
+    setTicketStatus("t-9", { status: "OPEN", escalated: true });
+    expect(request).toHaveBeenLastCalledWith(ENDPOINTS.support.ticketStatus, {
+      params: { ticket_id: "t-9" },
+      data: { status: "OPEN", escalated: true },
+    });
+    setTicketStatus("t-9", { status: "OPEN" });
+    expect(request).toHaveBeenLastCalledWith(ENDPOINTS.support.ticketStatus, {
+      params: { ticket_id: "t-9" },
+      data: { status: "OPEN" },
+    });
+  });
+
+  it("the mirrored transition graph matches the OPS-042 machine exactly", () => {
+    // Keep the UI option set honest: drift here must fail a test.
+    expect(SUPPORT_TICKET_TRANSITIONS).toEqual({
+      NEW: ["OPEN", "IN_PROGRESS", "WAITING_USER"],
+      OPEN: ["IN_PROGRESS", "WAITING_USER", "RESOLVED", "CLOSED"],
+      IN_PROGRESS: ["OPEN", "WAITING_USER", "RESOLVED", "CLOSED"],
+      WAITING_USER: ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"],
+      RESOLVED: ["CLOSED", "OPEN"],
+      CLOSED: ["OPEN"],
+    });
   });
 });

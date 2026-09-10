@@ -213,10 +213,20 @@ paths:
     get:
       tags: [admin-organizations]
       operationId: adminListOrganizations
-      summary: 'List organizations (explicit projection)'
+      summary: 'Organization roster — paged, filtered (orgs.read)'
       security: [{ bearer: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: q, in: query, schema: { type: string, maxLength: 64 }, description: 'bounded name search (%/_ escaped)' }
+        - { name: kind, in: query, schema: { type: string, enum: [pharmacy, support_team, clinic] } }
       responses:
-        '200': { description: 'List organizations (explicit projection)' }
+        '200':
+          description: 'Paged organization roster'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminOrganizationsListResponse' }
+        '400': { description: BadRequestException }
         '401': { description: UnauthorizedException }
         '403': { description: ForbiddenException }
     post:
@@ -317,6 +327,50 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminOverviewResponse'
+        '400': { description: BadRequestException }
+        '401': { description: UnauthorizedException }
+        '403': { description: ForbiddenException }
+
+  /admin/pharmacies:
+    get:
+      tags: [admin-organizations]
+      operationId: adminListPharmacies
+      summary: 'Admin pharmacies roster with branch + active-refill counts (orgs.read)'
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: q, in: query, schema: { type: string, maxLength: 64 }, description: 'bounded name search (%/_ escaped)' }
+        - { name: verification_status, in: query, schema: { type: string, enum: [PENDING, APPROVED, REJECTED] } }
+        - { name: active, in: query, schema: { type: string, enum: ['true', 'false'] } }
+        - { name: has_branch, in: query, schema: { type: string, enum: ['true', 'false'] } }
+      responses:
+        '200':
+          description: 'Paged pharmacies roster'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminPharmaciesListResponse' }
+        '400': { description: BadRequestException }
+        '401': { description: UnauthorizedException }
+        '403': { description: ForbiddenException }
+
+  /admin/doctors:
+    get:
+      tags: [admin-organizations]
+      operationId: adminListDoctors
+      summary: 'Admin doctors roster (work data only — no email/phone; orgs.read)'
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: q, in: query, schema: { type: string, maxLength: 64 }, description: 'bounded name search (%/_ escaped)' }
+        - { name: verification_status, in: query, schema: { type: string, enum: [PENDING, APPROVED, REJECTED] } }
+      responses:
+        '200':
+          description: 'Paged doctors roster'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminDoctorsListResponse' }
         '400': { description: BadRequestException }
         '401': { description: UnauthorizedException }
         '403': { description: ForbiddenException }
@@ -5440,6 +5494,70 @@ components:
               payload:
                 type: [object, 'null']
                 description: 'MASKED + truncated — email/phone shapes masked, secret/clinical keys redacted'
+
+    AdminOrganizationsListResponse:
+      type: object
+      required: [total, page, limit, organizations]
+      properties:
+        total: { type: integer }
+        page: { type: integer, minimum: 1 }
+        limit: { type: integer, minimum: 1, maximum: 100 }
+        organizations:
+          type: array
+          items:
+            type: object
+            required: [org_id, kind, name, status, created_at]
+            properties:
+              org_id: { type: string, format: uuid }
+              kind: { type: string, enum: [pharmacy, support_team, clinic] }
+              name: { type: string }
+              status: { type: string }
+              timezone: { type: [string, 'null'] }
+              created_at: { type: string, format: date-time }
+
+    AdminPharmaciesListResponse:
+      type: object
+      required: [total, page, limit, pharmacies]
+      properties:
+        total: { type: integer }
+        page: { type: integer, minimum: 1 }
+        limit: { type: integer, minimum: 1, maximum: 100 }
+        pharmacies:
+          type: array
+          items:
+            type: object
+            required: [pharmacy_id, name, license_number, is_active, verification_status, branch_count, active_refill_count]
+            properties:
+              pharmacy_id: { type: string, format: uuid }
+              name: { type: string }
+              license_number: { type: string }
+              is_active: { type: boolean }
+              verification_status: { type: string, enum: [PENDING, APPROVED, REJECTED] }
+              branch_count: { type: integer, description: 'REAL aggregate over pharmacy_branches' }
+              active_refill_count: { type: integer, description: 'REAL count of refill_requests with status PENDING' }
+              created_at: { type: string, format: date-time }
+
+    AdminDoctorsListResponse:
+      type: object
+      required: [total, page, limit, doctors]
+      properties:
+        total: { type: integer }
+        page: { type: integer, minimum: 1 }
+        limit: { type: integer, minimum: 1, maximum: 100 }
+        doctors:
+          type: array
+          description: 'Work data only — no email/phone/clinical fields'
+          items:
+            type: object
+            required: [doctor_id, first_name, last_name, license_number, verification_status]
+            properties:
+              doctor_id: { type: string, format: uuid, description: 'the doctor user_id' }
+              first_name: { type: string }
+              last_name: { type: string }
+              license_number: { type: string }
+              verification_status: { type: string, enum: [PENDING, APPROVED, REJECTED] }
+              verified_at: { type: [string, 'null'], format: date-time }
+              account_status: { type: [string, 'null'], description: "auth.users.status ('active'/'suspended')" }
 
     AdminUserDetailResponse:
       type: object

@@ -40,3 +40,32 @@ export const listAdminAudit = (params = {}) =>
 /** OPS-033 — throttled CSV export (audit.export; 429 ⇒ AUDIT_EXPORT_THROTTLED). */
 export const exportAdminAudit = (params = {}) =>
   request(ENDPOINTS.admin.auditExport, { params });
+
+/** OPS-034 — organization roster (orgs.read; paged + filtered server-side). */
+export const listAdminOrganizations = (params = {}) =>
+  request(ENDPOINTS.admin.orgList, { params });
+
+/** OPS-034 — pharmacies roster with REAL branch/refill counts (orgs.read). */
+export const listAdminPharmacies = (params = {}) =>
+  request(ENDPOINTS.admin.pharmacyList, { params });
+
+/** OPS-034 — doctors roster, work data only (orgs.read). */
+export const listAdminDoctors = (params = {}) =>
+  request(ENDPOINTS.admin.doctorList, { params });
+
+/** OPS-034 — verification queue behind the dashboard alert (org.verify). */
+export const getAdminVerificationQueue = (params = {}) =>
+  request(ENDPOINTS.admin.verificationQueue, { params });
+
+/**
+ * OPS-034 — approve/reject a PENDING verification case (org.verify).
+ * decision: 'APPROVED' | 'REJECTED'; rejection REQUIRES a written note
+ * (the backend validates it — the panel does not fake that rule).
+ */
+export const decideAdminVerification = (entityType, entityId, decision, note) =>
+  request(
+    decision === "APPROVED"
+      ? ENDPOINTS.admin.verificationApprove
+      : ENDPOINTS.admin.verificationReject,
+    { params: { entity_type: entityType, entity_id: entityId }, data: { note } },
+  );

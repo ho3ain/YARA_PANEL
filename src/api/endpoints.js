@@ -71,6 +71,18 @@ export const ENDPOINTS = {
     userHealth: { method: "GET", path: "/admin/users/{user_id}/health" },
     auditList: { method: "GET", path: "/admin/audit" },
     auditExport: { method: "POST", path: "/admin/audit/export" },
+    orgList: { method: "GET", path: "/admin/organizations" },
+    pharmacyList: { method: "GET", path: "/admin/pharmacies" },
+    doctorList: { method: "GET", path: "/admin/doctors" },
+    verificationQueue: { method: "GET", path: "/admin/verifications" },
+    verificationApprove: {
+      method: "POST",
+      path: "/admin/verifications/{entity_type}/{entity_id}/approve",
+    },
+    verificationReject: {
+      method: "POST",
+      path: "/admin/verifications/{entity_type}/{entity_id}/reject",
+    },
   },
 };
 

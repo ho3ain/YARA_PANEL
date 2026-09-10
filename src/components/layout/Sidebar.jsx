@@ -6,6 +6,8 @@ import LocalPharmacyIcon from "@mui/icons-material/LocalPharmacy";
 import PersonIcon from "@mui/icons-material/Person";
 import PeopleIcon from "@mui/icons-material/People";
 import FactCheckIcon from "@mui/icons-material/FactCheck";
+import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
+import VerifiedIcon from "@mui/icons-material/Verified";
 import RefreshIcon from "@mui/icons-material/Refresh";
 
 import { useAuth } from "../../context/AuthContext";
@@ -49,6 +51,8 @@ const NAV_BY_WORKSPACE = {
     { label: "نمای کلی", path: "/admin", icon: <DashboardIcon fontSize="small" /> },
     { label: "کاربران", path: "/admin/users", icon: <PeopleIcon fontSize="small" /> },
     { label: "حسابرسی", path: "/admin/audit", icon: <FactCheckIcon fontSize="small" /> },
+    { label: "سازمان‌ها", path: "/admin/organizations", icon: <AccountBalanceIcon fontSize="small" /> },
+    { label: "صف تأیید", path: "/admin/verifications", icon: <VerifiedIcon fontSize="small" /> },
   ],
   support: [
     { label: "فضای کاری پشتیبانی", path: "/support", icon: <DashboardIcon fontSize="small" /> },

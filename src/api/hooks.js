@@ -23,6 +23,10 @@ import {
   getAdminUser,
   getAdminUserHealth,
   listAdminAudit,
+  listAdminOrganizations,
+  listAdminPharmacies,
+  listAdminDoctors,
+  getAdminVerificationQueue,
 } from "./adminApi";
 
 /**
@@ -58,6 +62,19 @@ export const queryKeys = {
     reason,
   ],
   adminAudit: (viewerId, filters) => ["admin", "audit", viewerId, filters],
+  adminRoster: (viewerId, kind, filters) => [
+    "admin",
+    "roster",
+    kind,
+    viewerId,
+    filters,
+  ],
+  adminVerifications: (viewerId, status) => [
+    "admin",
+    "verifications",
+    viewerId,
+    status,
+  ],
 };
 
 /** GET /admin/overview — aggregate KPIs (OPS-030); admin workspace only. */
@@ -126,6 +143,37 @@ export function useAdminAudit(filters = {}) {
   return useQuery({
     queryKey: queryKeys.adminAudit(viewerId, filters),
     queryFn: async () => (await listAdminAudit(filters)).data,
+    enabled: viewerId !== "anonymous",
+    placeholderData: (previous) => previous,
+  });
+}
+
+/** OPS-034 — GET /admin/organizations | /admin/pharmacies | /admin/doctors. */
+export function useAdminRoster(kind, filters = {}) {
+  const viewerId = useSessionScope();
+  const fetchers = {
+    organizations: listAdminOrganizations,
+    pharmacies: listAdminPharmacies,
+    doctors: listAdminDoctors,
+  };
+  const queryFn = fetchers[kind];
+
+  return useQuery({
+    queryKey: queryKeys.adminRoster(viewerId, kind, filters),
+    queryFn: async () => (await queryFn(filters)).data,
+    enabled: viewerId !== "anonymous" && Boolean(queryFn),
+    placeholderData: (previous) => previous,
+  });
+}
+
+/** OPS-034 — GET /admin/verifications?status=… (default PENDING). */
+export function useAdminVerificationQueue(status = "PENDING") {
+  const viewerId = useSessionScope();
+
+  return useQuery({
+    queryKey: queryKeys.adminVerifications(viewerId, status),
+    queryFn: async () =>
+      (await getAdminVerificationQueue({ status: status || undefined })).data,
     enabled: viewerId !== "anonymous",
     placeholderData: (previous) => previous,
   });

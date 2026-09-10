@@ -16,6 +16,8 @@ import AdminOverviewPage from "../pages/Admin/AdminOverviewPage";
 import AdminUsersPage from "../pages/Admin/AdminUsersPage";
 import AdminUserDetailPage from "../pages/Admin/AdminUserDetailPage";
 import AuditCenterPage from "../pages/Admin/AuditCenterPage";
+import AdminRostersPage from "../pages/Admin/AdminRostersPage";
+import AdminVerificationQueuePage from "../pages/Admin/AdminVerificationQueuePage";
 
 import ForbiddenPage from "../pages/Errors/ForbiddenPage";
 import NotFoundPage from "../pages/Errors/NotFoundPage";
@@ -82,6 +84,28 @@ export default function AppRouter() {
               <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
                 <RequirePermission codes={["audit.read"]}>
                   <AuditCenterPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/organizations"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["orgs.read"]}>
+                  <AdminRostersPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/verifications"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["org.verify"]}>
+                  <AdminVerificationQueuePage />
                 </RequirePermission>
               </RequireRole>
             }

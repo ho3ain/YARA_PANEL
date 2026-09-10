@@ -34,6 +34,7 @@ import {
   setTicketCategory,
   setTicketAssignee,
   setTicketStatus,
+  getCustomerContext,
 } from "./supportApi";
 import {
   getAdminOverview,
@@ -103,6 +104,15 @@ export const queryKeys = {
     "ticket-messages",
     viewerId,
     ticketId,
+  ],
+  // OPS-053 — keyed user+ticket+params; the exact access reason is part of
+  // the key shape via the request itself.
+  supportTicketContext: (viewerId, ticketId) => [
+    "support",
+    "customer-context",
+    viewerId,
+    ticketId,
+    { access_reason: "ticket_id" },
   ],
   adminRoster: (viewerId, kind, filters) => [
     "admin",
@@ -254,6 +264,21 @@ export function useTicketMessages(ticketId, { limit = 30 } = {}) {
     initialPageParam: undefined,
     getNextPageParam: (lastPage) =>
       lastPage?.has_more ? lastPage.next_before_seq : undefined,
+    enabled: viewerId !== "anonymous" && Boolean(ticketId),
+  });
+}
+
+/**
+ * OPS-053 — the audited customer context. Explicit-reveal UI: the panel
+ * mounts this query for staff viewers; the care_summary level, WHEN the
+ * server returned it, stays hidden behind the panel's own «نمایش» control.
+ */
+export function useCustomerContext(ticketId) {
+  const viewerId = useSessionScope();
+
+  return useQuery({
+    queryKey: queryKeys.supportTicketContext(viewerId, ticketId),
+    queryFn: async () => (await getCustomerContext(ticketId)).data,
     enabled: viewerId !== "anonymous" && Boolean(ticketId),
   });
 }

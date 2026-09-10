@@ -7,6 +7,7 @@ import {
   sendTicketMessage,
   markTicketRead,
   setTicketStatus,
+  getCustomerContext,
   SUPPORT_TICKET_TRANSITIONS,
 } from "./supportApi";
 import { request, serializeQuery } from "./http";
@@ -141,6 +142,14 @@ describe("supportApi — ticket detail seam (OPS-052)", () => {
     expect(request).toHaveBeenLastCalledWith(ENDPOINTS.support.ticketStatus, {
       params: { ticket_id: "t-9" },
       data: { status: "OPEN" },
+    });
+  });
+
+  it("the context request pins the EXACT contract access reason (OPS-053)", () => {
+    getCustomerContext("t-9");
+    expect(request).toHaveBeenCalledWith(ENDPOINTS.support.ticketContext, {
+      params: { ticket_id: "t-9" },
+      query: { access_reason: "ticket_id" },
     });
   });
 

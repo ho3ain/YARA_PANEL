@@ -35,6 +35,7 @@ import {
   SUPPORT_TICKET_PRIORITIES,
   SUPPORT_TICKET_TRANSITIONS,
 } from "../../api/supportApi";
+import TicketContextPanel from "./TicketContextPanel";
 /**
  * OPS-052 — the Support Ticket Detail workspace on the REAL contracts:
  *   detail    GET  /support/tickets/{id}          (allowed_actions, viewer.scope)
@@ -702,6 +703,9 @@ export default function TicketDetailPage() {
               )}
             </Stack>
           </Box>
+
+          {/* OPS-053 — customer context (explicit-reveal, audited). */}
+          {isStaffViewer && <TicketContextPanel ticketId={ticketId} />}
 
           <Box component="section" aria-label="مشارکت‌کنندگان">
             <Typography variant="subtitle2" fontWeight={700} gutterBottom>

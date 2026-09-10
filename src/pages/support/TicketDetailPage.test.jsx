@@ -20,6 +20,7 @@ jest.mock("../../api/supportApi", () => {
     setTicketAssignee: jest.fn(),
     setTicketStatus: jest.fn(),
     listSupportCategories: jest.fn(),
+    getCustomerContext: jest.fn(),
   };
 });
 
@@ -107,9 +108,19 @@ beforeEach(() => {
     "setTicketAssignee",
     "setTicketStatus",
     "listSupportCategories",
+    "getCustomerContext",
   ]) {
     supportApi[key].mockReset();
   }
+  supportApi.getCustomerContext.mockResolvedValue({
+    data: {
+      ticket_id: "t-1",
+      access_reason: "ticket_id",
+      levels: ["account", "product_state"],
+      account: { masked_email: "s***@example.com", role: "patient", account_status: "active", member_since: null, has_patient_profile: true },
+      product_state: { active_medication_count: 1, active_plan_flag: false },
+    },
+  });
   supportApi.listSupportCategories.mockResolvedValue({ data: CATEGORIES });
   supportApi.listTicketMessages.mockResolvedValue({
     data: threadPage([message()]),
@@ -570,6 +581,21 @@ describe("TicketDetailPage — direct-API authorization seam", () => {
 });
 
 describe("TicketDetailPage — accessibility & structure", () => {
+  it("OPS-053: the context panel mounts for STAFF viewers on the ticket's own page", async () => {
+    renderDetail();
+    expect(await screen.findByText("زمینهٔ مشتری")).toBeInTheDocument();
+    expect(await screen.findByText("s***@example.com")).toBeInTheDocument();
+    // the audited request carries the exact contract reason (via the API mock)
+    expect(supportApi.getCustomerContext).toHaveBeenCalledWith("t-1");
+  });
+
+  it("OPS-053: the context panel is NOT mounted for customer-scope viewers", async () => {
+    renderDetail({ ticket: ticket({ viewer: { scope: "customer" }, allowed_actions: ["reply"] }) });
+    await screen.findByText("تیکت رمز عبور");
+    expect(screen.queryByText("زمینهٔ مشتری")).not.toBeInTheDocument();
+    expect(supportApi.getCustomerContext).not.toHaveBeenCalled();
+  });
+
   it("exposes labeled regions: thread, actions, participants; RTL-safe structure", async () => {
     renderDetail();
     await screen.findByText("تیکت رمز عبور");

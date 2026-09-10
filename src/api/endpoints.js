@@ -88,6 +88,11 @@ export const ENDPOINTS = {
     ticketCategory: { method: "PATCH", path: "/support/tickets/{ticket_id}/category" },
     ticketAssignee: { method: "PATCH", path: "/support/tickets/{ticket_id}/assignee" },
     ticketStatus: { method: "PATCH", path: "/support/tickets/{ticket_id}/status" },
+    // OPS-053 — minimum-necessary customer context (audited server-side).
+    ticketContext: {
+      method: "GET",
+      path: "/support/tickets/{ticket_id}/customer-context",
+    },
   },
 
   admin: {

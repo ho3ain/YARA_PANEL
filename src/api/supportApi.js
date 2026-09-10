@@ -186,6 +186,23 @@ export function setTicketStatus(ticketId, { status, resolution_summary, escalate
  * transition. Offering only graph-reachable targets keeps the panel from
  * inviting guaranteed-to-fail mutations.
  */
+/* ─────────── OPS-053 — customer context ─────────── */
+
+/**
+ * Minimum-necessary customer context (OPS-045). `access_reason` is the
+ * EXACT contract value `ticket_id` — free-form reasons are rejected by the
+ * backend (SUPPORT_CONTEXT_REASON_INVALID) and are never sent. Every access
+ * (including this read) is audited server-side with returned field KEYS
+ * only. The projection is an explicit allow-list: account + product_state
+ * always (read_basic), care_summary only when the actor holds read_care.
+ */
+export function getCustomerContext(ticketId) {
+  return request(ENDPOINTS.support.ticketContext, {
+    params: { ticket_id: ticketId },
+    query: { access_reason: "ticket_id" },
+  });
+}
+
 export const SUPPORT_TICKET_TRANSITIONS = {
   NEW: ["OPEN", "IN_PROGRESS", "WAITING_USER"],
   OPEN: ["IN_PROGRESS", "WAITING_USER", "RESOLVED", "CLOSED"],

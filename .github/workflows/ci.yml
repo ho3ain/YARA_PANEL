@@ -1,0 +1,32 @@
+# Phase-2 CI gate for the Operations Panel (OPS-021).
+# Real checks only: install → lint (non-mutating) → tests with the enforced
+# coverage floor → production build. No fake green commands.
+name: panel-ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint (no auto-fix)
+        run: npm run lint
+
+      - name: Tests + coverage floor
+        run: CI=true npm run test:ci -- --coverage
+
+      - name: Production build
+        run: CI=true npm run build

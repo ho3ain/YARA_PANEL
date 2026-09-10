@@ -31,31 +31,29 @@ export default function PharmacyProfilePage() {
     setLoading(true);
     setLoadError(false);
 
-    try {
-      const [profileRes, pharmacyRes] = await Promise.allSettled([
-        getPharmacistProfile(),
-        listPharmacies(),
-      ]);
+    const [profileRes, pharmacyRes] = await Promise.allSettled([
+      getPharmacistProfile(),
+      listPharmacies(),
+    ]);
 
-      if (profileRes.status === "fulfilled" && profileRes.value?.data) {
-        setProfile(profileRes.value.data);
-      } else {
-        setProfile({});
-      }
-
-      if (pharmacyRes.status === "fulfilled") {
-        const list = Array.isArray(pharmacyRes.value?.data)
-          ? pharmacyRes.value.data
-          : [];
-        setPharmacy(list[0] ?? null);
-      } else {
-        setPharmacy(null);
-      }
-    } catch (err) {
+    if (profileRes.status === "rejected") {
+      // The personal profile is the page's primary content — without it the
+      // page cannot render truthfully, so show the retry state.
       setLoadError(true);
-    } finally {
       setLoading(false);
+      return;
     }
+    setProfile(profileRes.value?.data ?? {});
+
+    if (pharmacyRes.status === "fulfilled") {
+      const list = Array.isArray(pharmacyRes.value?.data)
+        ? pharmacyRes.value.data
+        : [];
+      setPharmacy(list[0] ?? null);
+    } else {
+      setPharmacy(null);
+    }
+    setLoading(false);
   }, []);
 
   useEffect(() => {

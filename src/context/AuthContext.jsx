@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 
 import { getMe } from "../api/authApi";
 
-const AuthContext = createContext();
+export const AuthContext = createContext();
 
 export const useAuth = () => useContext(AuthContext);
 
@@ -31,7 +31,10 @@ export const AuthProvider = ({ children }) => {
       const res = await getMe();
       setUser(res.data);
     } catch (err) {
-      // A dead session is not an app error: drop the tokens and render login.
+      // A dead session is not an app error: drop the dead tokens and render
+      // the login flow (the refresh flow lives in the API client layer).
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("refresh_token");
       setUser(null);
     } finally {
       setLoading(false);

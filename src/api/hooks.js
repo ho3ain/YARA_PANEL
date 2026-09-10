@@ -18,6 +18,7 @@ import {
 import { listPharmacies } from "./pharmacyApi";
 import { getUnreadCount } from "./notificationApi";
 import { listContentArticles } from "./contentApi";
+import { listSupportTickets, listSupportCategories } from "./supportApi";
 import {
   getAdminOverview,
   listAdminUsers,
@@ -69,6 +70,16 @@ export const queryKeys = {
     viewerId,
     filters,
   ],
+  // OPS-051 — the params object IS the key: every filter/page change is a
+  // new deterministic key, so react-query issues EXACTLY one request per
+  // intended change and identical views share one cache entry.
+  supportTickets: (viewerId, params) => [
+    "support",
+    "tickets",
+    viewerId,
+    params,
+  ],
+  supportCategories: (viewerId) => ["support", "categories", viewerId],
   adminRoster: (viewerId, kind, filters) => [
     "admin",
     "roster",
@@ -170,6 +181,35 @@ export function useContentArticles(filters = {}) {
     queryFn: async () => (await listContentArticles(filters)).data,
     enabled: viewerId !== "anonymous",
     placeholderData: (previous) => previous,
+  });
+}
+
+/**
+ * OPS-051 — the Support inbox list (OPS-043 contract). Session-scoped key;
+ * placeholderData keeps the previous page visible while a refetch of the
+ * SAME view is in flight. The params come from buildTicketListParams — only
+ * contracted parameters ever reach the request.
+ */
+export function useSupportTickets(params = {}) {
+  const viewerId = useSessionScope();
+
+  return useQuery({
+    queryKey: queryKeys.supportTickets(viewerId, params),
+    queryFn: async () => (await listSupportTickets(params)).data,
+    enabled: viewerId !== "anonymous",
+    placeholderData: (previous) => previous,
+  });
+}
+
+/** Enabled support categories — the REAL options of the category filter. */
+export function useSupportCategories() {
+  const viewerId = useSessionScope();
+
+  return useQuery({
+    queryKey: queryKeys.supportCategories(viewerId),
+    queryFn: async () => (await listSupportCategories()).data,
+    enabled: viewerId !== "anonymous",
+    staleTime: 5 * 60 * 1000,
   });
 }
 

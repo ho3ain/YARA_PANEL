@@ -425,6 +425,27 @@ paths:
           description: 'SUPPORT_CROSS_ORG | SUPPORT_PERMISSION_DENIED | SUPPORT_FORBIDDEN (non-staff actors receive 404 — no existence leak)'
         '404': { description: NotFoundException }
 
+  /support/categories:
+    get:
+      tags: [support]
+      operationId: listSupportCategories
+      summary: >-
+        Enabled support categories (OPS-051) — the REAL taxonomy the inbox
+        category filter offers. Enabled-only projection (a disabled category
+        is never offered as a new filter choice), name_fa order, hard-bounded
+        at 200 rows. Read-only over the canonical communication.support_categories
+        table (the same table ticket create validates against) — NO parallel
+        storage.
+      security: [{ bearer: [] }]
+      responses:
+        '200':
+          description: Enabled categories (id/slug/name_fa/parent_id only)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupportCategoryListResponse' }
+        '401': { description: UnauthorizedException }
+        '403': { description: 'PERMISSION_DENIED — support.ticket.read required (live-checked, fail-closed)' }
+
   /support/tickets:
     get:
       tags: [support]
@@ -5981,6 +6002,24 @@ components:
         escalated: { type: boolean }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+
+    SupportCategoryItem:
+      type: object
+      required: [id, slug, name_fa]
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string, maxLength: 80 }
+        name_fa: { type: string, maxLength: 200 }
+        parent_id: { type: string, format: uuid, nullable: true }
+
+    SupportCategoryListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/SupportCategoryItem' }
 
     SupportTicketListResponse:
       type: object

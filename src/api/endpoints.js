@@ -72,6 +72,15 @@ export const ENDPOINTS = {
     articlesList: { method: "GET", path: "/content/articles" },
   },
 
+  // OPS-051 — the Support inbox reads. `ticketsList` is the OPS-043 contract
+  // (server-derived scope; repeatable status/priority arrays; 1-based page,
+  // limit ≤ 100). `categoriesList` is the OPS-051 read-only taxonomy
+  // (enabled-only) that populates the REAL uuid category filter.
+  support: {
+    ticketsList: { method: "GET", path: "/support/tickets" },
+    categoriesList: { method: "GET", path: "/support/categories" },
+  },
+
   admin: {
     overview: { method: "GET", path: "/admin/overview" },
     usersList: { method: "GET", path: "/admin/users" },

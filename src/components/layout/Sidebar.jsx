@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
+import InboxIcon from "@mui/icons-material/Inbox";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import AddIcon from "@mui/icons-material/Add";
 import LocalPharmacyIcon from "@mui/icons-material/LocalPharmacy";
@@ -57,6 +58,7 @@ const NAV_BY_WORKSPACE = {
   ],
   support: [
     { label: "فضای کاری پشتیبانی", path: "/support", icon: <DashboardIcon fontSize="small" /> },
+    { label: "صندوق تیکت‌ها", path: "/support/tickets", icon: <InboxIcon fontSize="small" /> },
     { label: "پرسش‌های متداول", path: "/support/faq", icon: <HelpOutlineIcon fontSize="small" /> },
   ],
   doctor: [

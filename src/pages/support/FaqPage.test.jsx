@@ -162,9 +162,7 @@ describe("FaqPage (OPS-050)", () => {
     await userEvent.click(
       screen.getByRole("button", { name: /درج «بازیابی رمز عبور» در پاسخ/ }),
     );
-    await waitFor(() =>
-      expect(screen.getByText("back-at-composer")).toBeInTheDocument(),
-    );
+    await screen.findByText("back-at-composer");
     const inserted = JSON.parse(screen.getByTestId("inserted").textContent);
     expect(inserted).toEqual({
       id: "a-1",

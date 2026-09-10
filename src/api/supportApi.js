@@ -203,6 +203,63 @@ export function getCustomerContext(ticketId) {
   });
 }
 
+/* ─────────── OPS-054 — Admin support management ─────────── */
+
+/** ALL categories incl. disabled (management view; audited gate inside). */
+export function listAdminSupportCategories() {
+  return request(ENDPOINTS.admin.supportCategoryList);
+}
+
+export function createSupportCategory({ slug, name_fa, parent_id } = {}) {
+  return request(ENDPOINTS.admin.supportCategoryCreate, {
+    data: { slug, name_fa, ...(parent_id ? { parent_id } : {}) },
+  });
+}
+
+/**
+ * Lifecycle update. slug is immutable; NO hard delete exists — `enabled`
+ * IS the lifecycle (existing tickets keep their category history).
+ */
+export function updateSupportCategory(categoryId, { name_fa, enabled, parent_id } = {}) {
+  return request(ENDPOINTS.admin.supportCategoryUpdate, {
+    params: { category_id: categoryId },
+    data: {
+      ...(name_fa !== undefined ? { name_fa } : {}),
+      ...(enabled !== undefined ? { enabled } : {}),
+      ...(parent_id !== undefined ? { parent_id } : {}),
+    },
+  });
+}
+
+/** REAL open-ticket counts per assignee (server GROUP BY — never client math). */
+export function getSupportTeamWorkload(orgId) {
+  return request(ENDPOINTS.admin.supportTeamWorkload, {
+    params: { org_id: orgId },
+  });
+}
+
+/** OPS-012 roster — canonical organization_member projection. */
+export function listOrgMembers(orgId) {
+  return request(ENDPOINTS.admin.orgMembersList, {
+    params: { org_id: orgId },
+  });
+}
+
+export function addOrgMember(orgId, { user_id, role_in_org } = {}) {
+  return request(ENDPOINTS.admin.orgMemberAdd, {
+    params: { org_id: orgId },
+    data: { user_id, role_in_org },
+  });
+}
+
+/** OPS-012 suspension — server-side immediate access cutoff, audited. */
+export function setOrgMemberStatus(orgId, memberId, status) {
+  return request(ENDPOINTS.admin.orgMemberStatus, {
+    params: { org_id: orgId, member_id: memberId },
+    data: { status },
+  });
+}
+
 export const SUPPORT_TICKET_TRANSITIONS = {
   NEW: ["OPEN", "IN_PROGRESS", "WAITING_USER"],
   OPEN: ["IN_PROGRESS", "WAITING_USER", "RESOLVED", "CLOSED"],

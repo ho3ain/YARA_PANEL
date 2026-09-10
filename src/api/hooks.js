@@ -35,6 +35,13 @@ import {
   setTicketAssignee,
   setTicketStatus,
   getCustomerContext,
+  listAdminSupportCategories,
+  createSupportCategory,
+  updateSupportCategory,
+  getSupportTeamWorkload,
+  listOrgMembers,
+  addOrgMember,
+  setOrgMemberStatus,
 } from "./supportApi";
 import {
   getAdminOverview,
@@ -113,6 +120,19 @@ export const queryKeys = {
     viewerId,
     ticketId,
     { access_reason: "ticket_id" },
+  ],
+  // OPS-054 — admin management keys (still session-scoped).
+  supportAdminCategories: (viewerId) => [
+    "admin",
+    "support-categories",
+    viewerId,
+  ],
+  orgMembers: (viewerId, orgId) => ["admin", "org-members", viewerId, orgId],
+  supportTeamWorkload: (viewerId, orgId) => [
+    "admin",
+    "support-workload",
+    viewerId,
+    orgId,
   ],
   adminRoster: (viewerId, kind, filters) => [
     "admin",
@@ -360,6 +380,95 @@ export function useSetTicketStatus(ticketId) {
       setTicketStatus(ticketId, { status, resolution_summary, escalated }).then(
         (r) => r.data,
       ),
+    onSuccess: () => invalidate(),
+  });
+}
+
+/* ─────────── OPS-054 — Admin support management ─────────── */
+
+export function useSupportAdminCategories() {
+  const viewerId = useSessionScope();
+
+  return useQuery({
+    queryKey: queryKeys.supportAdminCategories(viewerId),
+    queryFn: async () => (await listAdminSupportCategories()).data,
+    enabled: viewerId !== "anonymous",
+  });
+}
+
+export function useOrgMembers(orgId) {
+  const viewerId = useSessionScope();
+
+  return useQuery({
+    queryKey: queryKeys.orgMembers(viewerId, orgId),
+    queryFn: async () => (await listOrgMembers(orgId)).data,
+    enabled: viewerId !== "anonymous" && Boolean(orgId),
+  });
+}
+
+export function useSupportTeamWorkload(orgId) {
+  const viewerId = useSessionScope();
+
+  return useQuery({
+    queryKey: queryKeys.supportTeamWorkload(viewerId, orgId),
+    queryFn: async () => (await getSupportTeamWorkload(orgId)).data,
+    enabled: viewerId !== "anonymous" && Boolean(orgId),
+  });
+}
+
+function useSupportAdminInvalidation(orgId) {
+  const queryClient = useQueryClient();
+  const viewerId = useSessionScope();
+  return () => {
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.supportAdminCategories(viewerId),
+    });
+    // the staff-facing filter options come from the same canonical table
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.supportCategories(viewerId),
+    });
+    if (orgId) {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.orgMembers(viewerId, orgId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.supportTeamWorkload(viewerId, orgId),
+      });
+    }
+  };
+}
+
+export function useCreateSupportCategory(orgId) {
+  const invalidate = useSupportAdminInvalidation(orgId);
+  return useMutation({
+    mutationFn: (input) => createSupportCategory(input).then((r) => r.data),
+    onSuccess: () => invalidate(),
+  });
+}
+
+export function useUpdateSupportCategory(orgId) {
+  const invalidate = useSupportAdminInvalidation(orgId);
+  return useMutation({
+    mutationFn: ({ categoryId, ...patch }) =>
+      updateSupportCategory(categoryId, patch).then((r) => r.data),
+    onSuccess: () => invalidate(),
+  });
+}
+
+/** OPS-012 — server-side immediate access cutoff, audited org.member.*. */
+export function useSetOrgMemberStatus(orgId) {
+  const invalidate = useSupportAdminInvalidation(orgId);
+  return useMutation({
+    mutationFn: ({ memberId, status }) =>
+      setOrgMemberStatus(orgId, memberId, status).then((r) => r.data),
+    onSuccess: () => invalidate(),
+  });
+}
+
+export function useAddOrgMember(orgId) {
+  const invalidate = useSupportAdminInvalidation(orgId);
+  return useMutation({
+    mutationFn: (input) => addOrgMember(orgId, input).then((r) => r.data),
     onSuccess: () => invalidate(),
   });
 }

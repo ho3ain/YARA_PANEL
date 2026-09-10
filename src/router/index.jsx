@@ -20,6 +20,7 @@ import AdminUsersPage from "../pages/Admin/AdminUsersPage";
 import AdminUserDetailPage from "../pages/Admin/AdminUserDetailPage";
 import AuditCenterPage from "../pages/Admin/AuditCenterPage";
 import AdminRostersPage from "../pages/Admin/AdminRostersPage";
+import SupportAdminPage from "../pages/admin/SupportAdminPage";
 import AdminVerificationQueuePage from "../pages/Admin/AdminVerificationQueuePage";
 
 import ForbiddenPage from "../pages/Errors/ForbiddenPage";
@@ -98,6 +99,18 @@ export default function AppRouter() {
               <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
                 <RequirePermission codes={["orgs.read"]}>
                   <AdminRostersPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          {/* OPS-054 — Admin support management (canonical tables only). */}
+          <Route
+            path="/admin/support"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["support.category.manage"]}>
+                  <SupportAdminPage />
                 </RequirePermission>
               </RequireRole>
             }

@@ -2,6 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
 import InboxIcon from "@mui/icons-material/Inbox";
+import SupportAgentIcon from "@mui/icons-material/SupportAgent";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import AddIcon from "@mui/icons-material/Add";
 import LocalPharmacyIcon from "@mui/icons-material/LocalPharmacy";
@@ -55,6 +56,7 @@ const NAV_BY_WORKSPACE = {
     { label: "حسابرسی", path: "/admin/audit", icon: <FactCheckIcon fontSize="small" /> },
     { label: "سازمان‌ها", path: "/admin/organizations", icon: <AccountBalanceIcon fontSize="small" /> },
     { label: "صف تأیید", path: "/admin/verifications", icon: <VerifiedIcon fontSize="small" /> },
+    { label: "مدیریت پشتیبانی", path: "/admin/support", icon: <SupportAgentIcon fontSize="small" /> },
   ],
   support: [
     { label: "فضای کاری پشتیبانی", path: "/support", icon: <DashboardIcon fontSize="small" /> },

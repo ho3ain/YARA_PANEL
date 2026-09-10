@@ -8,6 +8,11 @@ import {
   markTicketRead,
   setTicketStatus,
   getCustomerContext,
+  listAdminSupportCategories,
+  createSupportCategory,
+  updateSupportCategory,
+  getSupportTeamWorkload,
+  setOrgMemberStatus,
   SUPPORT_TICKET_TRANSITIONS,
 } from "./supportApi";
 import { request, serializeQuery } from "./http";
@@ -150,6 +155,34 @@ describe("supportApi — ticket detail seam (OPS-052)", () => {
     expect(request).toHaveBeenCalledWith(ENDPOINTS.support.ticketContext, {
       params: { ticket_id: "t-9" },
       query: { access_reason: "ticket_id" },
+    });
+  });
+
+  it("OPS-054 management seam: canonical paths, immutable slug, no delete", () => {
+    listAdminSupportCategories();
+    expect(request).toHaveBeenCalledWith(ENDPOINTS.admin.supportCategoryList);
+
+    createSupportCategory({ slug: "billing", name_fa: "صورتحساب" });
+    expect(request).toHaveBeenLastCalledWith(ENDPOINTS.admin.supportCategoryCreate, {
+      data: { slug: "billing", name_fa: "صورتحساب" },
+    });
+
+    updateSupportCategory("c-1", { enabled: false });
+    expect(request).toHaveBeenLastCalledWith(
+      ENDPOINTS.admin.supportCategoryUpdate,
+      { params: { category_id: "c-1" }, data: { enabled: false } },
+    );
+
+    getSupportTeamWorkload("org-1");
+    expect(request).toHaveBeenLastCalledWith(ENDPOINTS.admin.supportTeamWorkload, {
+      params: { org_id: "org-1" },
+    });
+
+    // OPS-012 suspension lifecycle — the ONLY member status surface
+    setOrgMemberStatus("org-1", "m-1", "suspended");
+    expect(request).toHaveBeenLastCalledWith(ENDPOINTS.admin.orgMemberStatus, {
+      params: { org_id: "org-1", member_id: "m-1" },
+      data: { status: "suspended" },
     });
   });
 

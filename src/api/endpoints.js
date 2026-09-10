@@ -97,6 +97,29 @@ export const ENDPOINTS = {
 
   admin: {
     overview: { method: "GET", path: "/admin/overview" },
+    // OPS-054 — Admin support management. Categories ride the canonical
+    // support_categories table (slug immutable, NO hard delete — enabled is
+    // the lifecycle); the roster/workload reuse the OPS-012 organization
+    // surface + the REAL server-side open-count aggregate.
+    supportCategoryList: { method: "GET", path: "/admin/support/categories" },
+    supportCategoryCreate: { method: "POST", path: "/admin/support/categories" },
+    supportCategoryUpdate: {
+      method: "PATCH",
+      path: "/admin/support/categories/{category_id}",
+    },
+    supportTeamWorkload: {
+      method: "GET",
+      path: "/admin/support/teams/{org_id}/workload",
+    },
+    orgMembersList: {
+      method: "GET",
+      path: "/admin/organizations/{org_id}/members",
+    },
+    orgMemberAdd: { method: "POST", path: "/admin/organizations/{org_id}/members" },
+    orgMemberStatus: {
+      method: "PATCH",
+      path: "/admin/organizations/{org_id}/members/{member_id}/status",
+    },
     usersList: { method: "GET", path: "/admin/users" },
     userDetail: { method: "GET", path: "/admin/users/{user_id}" },
     userHealth: { method: "GET", path: "/admin/users/{user_id}/health" },

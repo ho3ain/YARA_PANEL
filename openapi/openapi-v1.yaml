@@ -425,6 +425,106 @@ paths:
           description: 'SUPPORT_CROSS_ORG | SUPPORT_PERMISSION_DENIED | SUPPORT_FORBIDDEN (non-staff actors receive 404 — no existence leak)'
         '404': { description: NotFoundException }
 
+  /admin/support/categories:
+    get:
+      tags: [support]
+      operationId: adminListSupportCategories
+      summary: >-
+        OPS-054 — ALL support categories incl. DISABLED (management view over
+        the canonical support_categories table; the staff endpoint stays
+        enabled-only). support.category.manage route gate + LIVE membership
+        policy (platform admin OR active support-team supervisor/admin;
+        agents 403 deny-audited).
+      security: [{ bearer: [] }]
+      responses:
+        '200':
+          description: Full category list (name_fa order)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/SupportCategoryAdminItem' }
+        '401': { description: UnauthorizedException }
+        '403': { description: 'PERMISSION_DENIED | SUPPORT_PERMISSION_DENIED (deny-audited)' }
+
+    post:
+      tags: [support]
+      operationId: adminCreateSupportCategory
+      summary: >-
+        Create a support category (enabled by default; slug unique lowercase
+        identity; audited support.category.created).
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SupportCategoryCreateRequest' }
+      responses:
+        '201':
+          description: Created category
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupportCategoryAdminItem' }
+        '400': { description: VALIDATION_FAILED }
+        '401': { description: UnauthorizedException }
+        '403': { description: 'PERMISSION_DENIED | SUPPORT_PERMISSION_DENIED (deny-audited)' }
+        '409': { description: 'SUPPORT_CATEGORY_DUPLICATE' }
+
+  /admin/support/categories/{category_id}:
+    patch:
+      tags: [support]
+      operationId: adminUpdateSupportCategory
+      summary: >-
+        Update name_fa / enabled / parent_id. slug is IMMUTABLE; NO hard
+        delete — disabled is the lifecycle (existing tickets keep their
+        category history). Audited support.category.updated.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: category_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SupportCategoryUpdateRequest' }
+      responses:
+        '200':
+          description: Updated category
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupportCategoryAdminItem' }
+        '400': { description: VALIDATION_FAILED }
+        '401': { description: UnauthorizedException }
+        '403': { description: 'PERMISSION_DENIED | SUPPORT_PERMISSION_DENIED (deny-audited)' }
+        '404': { description: Category or parent not found }
+        '409': { description: 'SUPPORT_CATEGORY_CYCLE' }
+
+  /admin/support/teams/{org_id}/workload:
+    get:
+      tags: [support]
+      operationId: adminSupportTeamWorkload
+      summary: >-
+        OPS-054 — open-ticket counts per assignee of ONE support_team org:
+        REAL server GROUP BY over chat_conversations (active statuses only,
+        deleted excluded). orgs.read gate (same roster visibility as the
+        members list). Never client-side math; agents without open tickets
+        are absent.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: org_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Per-assignee open counts
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupportTeamWorkloadResponse' }
+        '401': { description: UnauthorizedException }
+        '403': { description: 'PERMISSION_DENIED' }
+        '404': { description: Unknown org or not a support_team }
+
   /support/categories:
     get:
       tags: [support]
@@ -6002,6 +6102,46 @@ components:
         escalated: { type: boolean }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+
+    SupportCategoryAdminItem:
+      type: object
+      required: [id, slug, name_fa, enabled]
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string, maxLength: 80 }
+        name_fa: { type: string, maxLength: 200 }
+        parent_id: { type: string, format: uuid, nullable: true }
+        enabled: { type: boolean }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    SupportCategoryCreateRequest:
+      type: object
+      required: [slug, name_fa]
+      properties:
+        slug: { type: string, minLength: 1, maxLength: 80, pattern: '^[a-z0-9-]+$' }
+        name_fa: { type: string, minLength: 1, maxLength: 200 }
+        parent_id: { type: string, format: uuid, nullable: true }
+
+    SupportCategoryUpdateRequest:
+      type: object
+      properties:
+        name_fa: { type: string, minLength: 1, maxLength: 200 }
+        enabled: { type: boolean }
+        parent_id: { type: string, format: uuid, nullable: true }
+
+    SupportTeamWorkloadResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [assignee_id, open_count]
+            properties:
+              assignee_id: { type: string, format: uuid }
+              open_count: { type: integer, minimum: 0 }
 
     SupportCategoryItem:
       type: object

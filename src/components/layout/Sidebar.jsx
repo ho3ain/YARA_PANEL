@@ -3,59 +3,85 @@ import DashboardIcon from "@mui/icons-material/Dashboard";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import AddIcon from "@mui/icons-material/Add";
 import LocalPharmacyIcon from "@mui/icons-material/LocalPharmacy";
+import PersonIcon from "@mui/icons-material/Person";
 import RefreshIcon from "@mui/icons-material/Refresh";
+
+import { useAuth } from "../../context/AuthContext";
+import { workspacesForRole } from "../../auth/access";
+
+/**
+ * Permission-aware navigation (OPS-023): an entry renders only when the
+ * signed-in role/permission set actually grants it. Navigation visibility is
+ * UX — the matching route guard and the backend remain the authorization.
+ */
+const NAV_BY_WORKSPACE = {
+  pharmacy: [
+    { label: "داشبورد", path: "/pharmacy", icon: <DashboardIcon fontSize="small" /> },
+    {
+      label: "نسخه‌ها",
+      path: "/pharmacy/prescriptions",
+      icon: <ReceiptLongIcon fontSize="small" />,
+    },
+    {
+      label: "ثبت نسخه",
+      path: "/pharmacy/prescriptions/create",
+      icon: <AddIcon fontSize="small" />,
+    },
+    {
+      label: "درخواست‌های تمدید",
+      path: "/pharmacy/refill-requests",
+      icon: <RefreshIcon fontSize="small" />,
+    },
+    {
+      label: "پروفایل داروخانه",
+      path: "/pharmacy/pharmacy-profile",
+      icon: <LocalPharmacyIcon fontSize="small" />,
+    },
+    {
+      label: "پروفایل کاربر",
+      path: "/pharmacy/user-profile",
+      icon: <PersonIcon fontSize="small" />,
+    },
+  ],
+  admin: [
+    { label: "فضای کاری مدیریت", path: "/admin", icon: <DashboardIcon fontSize="small" /> },
+  ],
+  support: [
+    { label: "فضای کاری پشتیبانی", path: "/support", icon: <DashboardIcon fontSize="small" /> },
+  ],
+  doctor: [
+    { label: "فضای کاری پزشک", path: "/doctor", icon: <DashboardIcon fontSize="small" /> },
+  ],
+};
 
 export default function Sidebar() {
   const location = useLocation();
+  const { user } = useAuth();
 
-  const menu = [
-    {
-      label: "Dashboard",
-      path: "/dashboard",
-      icon: <DashboardIcon fontSize="small" />
-    },
-    {
-      label: "Prescriptions",
-      path: "/prescriptions",
-      icon: <ReceiptLongIcon fontSize="small" />
-    },
-    {
-      label: "Create Prescription",
-      path: "/prescriptions/create",
-      icon: <AddIcon fontSize="small" />
-    },
-    {
-      label: "Refill Requests",
-      path: "/refill-requests",
-      icon: <RefreshIcon fontSize="small" />
-    },
-    {
-      label: "Pharmacy Profile",
-      path: "/pharmacy-profile",
-      icon: <LocalPharmacyIcon fontSize="small" />
-    }
-  ];
-
-  const isActive = (path) => {
-    return location.pathname.startsWith(path);
-  };
+  // Navigation is role-aware: entries render only for workspaces the
+  // signed-in role may actually enter (the route guard re-checks anyway).
+  const workspaceKey = location.pathname.split("/")[1];
+  const roleAllowedHere = workspacesForRole(user?.role).some((w) => w.key === workspaceKey);
+  const items = roleAllowedHere ? NAV_BY_WORKSPACE[workspaceKey] ?? [] : [];
 
   return (
     <div className="w-64 h-screen bg-white border-r flex flex-col">
-
       <div className="p-6 text-xl font-bold border-b">
-        Pharmacy Panel
+        پلتفرم عملیات یارا
       </div>
 
-      <nav className="p-4 space-y-1 overflow-y-auto flex-1">
-        {menu.map((item) => {
-
-          const active = isActive(item.path);
+      <nav className="p-4 space-y-1 overflow-y-auto flex-1" aria-label="ناوبری اصلی">
+        {items.map((item) => {
+          const active =
+            item.path === `/${workspaceKey}`
+              ? location.pathname === item.path
+              : location.pathname.startsWith(item.path);
 
           return (
             <Link
               key={item.path}
               to={item.path}
+              aria-current={active ? "page" : undefined}
               className={`flex items-center gap-3 px-4 py-3 rounded-lg transition text-sm font-medium
               ${
                 active
@@ -68,12 +94,16 @@ export default function Sidebar() {
             </Link>
           );
         })}
+        {items.length === 0 && (
+          <p className="px-4 py-3 text-xs text-gray-400">
+            {user ? "بخشی برای این فضای کاری فعال نیست." : ""}
+          </p>
+        )}
       </nav>
 
       <div className="p-4 border-t text-xs text-gray-400">
-        Pharmacy SaaS v1
+        یارا — نسخهٔ عملیاتی
       </div>
-
     </div>
   );
 }

@@ -3,13 +3,16 @@ import LogoutIcon from "@mui/icons-material/Logout";
 import { useNavigate } from "react-router-dom";
 
 import { useAuth } from "../../context/AuthContext";
+import NotificationsBadge from "./NotificationsBadge";
+import WorkspaceSwitcher from "./WorkspaceSwitcher";
 
 /**
- * No unread badge yet: the real unread-count endpoint will be wired with the
- * data layer — a hard-coded count would be fabricated data.
+ * Identity (from the verified session), the workspace switcher (only allowed
+ * workspaces), the REAL unread-notification badge and logout. No fake counts,
+ * no invented identity initials beyond the role glyph.
  */
 export default function Topbar() {
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -19,13 +22,15 @@ export default function Topbar() {
 
   return (
     <div className="h-16 bg-white border-b flex items-center justify-between px-6">
-      <div className="font-semibold text-lg">
-        داشبورد داروخانه
+      <div className="flex items-center gap-4">
+        <WorkspaceSwitcher />
       </div>
 
       <div className="flex items-center gap-4">
-        <Avatar sx={{ width: 34, height: 34 }}>
-          ی
+        <NotificationsBadge />
+
+        <Avatar sx={{ width: 34, height: 34 }} title={user?.email ?? ""}>
+          {(user?.role ?? "?").charAt(0).toUpperCase()}
         </Avatar>
 
         <IconButton

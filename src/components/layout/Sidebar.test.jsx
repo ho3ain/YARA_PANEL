@@ -3,23 +3,40 @@ import { screen } from "@testing-library/react";
 import Sidebar from "./Sidebar";
 import { renderWithAuth, aPharmacistUser } from "../../testUtils/renderWithAuth";
 
-describe("Sidebar (shell navigation)", () => {
-  it("renders the workspace navigation entries", () => {
-    renderWithAuth(<Sidebar />, { user: aPharmacistUser(), route: "/dashboard" });
+describe("Sidebar (permission-aware navigation)", () => {
+  it("renders the pharmacy workspace entries for a pharmacist", () => {
+    renderWithAuth(<Sidebar />, {
+      user: aPharmacistUser(),
+      route: "/pharmacy",
+    });
 
-    expect(screen.getByText("Dashboard")).toBeInTheDocument();
-    expect(screen.getByText("Prescriptions")).toBeInTheDocument();
-    expect(screen.getByText("Refill Requests")).toBeInTheDocument();
-    expect(screen.getByText("Pharmacy Profile")).toBeInTheDocument();
+    expect(screen.getByText("داشبورد")).toBeInTheDocument();
+    expect(screen.getByText("نسخه‌ها")).toBeInTheDocument();
+    expect(screen.getByText("درخواست‌های تمدید")).toBeInTheDocument();
+    expect(screen.getByText("پروفایل داروخانه")).toBeInTheDocument();
   });
 
-  it("highlights only the active route", () => {
-    renderWithAuth(<Sidebar />, { user: aPharmacistUser(), route: "/prescriptions" });
+  it("marks only the active entry (aria-current)", () => {
+    renderWithAuth(<Sidebar />, {
+      user: aPharmacistUser(),
+      route: "/pharmacy/prescriptions",
+    });
 
-    const active = screen.getByRole("link", { name: /Prescriptions/ });
-    expect(active.className).toContain("bg-blue-100");
+    const active = screen.getByRole("link", { name: /نسخه‌ها/ });
+    expect(active).toHaveAttribute("aria-current", "page");
 
-    const dashboard = screen.getByRole("link", { name: /Dashboard/ });
-    expect(dashboard.className).not.toContain("bg-blue-100");
+    const dashboard = screen.getByRole("link", { name: /داشبورد/ });
+    expect(dashboard).not.toHaveAttribute("aria-current");
+  });
+
+  it("an unsupported workspace segment renders no entries (no decorative nav)", () => {
+    renderWithAuth(<Sidebar />, {
+      user: aPharmacistUser({ role: "patient" }),
+      route: "/pharmacy",
+    });
+
+    // Patient has no workspace; sidebar shows the honest empty note only.
+    expect(screen.getByText(/بخشی برای این فضای کاری فعال نیست/)).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 });

@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import LoginPage from "../pages/Login/LoginPage";
 import RegisterPage from "../pages/Register/RegisterPage";
 
-import DashboardPage from "../pages/Dashboard/PharmacistDashboard";
+import PharmacistDashboard from "../pages/Dashboard/PharmacistDashboard";
 import PrescriptionsPage from "../pages/Prescriptions/PrescriptionsPage";
 import PrescriptionCreatePage from "../pages/PrescriptionCreate/PrescriptionCreatePage";
 import RefillRequestsPage from "../pages/Refill/RefillRequestsPage";
@@ -11,8 +11,25 @@ import PharmacyProfilePage from "../pages/PharmacyProfile/PharmacyProfilePage";
 import PrescriptionDetailsPage from "../pages/Prescriptions/PrescriptionDetailsPage";
 import UserProfilePage from "../pages/UserProfile/UserProfilePage";
 
-import MainLayout from "../layouts/MainLayout";
-import ProtectedRoute from "./PrivateRoute";
+import WorkspaceLanding from "../pages/workspace/WorkspaceLanding";
+import ForbiddenPage from "../pages/Errors/ForbiddenPage";
+import NotFoundPage from "../pages/Errors/NotFoundPage";
+
+import OperationsShell from "../layouts/OperationsShell";
+import { RequireAuth, RequireRole } from "./guards";
+import { WORKSPACES, defaultWorkspacePath } from "../auth/access";
+import { useAuth } from "../context/AuthContext";
+
+const WORKSPACE_BY_KEY = Object.fromEntries(WORKSPACES.map((w) => [w.key, w]));
+
+/** Sends an authenticated user to their default workspace (role-derived). */
+function HomeRedirect() {
+  const { user, loading } = useAuth();
+
+  if (loading) return null;
+  const target = defaultWorkspacePath(user?.role) ?? "/403";
+  return <Navigate to={target} replace />;
+}
 
 export default function AppRouter() {
   return (
@@ -22,24 +39,106 @@ export default function AppRouter() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
 
-        {/* Protected routes */}
-        <Route
-          path="/"
-          element={
-            <ProtectedRoute>
-              <MainLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<Navigate to="/dashboard" replace />} />
+        {/* The ONE authenticated shell with four guarded workspaces */}
+        <Route element={<RequireAuth><OperationsShell /></RequireAuth>}>
+          <Route path="/" element={<HomeRedirect />} />
 
-          <Route path="dashboard" element={<DashboardPage />} />
-          <Route path="prescriptions" element={<PrescriptionsPage />} />
-          <Route path="prescriptions/create" element={<PrescriptionCreatePage />} />
-          <Route path="prescriptions/:id" element={<PrescriptionDetailsPage />} />
-          <Route path="refill-requests" element={<RefillRequestsPage />} />
-          <Route path="pharmacy-profile" element={<PharmacyProfilePage />} />
-          <Route path="user-profile" element={<UserProfilePage />} />
+          <Route
+            path="/admin"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <WorkspaceLanding workspaceLabel={WORKSPACE_BY_KEY.admin} />
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/support"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.support.roles}>
+                <WorkspaceLanding workspaceLabel={WORKSPACE_BY_KEY.support} />
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/doctor"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.doctor.roles}>
+                <WorkspaceLanding workspaceLabel={WORKSPACE_BY_KEY.doctor} />
+              </RequireRole>
+            }
+          />
+
+          {/* Pharmacy workspace — the workspace with real Phase-2 features */}
+          <Route
+            path="/pharmacy"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.pharmacy.roles}>
+                <PharmacistDashboard />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/pharmacy/prescriptions"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.pharmacy.roles}>
+                <PrescriptionsPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/pharmacy/prescriptions/create"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.pharmacy.roles}>
+                <PrescriptionCreatePage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/pharmacy/prescriptions/:id"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.pharmacy.roles}>
+                <PrescriptionDetailsPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/pharmacy/refill-requests"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.pharmacy.roles}>
+                <RefillRequestsPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/pharmacy/pharmacy-profile"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.pharmacy.roles}>
+                <PharmacyProfilePage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/pharmacy/user-profile"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.pharmacy.roles}>
+                <UserProfilePage />
+              </RequireRole>
+            }
+          />
+
+          {/* Legacy pre-OPS-023 paths — redirect into the pharmacy workspace */}
+          <Route path="dashboard" element={<Navigate to="/pharmacy" replace />} />
+          <Route path="prescriptions" element={<Navigate to="/pharmacy/prescriptions" replace />} />
+          <Route path="prescriptions/create" element={<Navigate to="/pharmacy/prescriptions/create" replace />} />
+          <Route path="prescriptions/:id" element={<Navigate to="/pharmacy/prescriptions/:id" replace />} />
+          <Route path="refill-requests" element={<Navigate to="/pharmacy/refill-requests" replace />} />
+          <Route path="pharmacy-profile" element={<Navigate to="/pharmacy/pharmacy-profile" replace />} />
+          <Route path="user-profile" element={<Navigate to="/pharmacy/user-profile" replace />} />
+
+          <Route path="/403" element={<ForbiddenPage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

@@ -3131,6 +3131,195 @@ paths:
         '404': { description: 'Not a customer of this pharmacy (or nonexistent) — deliberately indistinguishable' }
         '403': { description: 'PERMISSION_DENIED (pharmacy.customer.pii.read) or no active pharmacy membership' }
 
+  /pharmacy/staff:
+    get:
+      tags: [pharmacy]
+      summary: 'Staff roster = canonical organization membership (OPS-012) + the pending invite queue'
+      description: >-
+        OPS-062. Scope = the actor's OWN active pharmacy membership (derived
+        server-side; suspended fails closed). Full states: active/suspended
+        members (+ended_at history) and pending invites with truthful
+        expiry flags. Requires `pharmacy.staff.manage` (seeded to
+        `pharmacist`). Audited organization.member.*.
+      responses:
+        '200':
+          description: Roster envelope
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [organization_id, members, pending_invites]
+                properties:
+                  organization_id: { type: string, format: uuid }
+                  members:
+                    type: object
+                    required: [members]
+                    properties:
+                      members:
+                        type: array
+                        items:
+                          type: object
+                          required: [member_id, organization_id, user_id, role_in_org, status]
+                          properties:
+                            member_id: { type: string, format: uuid }
+                            organization_id: { type: string, format: uuid }
+                            user_id: { type: string, format: uuid }
+                            role_in_org: { type: string, enum: [owner, pharmacist, staff] }
+                            status: { type: string, enum: [active, suspended] }
+                            invited_by: { type: string, format: uuid, nullable: true }
+                            joined_at: { type: string, format: date-time }
+                            ended_at: { type: string, format: date-time, nullable: true }
+                  pending_invites:
+                    type: array
+                    items:
+                      type: object
+                      required: [invite_id, email, role_in_org, status, expires_at, expired]
+                      properties:
+                        invite_id: { type: string, format: uuid }
+                        email: { type: string }
+                        role_in_org: { type: string, enum: [pharmacist, staff] }
+                        status: { type: string, enum: [pending] }
+                        expires_at: { type: string, format: date-time }
+                        expired: { type: boolean }
+        '403': { description: 'PERMISSION_DENIED or no active pharmacy membership' }
+
+  /pharmacy/staff/invite:
+    post:
+      tags: [pharmacy]
+      summary: 'Invite a colleague (email + role pharmacist|staff) — owner is NOT invitable (transfer-only)'
+      description: >-
+        OPS-062. Expiring (STAFF_INVITE_TTL_HOURS, default 72h) single-use
+        invite; the plaintext token is returned EXACTLY ONCE (only the
+        SHA-256 hash is stored). Duplicate active membership / pending
+        invite → 409. Audit: organization.member.invite_created with the
+        email DOMAIN only; mail delivery recorded truthfully.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, role_in_org]
+              properties:
+                email: { type: string, format: email, maxLength: 255 }
+                role_in_org: { type: string, enum: [pharmacist, staff] }
+      responses:
+        '200':
+          description: Invite created — token (plaintext) included, once
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [invite_id, organization_id, email, role_in_org, status, expires_at, token]
+                properties:
+                  invite_id: { type: string, format: uuid }
+                  organization_id: { type: string, format: uuid }
+                  email: { type: string }
+                  role_in_org: { type: string, enum: [pharmacist, staff] }
+                  status: { type: string, enum: [pending] }
+                  expires_at: { type: string, format: date-time }
+                  token: { type: string, description: 'plaintext, returned only here' }
+        '400': { description: 'STAFF_INVITE_ROLE_INVALID / STAFF_INVITE_EMAIL_INVALID' }
+        '409': { description: 'STAFF_ALREADY_MEMBER / STAFF_INVITE_ALREADY_PENDING' }
+
+  /pharmacy/staff/invites/accept:
+    post:
+      tags: [pharmacy]
+      summary: 'Accept an invite as the AUTHENTICATED user — the organization comes from the invite (never a client input)'
+      description: >-
+        OPS-062. Single-use (gated flip; replay → 409), expiring (→ 409),
+        email-matched to the authenticated user (→ 403 otherwise).
+        Membership creation rides OrganizationService (OPS-012 rules);
+        duplicate active membership → 409 and the invite is NOT burned.
+        Audit: organization.member.add with invited_via=staff_invite.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, maxLength: 255 }
+      responses:
+        '200':
+          description: Membership created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [invite_id, organization_id, role_in_org, member]
+                properties:
+                  invite_id: { type: string, format: uuid }
+                  organization_id: { type: string, format: uuid }
+                  role_in_org: { type: string, enum: [pharmacist, staff] }
+                  member: { type: object }
+        '400': { description: 'STAFF_INVITE_TOKEN_REQUIRED' }
+        '403': { description: 'STAFF_INVITE_EMAIL_MISMATCH' }
+        '404': { description: 'STAFF_INVITE_NOT_FOUND' }
+        '409': { description: 'STAFF_INVITE_NOT_PENDING / STAFF_INVITE_EXPIRED / duplicate membership (OPS-012)' }
+
+  /pharmacy/staff/invites/{inviteId}/revoke:
+    post:
+      tags: [pharmacy]
+      summary: 'Revoke a PENDING invite (gated single flip — an accepted invite can never be revoked after the fact)'
+      parameters:
+        - name: inviteId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Revoked
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [invite_id, status]
+                properties:
+                  invite_id: { type: string, format: uuid }
+                  status: { type: string, enum: [revoked] }
+        '409': { description: 'STAFF_INVITE_NOT_PENDING' }
+
+  /pharmacy/staff/{memberId}/status:
+    patch:
+      tags: [pharmacy]
+      summary: 'Suspend/reactivate a member via OPS-012 — suspension is an IMMEDIATE server-side zero-access flip'
+      description: >-
+        OPS-062 route over the OPS-012 rules verbatim (owner protection:
+        the owner membership cannot be suspended — 409; audit
+        organization.member.suspend / organization.member.status_change).
+      parameters:
+        - name: memberId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [active, suspended] }
+      responses:
+        '200': { description: 'Updated member projection' }
+        '409': { description: 'Owner suspension attempted / member not in the actor organization' }
+
+  /pharmacy/staff/{memberId}:
+    delete:
+      tags: [pharmacy]
+      summary: 'Remove a member via OPS-012 (ended_at stamped; row kept as history; immediate cutoff)'
+      parameters:
+        - name: memberId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: 'Removed member projection (ended_at set)' }
+        '409': { description: 'Owner removal attempted / member not in the actor organization' }
+
   /pharmacist/refills/detect:
     post:
       tags: [prescription]

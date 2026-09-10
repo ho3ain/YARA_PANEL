@@ -17,6 +17,14 @@ import {
   fulfillRefill,
 } from "./refillApi";
 import {
+  getPharmacyStaffRoster,
+  invitePharmacyStaff,
+  revokeStaffInvite,
+  acceptStaffInvite,
+  setStaffMemberStatus,
+  removeStaffMember,
+} from "./pharmacyStaffApi";
+import {
   getPharmacistProfile,
   updatePharmacistProfile,
 } from "./userProfileApi";
@@ -554,6 +562,66 @@ export function usePharmacistRefills(status) {
       return Array.isArray(res.data) ? res.data : [];
     },
     enabled: userId !== "anonymous",
+  });
+}
+
+/**
+ * OPS-062 — pharmacy staff surface. The roster IS the canonical
+ * organization membership (OPS-012) — no parallel member store; lifecycle
+ * mutations are normal mutations + invalidation (no optimistic updates on
+ * authz state).
+ */
+export function usePharmacyStaffRoster() {
+  const userId = useSessionScope();
+  return useQuery({
+    queryKey: ["pharmacy", "staff", userId],
+    queryFn: async () => {
+      const res = await getPharmacyStaffRoster();
+      return res.data ?? res;
+    },
+    enabled: userId !== "anonymous",
+  });
+}
+
+function useInvalidateStaffRoster() {
+  const userId = useSessionScope();
+  const qc = useQueryClient();
+  return () => qc.invalidateQueries({ queryKey: ["pharmacy", "staff", userId] });
+}
+
+export function useStaffInviteMutation() {
+  const invalidate = useInvalidateStaffRoster();
+  return useMutation({
+    mutationFn: invitePharmacyStaff,
+    onSuccess: () => invalidate(),
+  });
+}
+
+export function useStaffRevokeInviteMutation() {
+  const invalidate = useInvalidateStaffRoster();
+  return useMutation({
+    mutationFn: ({ inviteId }) => revokeStaffInvite(inviteId),
+    onSuccess: () => invalidate(),
+  });
+}
+
+export function useStaffAcceptInviteMutation() {
+  return useMutation({ mutationFn: acceptStaffInvite });
+}
+
+export function useStaffStatusMutation() {
+  const invalidate = useInvalidateStaffRoster();
+  return useMutation({
+    mutationFn: ({ memberId, status }) => setStaffMemberStatus({ memberId, status }),
+    onSuccess: () => invalidate(),
+  });
+}
+
+export function useStaffRemoveMutation() {
+  const invalidate = useInvalidateStaffRoster();
+  return useMutation({
+    mutationFn: ({ memberId }) => removeStaffMember({ memberId }),
+    onSuccess: () => invalidate(),
   });
 }
 

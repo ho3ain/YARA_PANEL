@@ -22,6 +22,15 @@ export const ENDPOINTS = {
     registerPatient: { method: "POST", path: "/auth/register/patient" },
   },
 
+  pharmacyStaff: {
+    roster: { method: "GET", path: "/pharmacy/staff" },
+    invite: { method: "POST", path: "/pharmacy/staff/invite" },
+    revokeInvite: { method: "POST", path: "/pharmacy/staff/invites/{inviteId}/revoke" },
+    acceptInvite: { method: "POST", path: "/pharmacy/staff/invites/accept" },
+    setStatus: { method: "PATCH", path: "/pharmacy/staff/{memberId}/status" },
+    remove: { method: "DELETE", path: "/pharmacy/staff/{memberId}" },
+  },
+
   prescriptions: {
     pharmacistSearch: {
       method: "GET",

@@ -40,6 +40,11 @@ const NAV_BY_WORKSPACE = {
       icon: <RefreshIcon fontSize="small" />,
     },
     {
+      label: "کارکنان داروخانه",
+      path: "/pharmacy/staff",
+      icon: <PeopleIcon fontSize="small" />,
+    },
+    {
       label: "پروفایل داروخانه",
       path: "/pharmacy/pharmacy-profile",
       icon: <LocalPharmacyIcon fontSize="small" />,

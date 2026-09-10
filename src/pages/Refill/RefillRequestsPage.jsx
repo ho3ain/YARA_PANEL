@@ -21,7 +21,7 @@ export default function RefillRequestsPage() {
       status === "ALL" ? undefined : status
     );
 
-    setRefills(res.data.data || []);
+    setRefills(Array.isArray(res.data) ? res.data : []);
   }, [status]);
 
   useEffect(() => {

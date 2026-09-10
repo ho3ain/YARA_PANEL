@@ -1,21 +1,18 @@
-import api from "./axios";
+import { request } from "./http";
+import { ENDPOINTS } from "./endpoints";
 
-export const login = (data) => {
-  return api.post("/auth/login", data);
-};
+export const login = (data) => request(ENDPOINTS.auth.login, { data });
 
-export const registerPharmacist = (data) => {
-  return api.post("/auth/register/pharmacist", data);
-};
+export const registerPharmacist = (data) =>
+  request(ENDPOINTS.auth.registerPharmacist, { data });
 
-export const registerPatient = (data) => {
-  return api.post("/auth/register/patient", data);
-};
+export const registerPatient = (data) =>
+  request(ENDPOINTS.auth.registerPatient, { data });
 
-export const getMe = () => {
-  return api.post("/auth/me");
-};
+/** GET /auth/me — the real identity contract (was wrongly POST before OPS-022). */
+export const getMe = () => request(ENDPOINTS.auth.me);
 
-export const refreshToken = (data) => {
-  return api.post("/auth/refresh", data);
-};
+export const refreshToken = (refresh_token) =>
+  request(ENDPOINTS.auth.refresh, { data: { refresh_token } });
+
+export const logout = () => request(ENDPOINTS.auth.logout);

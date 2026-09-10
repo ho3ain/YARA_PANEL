@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
-import { getMe } from "../api/authApi";
+import { getMe, logout as logoutApi } from "../api/authApi";
 
 export const AuthContext = createContext();
 
@@ -47,6 +47,9 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    // Best-effort server-side session invalidation; the local session is
+    // always cleared regardless of the network outcome.
+    Promise.resolve(logoutApi()).catch(() => undefined);
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
     setUser(null);

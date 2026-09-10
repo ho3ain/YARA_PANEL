@@ -12,3 +12,9 @@ if (typeof window.TextEncoder === "undefined") {
 if (typeof window.TextDecoder === "undefined") {
   window.TextDecoder = NodeTextDecoder;
 }
+
+// The API client fails fast without a configured backend URL. Tests never
+// hit the network (the API boundary is mocked per suite); this only supplies
+// the configuration value the client constructor requires.
+process.env.REACT_APP_API_URL =
+  process.env.REACT_APP_API_URL || "http://panel-test-api.invalid";

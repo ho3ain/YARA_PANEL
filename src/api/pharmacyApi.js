@@ -1,21 +1,22 @@
-import api from "./axios";
+import { request } from "./http";
+import { ENDPOINTS } from "./endpoints";
 
-export const createPharmacy = (data) => {
-  return api.post("/pharmacy", data);
-};
+/** POST /pharmacy */
+export const createPharmacy = (data) =>
+  request(ENDPOINTS.pharmacy.create, { data });
 
-export const listPharmacies = (params) => {
-  return api.get("/pharmacy", { params });
-};
+/** GET /pharmacy — {page, limit, search, is_active} */
+export const listPharmacies = (query = {}) =>
+  request(ENDPOINTS.pharmacy.list, { query });
 
-export const updatePharmacy = (pharmacyId, data) => {
-  return api.patch(`/pharmacy/${pharmacyId}`, data);
-};
+/** PATCH /pharmacy/{pharmacy_id} */
+export const updatePharmacy = (pharmacyId, data) =>
+  request(ENDPOINTS.pharmacy.update, { params: { pharmacy_id: pharmacyId }, data });
 
-export const createBranch = (data) => {
-  return api.post("/pharmacy/branch", data);
-};
+/** POST /pharmacy/branch */
+export const createBranch = (data) =>
+  request(ENDPOINTS.pharmacy.createBranch, { data });
 
-export const listBranches = (pharmacyId) => {
-  return api.get(`/pharmacy/branch/by-pharmacy/${pharmacyId}`);
-};
+/** GET /pharmacy/branch/by-pharmacy/{pharmacy_id} */
+export const listBranches = (pharmacyId) =>
+  request(ENDPOINTS.pharmacy.listBranches, { params: { pharmacy_id: pharmacyId } });

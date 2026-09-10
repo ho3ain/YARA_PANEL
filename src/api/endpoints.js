@@ -1,0 +1,74 @@
+/**
+ * The endpoint registry (OPS-022): every backend path the panel consumes is
+ * declared HERE exactly once, with its HTTP method.
+ *
+ * The contract test (src/api/__tests__/apiContract.test.js) reads this
+ * registry and verifies each declaration against the committed OpenAPI
+ * snapshot (openapi/openapi-v1.yaml) — wrong method, wrong path or an
+ * undeclared endpoint fails the suite. The snapshot is refreshed from the
+ * backend repo (`openapi/openapi-v1.yaml`, the same file `openapi:check`
+ * gates) whenever the contract changes.
+ *
+ * Types are documented as JSDoc in src/api/types.js, mirrored from the spec
+ * (decision: no code generator is wired into this CRA/JS repo — see report).
+ */
+export const ENDPOINTS = {
+  auth: {
+    login: { method: "POST", path: "/auth/login" },
+    refresh: { method: "POST", path: "/auth/refresh" },
+    me: { method: "GET", path: "/auth/me" },
+    logout: { method: "POST", path: "/auth/logout" },
+    registerPharmacist: { method: "POST", path: "/auth/register/pharmacist" },
+    registerPatient: { method: "POST", path: "/auth/register/patient" },
+  },
+
+  prescriptions: {
+    pharmacistSearch: {
+      method: "GET",
+      path: "/pharmacist/prescriptions/search",
+    },
+    pharmacistCreate: { method: "POST", path: "/pharmacist/prescriptions" },
+    refillDetect: { method: "POST", path: "/pharmacist/refills/detect" },
+    refillList: { method: "GET", path: "/pharmacist/refills" },
+    refillApprove: { method: "POST", path: "/pharmacist/refills/{id}/approve" },
+    refillReject: { method: "POST", path: "/pharmacist/refills/{id}/reject" },
+    refillFulfill: { method: "POST", path: "/pharmacist/refills/{id}/fulfill" },
+    patientList: { method: "GET", path: "/patient/prescriptions/my" },
+    patientDetail: { method: "GET", path: "/patient/prescriptions/{id}" },
+    patientAccept: { method: "POST", path: "/patient/prescriptions/{id}/accept" },
+  },
+
+  pharmacy: {
+    list: { method: "GET", path: "/pharmacy" },
+    create: { method: "POST", path: "/pharmacy" },
+    update: { method: "PATCH", path: "/pharmacy/{pharmacy_id}" },
+    createBranch: { method: "POST", path: "/pharmacy/branch" },
+    listBranches: { method: "GET", path: "/pharmacy/branch/by-pharmacy/{pharmacy_id}" },
+  },
+
+  profile: {
+    pharmacistMe: { method: "GET", path: "/pharmacist/profile/me" },
+    pharmacistUpdate: { method: "PATCH", path: "/pharmacist/profile/me" },
+  },
+
+  medications: {
+    catalogList: { method: "GET", path: "/medication/catalog" },
+    catalogDetail: { method: "GET", path: "/medication/catalog/{medicationId}" },
+    catalogCreate: { method: "POST", path: "/medication/catalog" },
+    catalogUpdate: { method: "PATCH", path: "/medication/catalog/{medicationId}" },
+    catalogDelete: { method: "DELETE", path: "/medication/catalog/{medicationId}" },
+    interactions: { method: "GET", path: "/medication/my/interactions/{medicationId}" },
+  },
+
+  notifications: {
+    unreadCount: { method: "GET", path: "/notifications/unread-count" },
+  },
+};
+
+/** Substitute `{param}` placeholders with concrete values. */
+export function buildPath(endpoint, params = {}) {
+  return Object.entries(params).reduce(
+    (path, [key, value]) => path.replace(`{${key}}`, encodeURIComponent(value)),
+    endpoint.path,
+  );
+}

@@ -1,9 +1,10 @@
-import api from "./axios";
+import { request } from "./http";
+import { ENDPOINTS } from "./endpoints";
 
-export const getPharmacistProfile = () => {
-  return api.get("/user-profile/pharmacist/me");
-};
+/** GET /pharmacist/profile/me */
+export const getPharmacistProfile = () =>
+  request(ENDPOINTS.profile.pharmacistMe);
 
-export const updatePharmacistProfile = (data) => {
-  return api.patch("/user-profile/pharmacist/me", data);
-};
+/** PATCH /pharmacist/profile/me */
+export const updatePharmacistProfile = (data) =>
+  request(ENDPOINTS.profile.pharmacistUpdate, { data });

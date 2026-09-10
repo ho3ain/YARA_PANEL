@@ -1,5 +1,5 @@
-import api, { AUTH_PATHS, clearSessionTokens, normalizeApiError, sessionExpired } from "./client";
-import { ENDPOINTS, buildPath } from "./endpoints";
+import api, { AUTH_PATHS, clearSessionTokens, normalizeApiError } from "./client";
+import { buildPath } from "./endpoints";
 
 /** Call a registered endpoint with concrete path params / query / body. */
 export function request(endpoint, { params = {}, query, data } = {}) {

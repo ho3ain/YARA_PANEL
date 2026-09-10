@@ -3,7 +3,7 @@ import {
   approveRefill,
   rejectRefill,
   fulfillRefill
-} from "../../api/prescriptionApi";
+} from "../../api/refillApi";
 
 export default function PrescriptionActionButtons({ prescription, refresh }) {
 

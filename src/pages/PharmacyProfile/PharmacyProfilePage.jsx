@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Box, Paper, Typography } from "@mui/material";
+import { useCallback, useEffect, useState } from "react";
+import { Box, Paper, Typography, Alert, CircularProgress } from "@mui/material";
 
 import EditableField from "../../components/userProfile/EditableField";
 
@@ -14,114 +14,127 @@ import {
   updatePharmacy,
 } from "../../api/pharmacyApi";
 
+/**
+ * Profile persistence is SERVER-ONLY. The browser never keeps a business
+ * profile copy: both sections load from the real APIs and every save writes
+ * through to the backend; failures are surfaced, never swallowed into a fake
+ * success and never hidden in localStorage.
+ */
 export default function PharmacyProfilePage() {
-  const [profile, setProfile] = useState({});
+  const [profile, setProfile] = useState(null);
   const [pharmacy, setPharmacy] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [saveError, setSaveError] = useState(null);
 
-  useEffect(() => {
-    loadLocalData();
-    loadApiData();
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setLoadError(false);
+
+    try {
+      const [profileRes, pharmacyRes] = await Promise.allSettled([
+        getPharmacistProfile(),
+        listPharmacies(),
+      ]);
+
+      if (profileRes.status === "fulfilled" && profileRes.value?.data) {
+        setProfile(profileRes.value.data);
+      } else {
+        setProfile({});
+      }
+
+      if (pharmacyRes.status === "fulfilled") {
+        const list = Array.isArray(pharmacyRes.value?.data)
+          ? pharmacyRes.value.data
+          : [];
+        setPharmacy(list[0] ?? null);
+      } else {
+        setPharmacy(null);
+      }
+    } catch (err) {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const loadLocalData = () => {
-    const saved = localStorage.getItem("pharmacy_profile");
-
-    if (!saved) return;
-
-    const data = JSON.parse(saved);
-
-    setProfile({
-      first_name: data.first_name || "",
-      last_name: data.last_name || "",
-      phone_number: data.phone_number || "",
-      national_code: data.national_code || "",
-    });
-
-    setPharmacy({
-      name: data.pharmacy_name || "",
-      phone_number: data.pharmacy_phone || "",
-      license_number: data.license_number || "",
-      address: data.address || "",
-      postal_code: data.postal_code || "",
-    });
-  };
-
-  const loadApiData = async () => {
-    try {
-      const profileRes = await getPharmacistProfile();
-      if (profileRes?.data) {
-        setProfile(profileRes.data);
-      }
-    } catch (e) {}
-
-    try {
-      const pharmacyRes = await listPharmacies();
-      if (pharmacyRes?.data?.length) {
-        setPharmacy(pharmacyRes.data[0]);
-      }
-    } catch (e) {}
-  };
-
-  const updateLocalStorage = (updatedProfile, updatedPharmacy) => {
-    const current = JSON.parse(localStorage.getItem("pharmacy_profile") || "{}");
-
-    const merged = {
-      ...current,
-      ...updatedProfile,
-      pharmacy_name: updatedPharmacy?.name ?? current.pharmacy_name,
-      pharmacy_phone: updatedPharmacy?.phone_number ?? current.pharmacy_phone,
-      license_number: updatedPharmacy?.license_number ?? current.license_number,
-      address: updatedPharmacy?.address ?? current.address,
-      postal_code: updatedPharmacy?.postal_code ?? current.postal_code,
-    };
-
-    localStorage.setItem("pharmacy_profile", JSON.stringify(merged));
-  };
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const updateProfileField = async (field, value) => {
-    const updated = { ...profile, [field]: value };
-    setProfile(updated);
-
-    updateLocalStorage(updated, pharmacy);
+    setSaveError(null);
+    const previous = profile;
+    setProfile((prev) => ({ ...prev, [field]: value }));
 
     try {
       await updatePharmacistProfile({ [field]: value });
-    } catch (e) {}
+    } catch (err) {
+      setProfile(previous);
+      setSaveError("ذخیرهٔ تغییرات پروفایل ناموفق بود.");
+    }
   };
 
   const updatePharmacyField = async (field, value) => {
-    let updatedPharmacy;
+    setSaveError(null);
 
     if (!pharmacy) {
-      updatedPharmacy = { [field]: value };
-      setPharmacy(updatedPharmacy);
-
-      updateLocalStorage(profile, updatedPharmacy);
-
       try {
         const res = await createPharmacy({ [field]: value });
         setPharmacy(res.data);
-      } catch (e) {}
-
+      } catch (err) {
+        setSaveError("ایجاد داروخانه ناموفق بود.");
+      }
       return;
     }
 
-    updatedPharmacy = {
-      ...pharmacy,
-      [field]: value,
-    };
-
-    setPharmacy(updatedPharmacy);
-
-    updateLocalStorage(profile, updatedPharmacy);
+    const previous = pharmacy;
+    setPharmacy((prev) => ({ ...prev, [field]: value }));
 
     try {
-      await updatePharmacy(pharmacy.id, { [field]: value });
-    } catch (e) {}
+      await updatePharmacy(pharmacy.pharmacy_id ?? pharmacy.id, { [field]: value });
+    } catch (err) {
+      setPharmacy(previous);
+      setSaveError("ذخیرهٔ اطلاعات داروخانه ناموفق بود.");
+    }
   };
+
+  if (loading) {
+    return (
+      <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <Alert
+        severity="error"
+        sx={{ mt: 4 }}
+        action={
+          <Typography
+            component="button"
+            variant="body2"
+            onClick={loadData}
+            sx={{ cursor: "pointer", textDecoration: "underline" }}
+          >
+            تلاش مجدد
+          </Typography>
+        }
+      >
+        دریافت اطلاعات پروفایل ناموفق بود.
+      </Alert>
+    );
+  }
 
   return (
     <Box sx={{ maxWidth: 800, mx: "auto", mt: 4 }}>
+      {saveError && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {saveError}
+        </Alert>
+      )}
 
       <Paper sx={{ p: 3, mb: 4 }}>
         <Typography variant="h6" gutterBottom>
@@ -130,25 +143,25 @@ export default function PharmacyProfilePage() {
 
         <EditableField
           label="نام"
-          value={profile.first_name}
+          value={profile?.first_name}
           onSave={(v) => updateProfileField("first_name", v)}
         />
 
         <EditableField
           label="نام خانوادگی"
-          value={profile.last_name}
+          value={profile?.last_name}
           onSave={(v) => updateProfileField("last_name", v)}
         />
 
         <EditableField
           label="شماره تماس"
-          value={profile.phone_number}
+          value={profile?.phone_number}
           onSave={(v) => updateProfileField("phone_number", v)}
         />
 
         <EditableField
           label="کد ملی"
-          value={profile.national_code}
+          value={profile?.national_code}
           onSave={(v) => updateProfileField("national_code", v)}
         />
       </Paper>
@@ -158,37 +171,45 @@ export default function PharmacyProfilePage() {
           اطلاعات داروخانه
         </Typography>
 
-        <EditableField
-          label="نام داروخانه"
-          value={pharmacy?.name}
-          onSave={(v) => updatePharmacyField("name", v)}
-        />
+        {pharmacy ? (
+          <>
+            <EditableField
+              label="نام داروخانه"
+              value={pharmacy?.name}
+              onSave={(v) => updatePharmacyField("name", v)}
+            />
 
-        <EditableField
-          label="تلفن داروخانه"
-          value={pharmacy?.phone_number}
-          onSave={(v) => updatePharmacyField("phone_number", v)}
-        />
+            <EditableField
+              label="تلفن داروخانه"
+              value={pharmacy?.phone_number}
+              onSave={(v) => updatePharmacyField("phone_number", v)}
+            />
 
-        <EditableField
-          label="شماره پروانه"
-          value={pharmacy?.license_number}
-          onSave={(v) => updatePharmacyField("license_number", v)}
-        />
+            <EditableField
+              label="شماره پروانه"
+              value={pharmacy?.license_number}
+              onSave={(v) => updatePharmacyField("license_number", v)}
+            />
 
-        <EditableField
-          label="آدرس"
-          value={pharmacy?.address}
-          onSave={(v) => updatePharmacyField("address", v)}
-        />
+            <EditableField
+              label="آدرس"
+              value={pharmacy?.address}
+              onSave={(v) => updatePharmacyField("address", v)}
+            />
 
-        <EditableField
-          label="کد پستی"
-          value={pharmacy?.postal_code}
-          onSave={(v) => updatePharmacyField("postal_code", v)}
-        />
+            <EditableField
+              label="کد پستی"
+              value={pharmacy?.postal_code}
+              onSave={(v) => updatePharmacyField("postal_code", v)}
+            />
+          </>
+        ) : (
+          <Alert severity="info">
+            هنوز داروخانه‌ای به حساب شما متصل نشده است؛ پس از اتصال سازمانی،
+            اطلاعات داروخانه از همین صفحه قابل ویرایش خواهد بود.
+          </Alert>
+        )}
       </Paper>
-
     </Box>
   );
 }

@@ -1,120 +1,60 @@
-import { useEffect, useMemo, useState } from "react";
-import { Button, Typography, Snackbar, Alert } from "@mui/material";
+import { useCallback, useEffect, useState } from "react";
+import { Alert, Button, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import { useNavigate } from "react-router-dom";
+
 import PrescriptionFilters from "../../components/prescriptions/PrescriptionFilters";
 import PrescriptionTable from "../../components/prescriptions/PrescriptionTable";
+import { searchPharmacistPrescriptions } from "../../api/prescriptionApi";
 
-const mockData = [
-  { id: 1001, patientName: "Ali Ahmadi", createdAt: "2026-05-01", status: "PENDING", totalItems: 3 },
-  { id: 1002, patientName: "Sara Mohammadi", createdAt: "2026-05-02", status: "APPROVED", totalItems: 2 },
-  { id: 1003, patientName: "Reza Karimi", createdAt: "2026-05-03", status: "REJECTED", totalItems: 1 },
-  { id: 1004, patientName: "Niloofar Hosseini", createdAt: "2026-05-04", status: "CONFIRMED", totalItems: 4 },
-  { id: 1005, patientName: "Mahdi Ebrahimi", createdAt: "2026-05-04", status: "PENDING", totalItems: 2 },
-  { id: 1006, patientName: "Fatemeh Jafari", createdAt: "2026-05-05", status: "APPROVED", totalItems: 5 },
-];
-
+/**
+ * Real data layer only. The response contract is an ARRAY of prescriptions
+ * (OpenAPI: GET /pharmacist/prescriptions/search), so the page derives
+ * "has next page" from the batch size — no invented totals.
+ *
+ * Approval / rejection are NOT prescription actions on this workspace's
+ * contract (those live on the refill queue), so none are offered here.
+ */
 export default function PrescriptionsPage() {
   const navigate = useNavigate();
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [prescriptions, setPrescriptions] = useState([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(5);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
 
-  const [toast, setToast] = useState({
-    open: false,
-    message: "",
-    severity: "success",
-  });
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
 
-  const showToast = (message, severity = "success") => {
-    setToast({ open: true, message, severity });
-  };
-
-  const loadData = async () => {
     try {
-      setLoading(true);
+      const res = await searchPharmacistPrescriptions({
+        search: search || undefined,
+        status: status || undefined,
+        page: page + 1, // backend pagination contract is 1-based page/limit
+        limit: rowsPerPage,
+      });
 
-      setTimeout(() => {
-        setPrescriptions(mockData);
-        setLoading(false);
-      }, 500);
-
-      // API واقعی
-      // const res = await prescriptionApi.listPrescriptions();
-      // setPrescriptions(res.data || []);
-    } catch (error) {
-      console.error(error);
-      showToast("Failed to load prescriptions", "error");
+      setPrescriptions(Array.isArray(res.data) ? res.data : []);
+    } catch (err) {
+      setError(err);
+      setPrescriptions([]);
+    } finally {
       setLoading(false);
     }
-  };
+  }, [search, status, page, rowsPerPage]);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
-  const filteredRows = useMemo(() => {
-    return prescriptions.filter((item) => {
-      const matchesSearch =
-        item.patientName?.toLowerCase().includes(search.toLowerCase()) ||
-        String(item.id).includes(search);
-
-      const matchesStatus = status ? item.status === status : true;
-
-      return matchesSearch && matchesStatus;
-    });
-  }, [prescriptions, search, status]);
-
-  const paginatedRows = useMemo(() => {
-    const start = page * rowsPerPage;
-    return filteredRows.slice(start, start + rowsPerPage);
-  }, [filteredRows, page, rowsPerPage]);
+  const hasNextPage = prescriptions.length === rowsPerPage;
 
   const handleView = (row) => {
-    navigate(`/prescriptions/${row.id}`);
-  };
-
-  const handleApprove = async (row) => {
-    try {
-      setPrescriptions((prev) =>
-        prev.map((item) =>
-          item.id === row.id ? { ...item, status: "APPROVED" } : item
-        )
-      );
-      showToast(`Prescription #${row.id} approved`);
-    } catch {
-      showToast("Approve action failed", "error");
-    }
-  };
-
-  const handleReject = async (row) => {
-    try {
-      setPrescriptions((prev) =>
-        prev.map((item) =>
-          item.id === row.id ? { ...item, status: "REJECTED" } : item
-        )
-      );
-      showToast(`Prescription #${row.id} rejected`);
-    } catch {
-      showToast("Reject action failed", "error");
-    }
-  };
-
-  const handleConfirm = async (row) => {
-    try {
-      setPrescriptions((prev) =>
-        prev.map((item) =>
-          item.id === row.id ? { ...item, status: "CONFIRMED" } : item
-        )
-      );
-      showToast(`Prescription #${row.id} confirmed`);
-    } catch {
-      showToast("Confirm action failed", "error");
-    }
+    navigate(`/prescriptions/${row.prescription_id ?? row.id}`);
   };
 
   return (
@@ -122,11 +62,11 @@ export default function PrescriptionsPage() {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
         <div>
           <Typography variant="h5" className="font-bold text-gray-800">
-            Prescriptions
+            نسخه‌ها
           </Typography>
 
           <Typography variant="body2" className="text-gray-500 mt-1">
-            Manage, review and process prescription requests
+            مدیریت و بررسی نسخه‌های ثبت‌شده
           </Typography>
         </div>
 
@@ -142,7 +82,7 @@ export default function PrescriptionsPage() {
             py: 1.2,
           }}
         >
-          Create Prescription
+          ثبت نسخه
         </Button>
       </div>
 
@@ -159,37 +99,34 @@ export default function PrescriptionsPage() {
         }}
       />
 
+      {error && (
+        <Alert
+          severity="error"
+          sx={{ mb: 2 }}
+          action={
+            <Button color="inherit" size="small" onClick={loadData}>
+              تلاش مجدد
+            </Button>
+          }
+        >
+          دریافت نسخه‌ها ناموفق بود؛ لطفاً دوباره تلاش کنید.
+        </Alert>
+      )}
+
       <PrescriptionTable
-        rows={paginatedRows}
+        rows={prescriptions}
         loading={loading}
         page={page}
         rowsPerPage={rowsPerPage}
-        total={filteredRows.length}
+        hasNextPage={hasNextPage}
         onPageChange={(event, newPage) => setPage(newPage)}
         onRowsPerPageChange={(event) => {
           setRowsPerPage(parseInt(event.target.value, 10));
           setPage(0);
         }}
         onView={handleView}
-        onApprove={handleApprove}
-        onReject={handleReject}
-        onConfirm={handleConfirm}
       />
 
-      <Snackbar
-        open={toast.open}
-        autoHideDuration={2500}
-        onClose={() => setToast((prev) => ({ ...prev, open: false }))}
-        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-      >
-        <Alert
-          severity={toast.severity}
-          variant="filled"
-          onClose={() => setToast((prev) => ({ ...prev, open: false }))}
-        >
-          {toast.message}
-        </Alert>
-      </Snackbar>
     </>
   );
 }

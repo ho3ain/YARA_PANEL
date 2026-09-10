@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   Typography,
@@ -21,7 +21,7 @@ export default function PrescriptionDetailsPage() {
   const [prescription, setPrescription] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchPrescription = async () => {
+  const fetchPrescription = useCallback(async () => {
     try {
       setLoading(true);
 
@@ -34,13 +34,13 @@ export default function PrescriptionDetailsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     if (id) {
       fetchPrescription();
     }
-  }, [id]);
+  }, [id, fetchPrescription]);
 
   if (loading) {
     return (

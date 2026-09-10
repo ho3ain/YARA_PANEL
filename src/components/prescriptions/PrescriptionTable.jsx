@@ -14,38 +14,58 @@ import {
 import PrescriptionStatusChip from "./PrescriptionStatusChip";
 import PrescriptionActions from "./PrescriptionActions";
 
+/**
+ * Prescription rows follow the OpenAPI Prescription schema:
+ * { prescription_id, patient_id, doctor_name, prescription_date, status, items[] }.
+ * Row identity is the stable prescription_id — never the array index.
+ *
+ * Action callbacks are all optional; a callback that is not passed removes its
+ * button, and with no callbacks at all the whole Actions column disappears
+ * (the page must not offer actions the backend contract does not have).
+ */
 export default function PrescriptionTable({
   rows,
   loading,
   page,
   rowsPerPage,
-  total,
   onPageChange,
   onRowsPerPageChange,
   onView,
   onApprove,
   onReject,
   onConfirm,
+  hasNextPage = false,
 }) {
+  const hasActions = Boolean(onView || onApprove || onReject || onConfirm);
+  const columnCount = hasActions ? 6 : 5;
+
+  // The search contract returns a bare array (no total), so the pager is fed
+  // an honest synthetic count: enough to page forward while a next page exists.
+  const syntheticCount = hasNextPage
+    ? (page + 1) * rowsPerPage + 1
+    : page * rowsPerPage + rows.length;
+
   return (
     <Paper className="rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
       <TableContainer>
         <Table>
           <TableHead className="bg-gray-50">
             <TableRow>
-              <TableCell><strong>ID</strong></TableCell>
-              <TableCell><strong>Patient</strong></TableCell>
-              <TableCell><strong>Date</strong></TableCell>
-              <TableCell><strong>Status</strong></TableCell>
-              <TableCell><strong>Total Items</strong></TableCell>
-              <TableCell align="right"><strong>Actions</strong></TableCell>
+              <TableCell><strong>کد نسخه</strong></TableCell>
+              <TableCell><strong>پزشک</strong></TableCell>
+              <TableCell><strong>تاریخ</strong></TableCell>
+              <TableCell><strong>وضعیت</strong></TableCell>
+              <TableCell><strong>تعداد اقلام</strong></TableCell>
+              {hasActions && (
+                <TableCell align="right"><strong>عملیات</strong></TableCell>
+              )}
             </TableRow>
           </TableHead>
 
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={6}>
+                <TableCell colSpan={columnCount}>
                   <Box className="flex justify-center items-center py-10">
                     <CircularProgress />
                   </Box>
@@ -53,36 +73,38 @@ export default function PrescriptionTable({
               </TableRow>
             ) : rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6}>
+                <TableCell colSpan={columnCount}>
                   <Box className="py-10 text-center">
                     <Typography variant="body1" className="text-gray-500 font-medium">
-                      No prescriptions found
+                      نسخه‌ای یافت نشد
                     </Typography>
                     <Typography variant="body2" className="text-gray-400 mt-1">
-                      Try changing the search or filters.
+                      جست‌وجو یا فیلترها را تغییر دهید.
                     </Typography>
                   </Box>
                 </TableCell>
               </TableRow>
             ) : (
               rows.map((row) => (
-                <TableRow key={row.id} hover>
-                  <TableCell>#{row.id}</TableCell>
-                  <TableCell>{row.patientName || "-"}</TableCell>
-                  <TableCell>{row.createdAt || "-"}</TableCell>
+                <TableRow key={row.prescription_id ?? row.id} hover>
+                  <TableCell>#{(row.prescription_id ?? row.id ?? "").slice(0, 8)}</TableCell>
+                  <TableCell>{row.doctor_name || "-"}</TableCell>
+                  <TableCell>{row.prescription_date || "-"}</TableCell>
                   <TableCell>
                     <PrescriptionStatusChip status={row.status} />
                   </TableCell>
-                  <TableCell>{row.totalItems ?? 0}</TableCell>
-                  <TableCell align="right">
-                    <PrescriptionActions
-                      row={row}
-                      onView={onView}
-                      onApprove={onApprove}
-                      onReject={onReject}
-                      onConfirm={onConfirm}
-                    />
-                  </TableCell>
+                  <TableCell>{Array.isArray(row.items) ? row.items.length : 0}</TableCell>
+                  {hasActions && (
+                    <TableCell align="right">
+                      <PrescriptionActions
+                        row={row}
+                        onView={onView}
+                        onApprove={onApprove}
+                        onReject={onReject}
+                        onConfirm={onConfirm}
+                      />
+                    </TableCell>
+                  )}
                 </TableRow>
               ))
             )}
@@ -92,7 +114,7 @@ export default function PrescriptionTable({
 
       <TablePagination
         component="div"
-        count={total}
+        count={syntheticCount}
         page={page}
         onPageChange={onPageChange}
         rowsPerPage={rowsPerPage}

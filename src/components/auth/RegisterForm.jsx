@@ -35,9 +35,6 @@ export default function RegisterForm() {
 
   const [successOpen, setSuccessOpen] = useState(false);
 
-  const [passwordCheck, setPasswordCheck] =
-    useState(validatePassword(""));
-
   const handleChange = (e) => {
 
     const { name, value } = e.target;
@@ -50,8 +47,6 @@ export default function RegisterForm() {
     if (name === "password") {
 
       const result = validatePassword(value);
-
-      setPasswordCheck(result);
 
       setErrors((prev) => ({
         ...prev,

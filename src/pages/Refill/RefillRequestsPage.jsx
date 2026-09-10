@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Container, Tabs, Tab } from "@mui/material";
 
 import {
@@ -16,17 +16,17 @@ export default function RefillRequestsPage() {
   const [status, setStatus] = useState("ALL");
   const [refills, setRefills] = useState([]);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     const res = await getRefillRequests(
       status === "ALL" ? undefined : status
     );
 
     setRefills(res.data.data || []);
-  };
+  }, [status]);
 
   useEffect(() => {
     load();
-  }, [status]);
+  }, [status, load]);
 
   const handleApprove = async (refill) => {
     await approveRefill(refill.id);

@@ -1,45 +1,41 @@
+import { IconButton, Avatar } from "@mui/material";
 import LogoutIcon from "@mui/icons-material/Logout";
-import NotificationsIcon from "@mui/icons-material/Notifications";
-import { IconButton, Badge, Avatar } from "@mui/material";
+import { useNavigate } from "react-router-dom";
 
+import { useAuth } from "../../context/AuthContext";
+
+/**
+ * No unread badge yet: the real unread-count endpoint will be wired with the
+ * data layer — a hard-coded count would be fabricated data.
+ */
 export default function Topbar() {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
 
   const handleLogout = () => {
-    localStorage.removeItem("access_token");
-    window.location.href = "/login";
+    logout();
+    navigate("/login", { replace: true });
   };
 
   return (
     <div className="h-16 bg-white border-b flex items-center justify-between px-6">
-
       <div className="font-semibold text-lg">
-        Pharmacist Dashboard
+        داشبورد داروخانه
       </div>
 
       <div className="flex items-center gap-4">
-
-        <IconButton>
-
-          <Badge badgeContent={3} color="error">
-
-            <NotificationsIcon />
-
-          </Badge>
-
-        </IconButton>
-
-        <Avatar
-          sx={{ width: 34, height: 34 }}
-        >
-          P
+        <Avatar sx={{ width: 34, height: 34 }}>
+          ی
         </Avatar>
 
-        <IconButton onClick={handleLogout}>
+        <IconButton
+          onClick={handleLogout}
+          aria-label="خروج از حساب"
+          title="خروج از حساب"
+        >
           <LogoutIcon />
         </IconButton>
-
       </div>
-
     </div>
   );
 }

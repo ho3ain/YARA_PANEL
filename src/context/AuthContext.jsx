@@ -1,22 +1,42 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+
 import { getMe } from "../api/authApi";
 
 const AuthContext = createContext();
 
 export const useAuth = () => useContext(AuthContext);
 
-/*
-  DEV MODE
-  وقتی true باشد:
-  - auth backend bypass می‌شود
-  - یک کاربر fake ساخته می‌شود
-*/
-const DEV_MODE = true;
-
+/**
+ * Real session only: tokens come from POST /auth/login|refresh, identity from
+ * GET /auth/me. There is deliberately NO dev bypass — an unauthenticated or
+ * failed session renders the login flow, never a synthetic user.
+ *
+ * Storage decision (OPS-004 #14): the panel keeps ONLY the session tokens in
+ * localStorage; every business/profile fact is server-owned and re-fetched.
+ */
 export const AuthProvider = ({ children }) => {
-
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  const loadUser = useCallback(async () => {
+    const token = localStorage.getItem("access_token");
+
+    if (!token) {
+      setUser(null);
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const res = await getMe();
+      setUser(res.data);
+    } catch (err) {
+      // A dead session is not an app error: drop the tokens and render login.
+      setUser(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   const loginUser = (tokens) => {
     localStorage.setItem("access_token", tokens.access_token);
@@ -29,54 +49,9 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
   };
 
-  const loadUser = async () => {
-
-    if (DEV_MODE) {
-
-      const devUser = {
-        id: "dev-user",
-        email: "dev@test.com",
-        role: "pharmacist",
-        first_name: "Dev",
-        last_name: "User",
-      };
-
-      setUser(devUser);
-      setLoading(false);
-      return;
-    }
-
-    try {
-
-      const res = await getMe();
-      setUser(res.data);
-
-    } catch (err) {
-
-      logout();
-
-    } finally {
-
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-
-    if (DEV_MODE) {
-      loadUser();
-      return;
-    }
-
-    const token = localStorage.getItem("access_token");
-
-    if (token) {
-      loadUser();
-    } else {
-      setLoading(false);
-    }
-
-  }, []);
+    loadUser();
+  }, [loadUser]);
 
   return (
     <AuthContext.Provider

@@ -1,4 +1,9 @@
+import { Link as RouterLink } from "react-router-dom";
+import { Link as MuiLink } from "@mui/material";
+
 import { useMemo, useState } from "react";
+
+import { useAdminUsers } from "../../api/hooks";
 import {
   Alert,
   Box,
@@ -17,7 +22,6 @@ import {
   Typography,
 } from "@mui/material";
 
-import { useAdminUsers } from "../../api/hooks";
 
 /**
  * OPS-031 — Admin Users workspace. Server-side pagination/search/filters via
@@ -177,8 +181,16 @@ export default function AdminUsersPage() {
 
             {!isPending &&
               users.map((u) => (
-                <TableRow key={u.user_id}>
-                  <TableCell>{u.email ?? "—"}</TableCell>
+                <TableRow key={u.user_id} hover>
+                  <TableCell>
+                    <MuiLink
+                      component={RouterLink}
+                      to={`/admin/users/${u.user_id}`}
+                      underline="hover"
+                    >
+                      {u.email ?? "—"}
+                    </MuiLink>
+                  </TableCell>
                   <TableCell dir="ltr" sx={{ textAlign: "right" }}>
                     {u.phone_number ?? "—"}
                   </TableCell>

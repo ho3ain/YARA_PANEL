@@ -359,6 +359,58 @@ paths:
         '403': { description: ForbiddenException }
         '409': { description: ConflictException }
 
+  /admin/users/{user_id}:
+    get:
+      tags: [admin-users]
+      operationId: adminGetUserDetail
+      summary: >-
+        Admin User 360 — identity/account/role-profile facts (users.read).
+        The response SHAPE contains no clinical fields at all. email/phone are
+        masked unless the caller holds users.pii.read (per-user reveal audited
+        as users.pii.reveal). Missing user → 404; erased user → 410 envelope.
+      security: [{ bearer: [] }]
+      parameters:
+        - { in: path, name: user_id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: 'User 360 detail (masked PII without users.pii.read)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetailResponse'
+        '401': { description: UnauthorizedException }
+        '403': { description: ForbiddenException }
+        '404': { description: 'NotFound — unknown user' }
+        '410': { description: 'Gone — account was permanently erased (surviving audit record proves it)' }
+
+  /admin/users/{user_id}/health:
+    get:
+      tags: [admin-users]
+      operationId: adminGetUserHealth
+      summary: >-
+        Admin User 360 health section (users.health.read + access_reason).
+        Clinical visibility is decided by the LOCKED health access policy:
+        an active connection to the patient is mandatory even for admins
+        (signed OPS-004 decision — no bypass); L2+ requires access_reason
+        (missing → 400 MISSING_ACCESS_REASON); every decision is view-audited
+        (health.view). Denials are 403 HEALTH_ACCESS_DENIED with reason_code.
+      security: [{ bearer: [] }]
+      parameters:
+        - { in: path, name: user_id, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: access_reason, required: true, schema: { type: string, minLength: 1 }, description: 'WHY this view is needed (support context / admin justification; audited)' }
+      responses:
+        '200':
+          description: 'Bounded real clinical rows (only after the policy allowed)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserHealthResponse'
+        '400': { description: 'BadRequest — access_reason missing/blank (MISSING_ACCESS_REASON)' }
+        '401': { description: UnauthorizedException }
+        '403': { description: 'Forbidden — permission missing (PERMISSION_DENIED) or policy denied (HEALTH_ACCESS_DENIED + reason_code)' }
+        '404': { description: 'NotFound — unknown user' }
+        '410': { description: 'Gone — erased account' }
+
   /admin/users/{user_id}/role:
     patch:
       tags: [admin-users]
@@ -5300,6 +5352,54 @@ components:
             $ref: '#/components/schemas/ErrorResponse'
 
   schemas:
+    AdminUserDetailResponse:
+      type: object
+      required: [user_id, role, status, created_at, profile, viewer]
+      properties:
+        user_id: { type: string, format: uuid }
+        email: { type: [string, 'null'], description: 'masked l***@d*** without users.pii.read' }
+        phone_number: { type: [string, 'null'], description: 'masked +98X***XX without users.pii.read' }
+        role: { type: string }
+        status: { type: string }
+        invited_by: { type: [string, 'null'], format: uuid }
+        must_change_password: { type: boolean }
+        onboarding_completed: { type: boolean }
+        preferred_language: { type: [string, 'null'] }
+        last_login: { type: [string, 'null'], format: date-time }
+        created_at: { type: string, format: date-time }
+        profile:
+          type: object
+          description: 'Role-profile facts only (names/license/verification state). NEVER clinical content.'
+          properties:
+            profile_type: { type: string, enum: [patient, pharmacist, doctor, none] }
+        viewer:
+          type: object
+          properties:
+            can_read_pii: { type: boolean }
+
+    AdminUserHealthResponse:
+      type: object
+      required: [user_id, access, medications, prescriptions, measurements]
+      properties:
+        user_id: { type: string, format: uuid }
+        access:
+          type: object
+          properties:
+            level: { type: string }
+            reason_recorded: { type: boolean }
+        medications:
+          type: array
+          maxItems: 50
+          items: { type: object }
+        prescriptions:
+          type: array
+          maxItems: 50
+          items: { type: object }
+        measurements:
+          type: array
+          maxItems: 50
+          items: { type: object }
+
     AdminUsersListResponse:
       type: object
       required: [total, page, limit, users]

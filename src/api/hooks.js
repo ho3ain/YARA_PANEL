@@ -17,7 +17,7 @@ import {
 } from "./userProfileApi";
 import { listPharmacies } from "./pharmacyApi";
 import { getUnreadCount } from "./notificationApi";
-import { getAdminOverview, listAdminUsers } from "./adminApi";
+import { getAdminOverview, listAdminUsers, getAdminUser, getAdminUserHealth } from "./adminApi";
 
 /**
  * Domain query hooks (OPS-024). Query keys are DETERMINISTIC and
@@ -43,6 +43,14 @@ export const queryKeys = {
   myPharmacies: (userId) => ["pharmacy", "orgs", userId],
   adminOverview: (userId, range) => ["admin", "overview", userId, range],
   adminUsers: (userId, params) => ["admin", "users", userId, params],
+  adminUserDetail: (viewerId, targetId) => ["admin", "user", viewerId, targetId],
+  adminUserHealth: (viewerId, targetId, reason) => [
+    "admin",
+    "user-health",
+    viewerId,
+    targetId,
+    reason,
+  ],
 };
 
 /** GET /admin/overview — aggregate KPIs (OPS-030); admin workspace only. */
@@ -70,6 +78,37 @@ export function useAdminUsers(params = {}) {
     queryFn: async () => (await listAdminUsers(params)).data,
     enabled: userId !== "anonymous",
     placeholderData: (previous) => previous, // keep the previous page while paging
+  });
+}
+
+/** OPS-032 — GET /admin/users/{id}: L0/L1 detail (no clinical fields at all). */
+export function useAdminUser(userId) {
+  const viewerId = useSessionScope();
+
+  return useQuery({
+    queryKey: queryKeys.adminUserDetail(viewerId, userId),
+    queryFn: async () => (await getAdminUser(userId)).data,
+    enabled: Boolean(userId) && viewerId !== "anonymous",
+  });
+}
+
+/**
+ * OPS-032 — the health section is loaded LAZILY and only with an explicit
+ * reason: `enabled` stays false until the viewer submits one, so an
+ * unauthorized/unused tab never prefetches clinical data into any cache.
+ * Keys remain viewer-scoped; logout clears them (clearSessionCache).
+ */
+export function useAdminUserHealth(userId, accessReason) {
+  const viewerId = useSessionScope();
+
+  return useQuery({
+    queryKey: queryKeys.adminUserHealth(viewerId, userId, accessReason),
+    queryFn: async () => (await getAdminUserHealth(userId, accessReason)).data,
+    enabled:
+      Boolean(userId) &&
+      viewerId !== "anonymous" &&
+      typeof accessReason === "string" &&
+      accessReason.trim().length > 0,
   });
 }
 

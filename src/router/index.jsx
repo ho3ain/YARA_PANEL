@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
 
 import LoginPage from "../pages/Login/LoginPage";
 import RegisterPage from "../pages/Register/RegisterPage";
@@ -14,6 +14,8 @@ import UserProfilePage from "../pages/UserProfile/UserProfilePage";
 import WorkspaceLanding from "../pages/workspace/WorkspaceLanding";
 import AdminOverviewPage from "../pages/Admin/AdminOverviewPage";
 import AdminUsersPage from "../pages/Admin/AdminUsersPage";
+import AdminUserDetailPage from "../pages/Admin/AdminUserDetailPage";
+
 import ForbiddenPage from "../pages/Errors/ForbiddenPage";
 import NotFoundPage from "../pages/Errors/NotFoundPage";
 
@@ -21,6 +23,12 @@ import OperationsShell from "../layouts/OperationsShell";
 import { RequireAuth, RequireRole, RequirePermission } from "./guards";
 import { WORKSPACES, defaultWorkspacePath } from "../auth/access";
 import { useAuth } from "../context/AuthContext";
+
+/** Extracts :userId from the route for the detail page (OPS-032). */
+function AdminUserDetailRoute() {
+  const { userId } = useParams();
+  return <AdminUserDetailPage userId={userId} />;
+}
 
 const WORKSPACE_BY_KEY = Object.fromEntries(WORKSPACES.map((w) => [w.key, w]));
 
@@ -62,6 +70,17 @@ export default function AppRouter() {
               <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
                 <RequirePermission codes={["users.read"]}>
                   <AdminUsersPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/users/:userId"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["users.read"]}>
+                  <AdminUserDetailRoute />
                 </RequirePermission>
               </RequireRole>
             }

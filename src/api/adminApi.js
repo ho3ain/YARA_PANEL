@@ -17,3 +17,18 @@ export const getAdminOverview = (params = {}) =>
  */
 export const listAdminUsers = (params = {}) =>
   request(ENDPOINTS.admin.usersList, { params });
+
+/** OPS-032 — Admin User 360: identity/account/profile facts (users.read). */
+export const getAdminUser = (userId) =>
+  request(ENDPOINTS.admin.userDetail, { params: { user_id: userId } });
+
+/**
+ * OPS-032 — the health section. The SERVER decides visibility: callers must
+ * pass access_reason (400 without it) and the locked health policy decides
+ * (403 HEALTH_ACCESS_DENIED with a reason_code otherwise — no admin bypass).
+ */
+export const getAdminUserHealth = (userId, accessReason) =>
+  request(ENDPOINTS.admin.userHealth, {
+    params: { user_id: userId },
+    query: { access_reason: accessReason },
+  });

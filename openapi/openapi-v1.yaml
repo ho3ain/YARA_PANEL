@@ -45,6 +45,10 @@ tags:
     description: >-
       OPS-010 staff account provisioning (admin panel): create staff accounts,
       change roles, suspend/reactivate — admin-only, every mutation audited
+  - name: admin-overview
+    description: >-
+      OPS-030 data-backed admin overview: aggregate, non-PII operational
+      counts computed from real tables (no cache, no fabricated numbers)
   - name: admin-organizations
     description: >-
       OPS-012 organization + membership foundation (admin panel): create organizations,
@@ -284,6 +288,34 @@ paths:
         '404': { description: NotFoundException }
         '409': { description: ConflictException }
 
+
+  /admin/overview:
+    get:
+      tags: [admin-overview]
+      operationId: adminGetOverview
+      summary: 'Aggregate operational overview (non-PII counts; real queries only)'
+      description: >-
+        Every value is a live aggregate over real tables. Date range is
+        inclusive on both ends; full ISO-8601 timestamps (absolute time — no
+        local-timezone interpretation); defaults: from = now - 30 days,
+        to = now. Requires the `admin.overview.read` permission (seeded to
+        `admin`). Read-only aggregate without PII — deliberately not audited
+        per-subject. No cache: responses are always the current truth
+        (`stale` semantics intentionally absent).
+      security: [{ bearer: [] }]
+      parameters:
+        - { in: query, name: from, required: false, schema: { type: string, format: date-time }, description: 'Range start (inclusive). Default: now - 30 days.' }
+        - { in: query, name: to, required: false, schema: { type: string, format: date-time }, description: 'Range end (inclusive). Default: now.' }
+      responses:
+        '200':
+          description: 'Aggregate overview (all numbers from real tables)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOverviewResponse'
+        '400': { description: BadRequestException }
+        '401': { description: UnauthorizedException }
+        '403': { description: ForbiddenException }
 
   /admin/users:
     get:
@@ -5251,6 +5283,60 @@ components:
             $ref: '#/components/schemas/ErrorResponse'
 
   schemas:
+    AdminOverviewResponse:
+      type: object
+      required: [users, content, refills, pharmacies, doctors, alerts]
+      properties:
+        users:
+          type: object
+          required: [total, active, new_in_range, range]
+          properties:
+            total:
+              type: integer
+              description: COUNT(*) over auth.users
+            active:
+              type: integer
+              description: COUNT(*) WHERE status = 'active'
+            new_in_range:
+              type: integer
+              description: COUNT(*) WHERE created_at in [from, to] (inclusive)
+            range:
+              type: object
+              required: [from, to]
+              properties:
+                from: { type: string, format: date-time }
+                to: { type: string, format: date-time }
+        content:
+          type: object
+          required: [published, scheduled]
+          properties:
+            published: { type: integer, description: "COUNT(*) content_article WHERE status='PUBLISHED'" }
+            scheduled: { type: integer, description: "COUNT(*) content_article WHERE status='SCHEDULED'" }
+        refills:
+          type: object
+          required: [pending]
+          properties:
+            pending: { type: integer, description: "COUNT(*) refill_requests WHERE status='PENDING'" }
+        pharmacies:
+          type: object
+          required: [active]
+          properties:
+            active: { type: integer, description: 'COUNT(*) pharmacies WHERE is_active = true' }
+        doctors:
+          type: object
+          required: [active]
+          properties:
+            active:
+              type: integer
+              description: 'Doctors (user_profiles.doctors, OPS-013) with APPROVED verification and an active account'
+        alerts:
+          type: object
+          required: [pending_verifications]
+          properties:
+            pending_verifications:
+              type: integer
+              description: 'Verification cases (doctors + pharmacies) sitting in PENDING — the real OPS-014 queue length'
+
     RequestOtpDto:
       type: object
       required: [phone]
@@ -5514,6 +5600,10 @@ components:
         role:
           type: string
           enum: [patient, caregiver, pharmacist, doctor, admin, support]
+        permissions:
+          type: array
+          description: Live permission codes for the caller (same fail-closed resolver the PermissionGuard enforces per request).
+          items: { type: string }
         onboarding_completed: { type: boolean }
         preferred_language: { type: string }
 

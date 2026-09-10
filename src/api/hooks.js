@@ -17,6 +17,7 @@ import {
 } from "./userProfileApi";
 import { listPharmacies } from "./pharmacyApi";
 import { getUnreadCount } from "./notificationApi";
+import { getAdminOverview } from "./adminApi";
 
 /**
  * Domain query hooks (OPS-024). Query keys are DETERMINISTIC and
@@ -40,7 +41,20 @@ export const queryKeys = {
   pharmacistRefills: (userId, status) => ["pharmacy", "refills", userId, status],
   pharmacistProfile: (userId) => ["pharmacy", "profile", userId],
   myPharmacies: (userId) => ["pharmacy", "orgs", userId],
+  adminOverview: (userId, range) => ["admin", "overview", userId, range],
 };
+
+/** GET /admin/overview — aggregate KPIs (OPS-030); admin workspace only. */
+export function useAdminOverview(range = {}) {
+  const userId = useSessionScope();
+
+  return useQuery({
+    queryKey: queryKeys.adminOverview(userId, range),
+    queryFn: async () => (await getAdminOverview(range)).data,
+    enabled: userId !== "anonymous",
+    staleTime: 60_000,
+  });
+}
 
 /** GET /notifications/unread-count → { count } */
 export function useUnreadCount(options = {}) {

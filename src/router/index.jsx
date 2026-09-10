@@ -12,11 +12,12 @@ import PrescriptionDetailsPage from "../pages/Prescriptions/PrescriptionDetailsP
 import UserProfilePage from "../pages/UserProfile/UserProfilePage";
 
 import WorkspaceLanding from "../pages/workspace/WorkspaceLanding";
+import AdminOverviewPage from "../pages/Admin/AdminOverviewPage";
 import ForbiddenPage from "../pages/Errors/ForbiddenPage";
 import NotFoundPage from "../pages/Errors/NotFoundPage";
 
 import OperationsShell from "../layouts/OperationsShell";
-import { RequireAuth, RequireRole } from "./guards";
+import { RequireAuth, RequireRole, RequirePermission } from "./guards";
 import { WORKSPACES, defaultWorkspacePath } from "../auth/access";
 import { useAuth } from "../context/AuthContext";
 
@@ -47,7 +48,9 @@ export default function AppRouter() {
             path="/admin"
             element={
               <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
-                <WorkspaceLanding workspaceLabel={WORKSPACE_BY_KEY.admin} />
+                <RequirePermission codes={["admin.overview.read"]}>
+                  <AdminOverviewPage />
+                </RequirePermission>
               </RequireRole>
             }
           />

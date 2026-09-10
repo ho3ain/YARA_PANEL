@@ -44,7 +44,7 @@ const NAV_BY_WORKSPACE = {
     },
   ],
   admin: [
-    { label: "فضای کاری مدیریت", path: "/admin", icon: <DashboardIcon fontSize="small" /> },
+    { label: "نمای کلی", path: "/admin", icon: <DashboardIcon fontSize="small" /> },
   ],
   support: [
     { label: "فضای کاری پشتیبانی", path: "/support", icon: <DashboardIcon fontSize="small" /> },

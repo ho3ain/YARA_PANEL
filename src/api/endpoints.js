@@ -63,6 +63,10 @@ export const ENDPOINTS = {
   notifications: {
     unreadCount: { method: "GET", path: "/notifications/unread-count" },
   },
+
+  admin: {
+    overview: { method: "GET", path: "/admin/overview" },
+  },
 };
 
 /** Substitute `{param}` placeholders with concrete values. */

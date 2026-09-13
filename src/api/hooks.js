@@ -33,6 +33,7 @@ import {
   getPharmacyCustomer,
   getPharmacyCustomers,
 } from "./pharmacyCustomerApi";
+import { getDoctorProfile, updateDoctorProfile } from "./doctorApi";
 import { listBranches } from "./pharmacyApi";
 import { getUnreadCount } from "./notificationApi";
 import { listContentArticles } from "./contentApi";
@@ -92,6 +93,8 @@ export const queryKeys = {
   myPharmacies: (userId) => ["pharmacy", "orgs", userId],
   // OPS-070 — the pharmacy workspace dashboard projection.
   pharmacyDashboard: (userId) => ["pharmacy", "dashboard", userId],
+  // OPS-080 — the doctor profile (current actor; verification READ-ONLY).
+  doctorProfile: (userId) => ["doctor", "profile", userId],
   // OPS-072 — «my customers» list + detail, and the pharmacy branches.
   pharmacyCustomers: (userId, params) => [
     "pharmacy",
@@ -634,6 +637,34 @@ export function usePharmacyDashboard() {
  * page change is exactly one deterministic request. No client-side listing
  * remix; the backend decides who is a customer.
  */
+/**
+ * OPS-080 — the signed-in doctor's professional profile (license +
+ * verification state). Verification is READ-ONLY: the only mutation is the
+ * profile PATCH (names/license), which never carries verification fields.
+ */
+export function useDoctorProfile() {
+  const userId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.doctorProfile(userId),
+    queryFn: async () => {
+      const res = await getDoctorProfile();
+      return res.data ?? res;
+    },
+    enabled: userId !== "anonymous",
+  });
+}
+
+/** OPS-080 — profile save (names/license); rollback on failure. */
+export function useDoctorProfileMutation() {
+  const userId = useSessionScope();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: updateDoctorProfile,
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: queryKeys.doctorProfile(userId) }),
+  });
+}
+
 export function usePharmacyCustomers(params = { page: 1, limit: 10 }) {
   const userId = useSessionScope();
   return useQuery({

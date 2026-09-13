@@ -75,6 +75,7 @@ const NAV_BY_WORKSPACE = {
   ],
   doctor: [
     { label: "فضای کاری پزشک", path: "/doctor", icon: <DashboardIcon fontSize="small" /> },
+    { label: "پروفایل پزشک", path: "/doctor/profile", icon: <PersonIcon fontSize="small" /> },
   ],
 };
 

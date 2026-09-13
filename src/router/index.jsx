@@ -15,6 +15,8 @@ import PrescriptionDetailsPage from "../pages/Prescriptions/PrescriptionDetailsP
 import UserProfilePage from "../pages/UserProfile/UserProfilePage";
 
 import WorkspaceLanding from "../pages/workspace/WorkspaceLanding";
+import DoctorDashboardPage from "../pages/doctor/DoctorDashboardPage";
+import DoctorProfilePage from "../pages/doctor/DoctorProfilePage";
 import FaqPage from "../pages/support/FaqPage";
 import SupportInboxPage from "../pages/support/SupportInboxPage";
 import TicketDetailPage from "../pages/support/TicketDetailPage";
@@ -184,10 +186,19 @@ export default function AppRouter() {
             path="/doctor"
             element={
               <RequireRole roles={WORKSPACE_BY_KEY.doctor.roles}>
-                <WorkspaceLanding workspaceLabel={WORKSPACE_BY_KEY.doctor} />
+                <DoctorDashboardPage />
               </RequireRole>
             }
           />
+          <Route
+            path="/doctor/profile"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.doctor.roles}>
+                <DoctorProfilePage />
+              </RequireRole>
+            }
+          />
+
 
           {/* Pharmacy workspace — the workspace with real Phase-2 features */}
           <Route

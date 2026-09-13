@@ -3862,7 +3862,15 @@ paths:
                 $ref: '#/components/schemas/Pharmacist'
     patch:
       tags: [userProfile]
-      summary: Update current pharmacist profile
+      summary: Update current pharmacist profile (creates it on first save)
+      description: |-
+        OPS-072 lifecycle: pharmacist REGISTRATION creates only the auth user,
+        so this PATCH is the canonical bootstrap for the profile row — if no
+        profile exists yet, the first save CREATES it (first_name and
+        last_name are then REQUIRED; the server never fabricates placeholder
+        identity). license_number is UNIQUE: claiming an already-taken
+        license is a 409. GET keeps its 404 semantics until the profile
+        exists.
       requestBody:
         required: true
         content:
@@ -3871,7 +3879,11 @@ paths:
               $ref: '#/components/schemas/UpdatePharmacistProfileDto'
       responses:
         '200':
-          description: Pharmacist updated
+          description: Pharmacist profile created (first save) or updated.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /pharmacist/profile/notifications:
     get:

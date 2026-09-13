@@ -58,6 +58,11 @@ export const ENDPOINTS = {
     listBranches: { method: "GET", path: "/pharmacy/branch/by-pharmacy/{pharmacy_id}" },
   },
 
+  doctorPatients: {
+    list: { method: "GET", path: "/doctor/patients" },
+    overview: { method: "GET", path: "/doctor/patients/{patientId}/overview" },
+  },
+
   doctorProfile: {
     me: { method: "GET", path: "/doctor/profile/me" },
     updateMe: { method: "PATCH", path: "/doctor/profile/me" },

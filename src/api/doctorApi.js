@@ -14,3 +14,18 @@ export const getDoctorProfile = () => request(ENDPOINTS.doctorProfile.me);
 /** PATCH /doctor/profile/me — names + license only (whitelist DTO server-side) */
 export const updateDoctorProfile = (data) =>
   request(ENDPOINTS.doctorProfile.updateMe, { data });
+
+/**
+ * OPS-081 — «My Patients» (relationship-scoped). The SERVER derives the
+ * scope from the actor's live doctor connections; there is no doctor_id /
+ * ownership parameter to pass, ever. L0 identity + relationship metadata
+ * only — no invented adherence/follow-up/last-activity fields.
+ */
+
+/** GET /doctor/patients — {page, limit} → {total, page, limit, patients:[…]} */
+export const getDoctorPatients = (query = {}) =>
+  request(ENDPOINTS.doctorPatients.list, { query });
+
+/** GET /doctor/patients/{patientId}/overview — policy-decided minimum projection */
+export const getDoctorPatientOverview = (patientId) =>
+  request(ENDPOINTS.doctorPatients.overview, { params: { patientId } });

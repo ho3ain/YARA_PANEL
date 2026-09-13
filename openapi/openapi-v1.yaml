@@ -3014,6 +3014,122 @@ paths:
                 items:
                   $ref: '#/components/schemas/Prescription'
 
+  /doctor/patients:
+    get:
+      tags: [doctor]
+      summary: My patients (relationship-scoped)
+      description: |-
+        OPS-081. Patients appear ONLY through a CURRENT, ACTIVE `connections`
+        row with connection_type='doctor' whose acceptor is the requesting
+        doctor and whose target is the patient (server-derived scope — no
+        client ownership parameters). Revocation takes effect on the next
+        read. Minimum L0 projection: identity + relationship metadata only —
+        no follow-up/adherence/last-activity fields exist in the model and
+        none are invented.
+      operationId: listDoctorPatients
+      security:
+        - bearer: []
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: limit
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: The doctor's own connected patients (server pagination).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, page, limit, patients]
+                properties:
+                  total: { type: integer }
+                  page: { type: integer }
+                  limit: { type: integer }
+                  patients:
+                    type: array
+                    items:
+                      type: object
+                      required: [patient_id, connected_at, permissions]
+                      properties:
+                        patient_id: { type: string, format: uuid }
+                        first_name: { type: string, nullable: true }
+                        last_name: { type: string, nullable: true }
+                        connected_at: { type: string, format: date-time }
+                        permissions:
+                          type: array
+                          items: { type: string }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /doctor/patients/{patientId}/overview:
+    get:
+      tags: [doctor]
+      summary: Patient overview (minimum projection, policy-decided)
+      description: |-
+        OPS-081. Decided by the ONE HealthAccessPolicy (OPS-015) with the
+        doctor connection type pinned: L0 identity + relationship metadata +
+        one L1 aggregate (medication-plan total). Every decision — allowed
+        AND denied — writes ONE `health.view` audit row; a doctor without a
+        current active doctor connection receives 403 HEALTH_ACCESS_DENIED
+        (stable, non-disclosing).
+      operationId: getDoctorPatientOverview
+      security:
+        - bearer: []
+      parameters:
+        - in: path
+          name: patientId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The minimum-projection overview for a connected patient.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [patient, relationship, care_summary]
+                properties:
+                  patient:
+                    type: object
+                    required: [patient_id]
+                    properties:
+                      patient_id: { type: string, format: uuid }
+                      first_name: { type: string, nullable: true }
+                      last_name: { type: string, nullable: true }
+                      patient_since: { type: string, format: date-time, nullable: true }
+                  relationship:
+                    type: object
+                    required: [type, status]
+                    properties:
+                      type: { type: string, enum: [doctor] }
+                      status: { type: string, enum: [active] }
+                      connected_at: { type: string, format: date-time, nullable: true }
+                      permissions:
+                        type: array
+                        items: { type: string }
+                  care_summary:
+                    type: object
+                    required: [medication_plans]
+                    properties:
+                      medication_plans:
+                        type: object
+                        required: [total]
+                        properties:
+                          total: { type: integer }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /pharmacy/dashboard:
     get:
       tags:

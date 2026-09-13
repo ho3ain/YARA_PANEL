@@ -17,6 +17,8 @@ import UserProfilePage from "../pages/UserProfile/UserProfilePage";
 import WorkspaceLanding from "../pages/workspace/WorkspaceLanding";
 import DoctorDashboardPage from "../pages/doctor/DoctorDashboardPage";
 import DoctorProfilePage from "../pages/doctor/DoctorProfilePage";
+import DoctorPatientsPage from "../pages/doctor/DoctorPatientsPage";
+import DoctorPatientOverviewPage from "../pages/doctor/DoctorPatientOverviewPage";
 import FaqPage from "../pages/support/FaqPage";
 import SupportInboxPage from "../pages/support/SupportInboxPage";
 import TicketDetailPage from "../pages/support/TicketDetailPage";
@@ -187,6 +189,32 @@ export default function AppRouter() {
             element={
               <RequireRole roles={WORKSPACE_BY_KEY.doctor.roles}>
                 <DoctorDashboardPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/doctor/patients/:id"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.doctor.roles}>
+                <RequirePermission
+                  workspaceKey="doctor"
+                  permission="doctor.patients.view"
+                >
+                  <DoctorPatientOverviewPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/doctor/patients"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.doctor.roles}>
+                <RequirePermission
+                  workspaceKey="doctor"
+                  permission="doctor.patients.view"
+                >
+                  <DoctorPatientsPage />
+                </RequirePermission>
               </RequireRole>
             }
           />

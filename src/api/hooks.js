@@ -34,6 +34,10 @@ import {
   getPharmacyCustomers,
 } from "./pharmacyCustomerApi";
 import { getDoctorProfile, updateDoctorProfile } from "./doctorApi";
+import {
+  getDoctorPatientOverview,
+  getDoctorPatients,
+} from "./doctorApi";
 import { listBranches } from "./pharmacyApi";
 import { getUnreadCount } from "./notificationApi";
 import { listContentArticles } from "./contentApi";
@@ -95,6 +99,15 @@ export const queryKeys = {
   pharmacyDashboard: (userId) => ["pharmacy", "dashboard", userId],
   // OPS-080 — the doctor profile (current actor; verification READ-ONLY).
   doctorProfile: (userId) => ["doctor", "profile", userId],
+  // OPS-081 — relationship-scoped patient list + overview.
+  doctorPatients: (userId, params) => ["doctor", "patients", userId, params],
+  doctorPatientOverview: (userId, patientId) => [
+    "doctor",
+    "patients",
+    userId,
+    "overview",
+    patientId,
+  ],
   // OPS-072 — «my customers» list + detail, and the pharmacy branches.
   pharmacyCustomers: (userId, params) => [
     "pharmacy",
@@ -651,6 +664,36 @@ export function useDoctorProfile() {
       return res.data ?? res;
     },
     enabled: userId !== "anonymous",
+  });
+}
+
+/**
+ * OPS-081 — the doctor's OWN connected patients (server pagination: the
+ * params object IS the request; no client-side filtering against a partial
+ * response). An anonymous session never fires the request.
+ */
+export function useDoctorPatients(params = { page: 1, limit: 20 }) {
+  const userId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.doctorPatients(userId, params),
+    queryFn: async () => {
+      const res = await getDoctorPatients(params);
+      return res.data ?? res;
+    },
+    enabled: userId !== "anonymous",
+  });
+}
+
+/** OPS-081 — one patient's policy-decided overview (L0 + relationship + L1). */
+export function useDoctorPatientOverview(patientId) {
+  const userId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.doctorPatientOverview(userId, patientId),
+    queryFn: async () => {
+      const res = await getDoctorPatientOverview(patientId);
+      return res.data ?? res;
+    },
+    enabled: userId !== "anonymous" && Boolean(patientId),
   });
 }
 

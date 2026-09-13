@@ -28,7 +28,7 @@ import {
   getPharmacistProfile,
   updatePharmacistProfile,
 } from "./userProfileApi";
-import { listPharmacies } from "./pharmacyApi";
+import { getPharmacyDashboard, listPharmacies } from "./pharmacyApi";
 import { getUnreadCount } from "./notificationApi";
 import { listContentArticles } from "./contentApi";
 import {
@@ -85,6 +85,8 @@ export const queryKeys = {
   pharmacistRefills: (userId, status) => ["pharmacy", "refills", userId, status],
   pharmacistProfile: (userId) => ["pharmacy", "profile", userId],
   myPharmacies: (userId) => ["pharmacy", "orgs", userId],
+  // OPS-070 — the pharmacy workspace dashboard projection.
+  pharmacyDashboard: (userId) => ["pharmacy", "dashboard", userId],
   adminOverview: (userId, range) => ["admin", "overview", userId, range],
   adminUsers: (userId, params) => ["admin", "users", userId, params],
   adminUserDetail: (viewerId, targetId) => ["admin", "user", viewerId, targetId],
@@ -571,6 +573,27 @@ export function usePharmacistRefills(status) {
  * mutations are normal mutations + invalidation (no optimistic updates on
  * authz state).
  */
+/**
+ * OPS-070 — the pharmacy workspace dashboard.
+ *
+ * One React Query view over GET /pharmacy/dashboard. The backend computes
+ * every number from the actor's pharmacy-scoped tables; this hook only
+ * transports it. The query is session-scoped (enabled only for a signed-in
+ * user) so an anonymous session never fires a doomed request — the page
+ * renders the signed-out state instead of pretending to load data.
+ */
+export function usePharmacyDashboard() {
+  const userId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.pharmacyDashboard(userId),
+    queryFn: async () => {
+      const res = await getPharmacyDashboard();
+      return res.data ?? res;
+    },
+    enabled: userId !== "anonymous",
+  });
+}
+
 export function usePharmacyStaffRoster() {
   const userId = useSessionScope();
   return useQuery({

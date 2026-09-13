@@ -3014,6 +3014,89 @@ paths:
                 items:
                   $ref: '#/components/schemas/Prescription'
 
+  /pharmacy/dashboard:
+    get:
+      tags:
+        - pharmacy
+      summary: Pharmacy workspace dashboard (real aggregates only)
+      description: |-
+        OPS-070. Every number is a live, pharmacy-scoped SQL aggregate for the
+        actor's pharmacy (resolved from ACTIVE membership, fail closed):
+        refill counts per OPS-060 status vocabulary, customers by the canonical
+        OPS-061 definition (total + first-prescription-in-range, default range
+        30 days, max 365), low-stock inventory rows (total_stock <=
+        low_stock_threshold). No consultations key (OPS-004 has not enabled
+        consultations). No PII.
+      operationId: getPharmacyDashboard
+      security:
+        - bearer: []
+      parameters:
+        - in: query
+          name: days
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 365
+          description: Range in days for the new-customers aggregate (default 30).
+      responses:
+        '200':
+          description: Pharmacy-scoped dashboard aggregates.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - pharmacy_id
+                  - generated_at
+                  - refills
+                  - customers
+                  - inventory
+                properties:
+                  pharmacy_id:
+                    type: string
+                    format: uuid
+                  generated_at:
+                    type: string
+                    format: date-time
+                  refills:
+                    type: object
+                    description: Query-derived counts per status; statuses with no rows are zeros.
+                    required: [PENDING, APPROVED, REJECTED, FULFILLED]
+                    properties:
+                      PENDING:
+                        type: integer
+                      APPROVED:
+                        type: integer
+                      REJECTED:
+                        type: integer
+                      FULFILLED:
+                        type: integer
+                    additionalProperties: false
+                  customers:
+                    type: object
+                    required: [total, new_in_range, range_days]
+                    properties:
+                      total:
+                        type: integer
+                        description: Canonical OPS-061 customers (>=1 prescription at this pharmacy).
+                      new_in_range:
+                        type: integer
+                        description: Customers whose first prescription at this pharmacy is inside the range.
+                      range_days:
+                        type: integer
+                  inventory:
+                    type: object
+                    required: [low_stock]
+                    properties:
+                      low_stock:
+                        type: integer
+                        description: Inventory rows with total_stock <= low_stock_threshold.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /pharmacy/customers:
     get:
       tags: [pharmacy]

@@ -48,6 +48,7 @@ export const ENDPOINTS = {
   },
 
   pharmacy: {
+    dashboard: { method: "GET", path: "/pharmacy/dashboard" },
     list: { method: "GET", path: "/pharmacy" },
     create: { method: "POST", path: "/pharmacy" },
     update: { method: "PATCH", path: "/pharmacy/{pharmacy_id}" },

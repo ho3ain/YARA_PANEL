@@ -5,6 +5,15 @@ import { ENDPOINTS } from "./endpoints";
 export const createPharmacy = (data) =>
   request(ENDPOINTS.pharmacy.create, { data });
 
+/**
+ * OPS-070 — GET /pharmacy/dashboard
+ * Real, pharmacy-scoped aggregates only: refills per contract status,
+ * canonical customers (total + new in range), low-stock inventory count.
+ * The backend derives every number; this client invents nothing.
+ */
+export const getPharmacyDashboard = (query = {}) =>
+  request(ENDPOINTS.pharmacy.dashboard, { query });
+
 /** GET /pharmacy — {page, limit, search, is_active} */
 export const listPharmacies = (query = {}) =>
   request(ENDPOINTS.pharmacy.list, { query });

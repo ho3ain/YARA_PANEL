@@ -23,11 +23,15 @@ export default function RegisterForm() {
 
   const { loginUser, loadUser } = useAuth();
 
+  // OPS-072: NO license_number here — POST /auth/register/pharmacist accepts
+  // ONLY {email, phone_number, password}; collecting the license at
+  // registration silently discarded it. The canonical persistence path is
+  // PATCH /pharmacist/profile/me (first save on the pharmacy profile page
+  // creates the profile row WITH the license).
   const [form, setForm] = useState({
     email: "",
     phone_number: "",
     password: "",
-    license_number: "",
   });
 
   const [errors, setErrors] = useState({});
@@ -133,15 +137,6 @@ export default function RegisterForm() {
           name="phone_number"
           label="Phone Number"
           value={form.phone_number}
-          onChange={handleChange}
-          required
-          fullWidth
-        />
-
-        <TextField
-          name="license_number"
-          label="Pharmacy License Number"
-          value={form.license_number}
           onChange={handleChange}
           required
           fullWidth

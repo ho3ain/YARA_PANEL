@@ -29,6 +29,11 @@ import {
   updatePharmacistProfile,
 } from "./userProfileApi";
 import { getPharmacyDashboard, listPharmacies } from "./pharmacyApi";
+import {
+  getPharmacyCustomer,
+  getPharmacyCustomers,
+} from "./pharmacyCustomerApi";
+import { listBranches } from "./pharmacyApi";
 import { getUnreadCount } from "./notificationApi";
 import { listContentArticles } from "./contentApi";
 import {
@@ -87,6 +92,26 @@ export const queryKeys = {
   myPharmacies: (userId) => ["pharmacy", "orgs", userId],
   // OPS-070 — the pharmacy workspace dashboard projection.
   pharmacyDashboard: (userId) => ["pharmacy", "dashboard", userId],
+  // OPS-072 — «my customers» list + detail, and the pharmacy branches.
+  pharmacyCustomers: (userId, params) => [
+    "pharmacy",
+    "customers",
+    userId,
+    params,
+  ],
+  pharmacyCustomer: (userId, patientId) => [
+    "pharmacy",
+    "customers",
+    userId,
+    "detail",
+    patientId,
+  ],
+  pharmacyBranches: (userId, pharmacyId) => [
+    "pharmacy",
+    "branches",
+    userId,
+    pharmacyId,
+  ],
   adminOverview: (userId, range) => ["admin", "overview", userId, range],
   adminUsers: (userId, params) => ["admin", "users", userId, params],
   adminUserDetail: (viewerId, targetId) => ["admin", "user", viewerId, targetId],
@@ -600,6 +625,55 @@ export function usePharmacyDashboard() {
       return res.data ?? res;
     },
     enabled: userId !== "anonymous",
+  });
+}
+
+/**
+ * OPS-072 — the pharmacy's customer list (canonical OPS-061 definition).
+ * Server-side pagination only: the params object IS the cache key, so every
+ * page change is exactly one deterministic request. No client-side listing
+ * remix; the backend decides who is a customer.
+ */
+export function usePharmacyCustomers(params = { page: 1, limit: 10 }) {
+  const userId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.pharmacyCustomers(userId, params),
+    queryFn: async () => {
+      const res = await getPharmacyCustomers(params);
+      return res.data ?? res;
+    },
+    enabled: userId !== "anonymous",
+  });
+}
+
+/** OPS-072 — one customer's L0 identity + L1 pharmacy-scoped activity. */
+export function usePharmacyCustomerDetail(patientId) {
+  const userId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.pharmacyCustomer(userId, patientId),
+    queryFn: async () => {
+      const res = await getPharmacyCustomer(patientId);
+      return res.data ?? res;
+    },
+    enabled: userId !== "anonymous" && Boolean(patientId),
+  });
+}
+
+/**
+ * OPS-072 — the REAL branch surface (GET /pharmacy/branch/by-pharmacy/{id}).
+ * Read-only by contract: branch creation is owner-only on the backend and
+ * deliberately has no fake UI here. Disabled until a real pharmacy_id exists
+ * (no doomed requests for pharmacy-less sessions).
+ */
+export function usePharmacyBranches(pharmacyId) {
+  const userId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.pharmacyBranches(userId, pharmacyId ?? "none"),
+    queryFn: async () => {
+      const res = await listBranches(pharmacyId);
+      return Array.isArray(res.data) ? res.data : [];
+    },
+    enabled: userId !== "anonymous" && Boolean(pharmacyId),
   });
 }
 

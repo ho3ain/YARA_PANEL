@@ -3427,18 +3427,70 @@ paths:
     get:
       tags: [prescription]
       summary: List pharmacist refill queue
+      description: |-
+        OPS-071 contract alignment. The pharmacy-scoped refill queue for the
+        actor's pharmacy (resolved from the ACTIVE membership), newest first.
+        The response is an ENVELOPE `{ pharmacy_id, data: [...] }` — NOT a
+        bare array. No pagination exists in the implementation; the only
+        filter is the optional `status`.
+        Status vocabulary (OPS-060, CLOSED): PENDING -> APPROVED|REJECTED,
+        APPROVED -> FULFILLED|REJECTED; REJECTED and FULFILLED are TERMINAL
+        and immutable (any further transition attempt -> 409 REFILL_CHANGED).
       parameters:
-        - $ref: '#/components/parameters/PageParam'
-        - $ref: '#/components/parameters/LimitParam'
+        - name: status
+          in: query
+          required: false
+          description: Optional exact-status filter.
+          schema:
+            type: string
+            enum: [PENDING, APPROVED, REJECTED, FULFILLED]
       responses:
         '200':
-          description: List of pending refills
+          description: The pharmacy-scoped refill queue, ordered by created_at DESC.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  type: object
+                type: object
+                required: [pharmacy_id, data]
+                properties:
+                  pharmacy_id:
+                    type: string
+                    format: uuid
+                    description: The pharmacy the queue belongs to.
+                  data:
+                    type: array
+                    description: Refill requests for this pharmacy, newest first.
+                    items:
+                      type: object
+                      required: [id, patient_id, patient_medication_id, status, created_at, updated_at]
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        patient_id:
+                          type: string
+                          format: uuid
+                        patient_medication_id:
+                          type: string
+                          format: uuid
+                        pharmacy_id:
+                          type: string
+                          format: uuid
+                          nullable: true
+                          description: Null only for legacy rows (SET NULL on pharmacy deletion).
+                        status:
+                          type: string
+                          enum: [PENDING, APPROVED, REJECTED, FULFILLED]
+                        note:
+                          type: string
+                          nullable: true
+                          maxLength: 1000
+                        created_at:
+                          type: string
+                          format: date-time
+                        updated_at:
+                          type: string
+                          format: date-time
 
   /pharmacist/refills/{id}/approve:
     post:

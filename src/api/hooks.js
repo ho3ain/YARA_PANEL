@@ -553,7 +553,16 @@ export function usePharmacistPrescriptions(filters = {}) {
   });
 }
 
-/** GET /pharmacist/refills — the workspace refill queue */
+/**
+ * GET /pharmacist/refills — the workspace refill queue.
+ *
+ * OPS-071 ENVELOPE FIX: the backend returns `{ pharmacy_id, data: [...] }`
+ * (server-authoritative, DESC by created_at), NOT a bare array. The old code
+ * did `Array.isArray(res.data)` — which is always false for this envelope —
+ * so the queue rendered empty even when the server had rows. The array lives
+ * one level deeper (`res.data.data`), and anything else is treated as "no
+ * rows", never silently reshaped into something the UI invents.
+ */
 export function usePharmacistRefills(status) {
   const userId = useSessionScope();
 
@@ -561,7 +570,7 @@ export function usePharmacistRefills(status) {
     queryKey: queryKeys.pharmacistRefills(userId, status ?? "ALL"),
     queryFn: async () => {
       const res = await getRefillRequests(status === "ALL" ? {} : { status });
-      return Array.isArray(res.data) ? res.data : [];
+      return Array.isArray(res?.data?.data) ? res.data.data : [];
     },
     enabled: userId !== "anonymous",
   });
@@ -674,9 +683,20 @@ export function useMyPharmacies() {
 }
 
 /**
- * Refill lifecycle mutations (approve/reject/fulfill): NO optimistic updates
- * — these are workflow state transitions (OPS-008 atomic transitions on the
- * backend), so the panel uses normal mutation + invalidation/refetch.
+ * Refill lifecycle mutations (approve/reject/fulfill) — OPS-071.
+ *
+ * CONSERVATIVE BY POLICY: pending → mutate → AUTHORITATIVE refetch. No
+ * optimistic updates anywhere in this flow, because a refill transition is a
+ * server-arbitrated workflow state machine (OPS-060): the server can reject
+ * the move (409 REFILL_CHANGED when a colleague acted first, 400
+ * REFILL_REJECT_REASON_REQUIRED) and an optimistic local rewrite would show a
+ * success that never happened. The backend response is the only truth the UI
+ * renders after each action.
+ *
+ * After a successful transition BOTH views that count refills are invalidated
+ * and refetched: the queue itself AND the OPS-070 dashboard aggregates, so
+ * the numbers on the dashboard can never drift from the queue that changed
+ * them.
  */
 export function useRefillLifecycleMutation() {
   const userId = useSessionScope();
@@ -690,9 +710,8 @@ export function useRefillLifecycleMutation() {
       return Promise.reject(new Error("unknown refill action"));
     },
     onSuccess: () => {
-      qc.invalidateQueries({
-        queryKey: ["pharmacy", "refills", userId],
-      });
+      qc.invalidateQueries({ queryKey: ["pharmacy", "refills", userId] });
+      qc.invalidateQueries({ queryKey: queryKeys.pharmacyDashboard(userId) });
     },
   });
 }

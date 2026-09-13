@@ -18,27 +18,102 @@ const REFILLS = [
     status: "PENDING",
     created_at: "2026-09-01T00:00:00Z",
   },
+  {
+    id: "r-2",
+    patient_medication_id: "pm-2",
+    pharmacy_id: "p-1",
+    status: "APPROVED",
+    created_at: "2026-09-02T00:00:00Z",
+  },
+  {
+    id: "r-3",
+    patient_medication_id: "pm-3",
+    pharmacy_id: "p-1",
+    status: "FULFILLED",
+    created_at: "2026-09-03T00:00:00Z",
+  },
+  {
+    id: "r-4",
+    patient_medication_id: "pm-4",
+    pharmacy_id: "p-1",
+    status: "REJECTED",
+    created_at: "2026-09-04T00:00:00Z",
+  },
 ];
 
-describe("RefillRequestsPage — OPS-060 reject requires a reason", () => {
+// NOTE: to simulate "no data at all" pass data: null (an explicit undefined
+// would trigger the REFILLS default and silently fake a populated queue).
+function mockQueue({ data = REFILLS, isPending = false, isError = false, refetch = jest.fn() } = {}) {
+  jest.spyOn(hooks, "usePharmacistRefills").mockReturnValue({
+    data,
+    isPending,
+    isError,
+    refetch,
+  });
+  const mutateAsync = jest.fn().mockResolvedValue({});
+  jest.spyOn(hooks, "useRefillLifecycleMutation").mockReturnValue({
+    mutateAsync,
+    isPending: false,
+  });
+  return { mutateAsync, refetch };
+}
+
+describe("RefillRequestsPage — OPS-071 (status-driven, truthful queue)", () => {
   afterEach(() => jest.resetAllMocks());
 
-  it("reject opens a MANDATORY-reason dialog; confirm stays disabled while the reason is blank", async () => {
-    const mutateAsync = jest.fn().mockResolvedValue({});
-    jest.spyOn(hooks, "usePharmacistRefills").mockReturnValue({
-      data: REFILLS,
-      isPending: false,
-      isError: false,
-      refetch: jest.fn(),
-    });
-    jest.spyOn(hooks, "useRefillLifecycleMutation").mockReturnValue({
-      mutateAsync,
-      isPending: false,
-    });
+  it("actions exist ONLY where the status allows: PENDING → approve/reject, APPROVED → fulfill/reject", () => {
+    mockQueue();
 
     renderWithAuth(<RefillRequestsPage />, { user: aPharmacist() });
 
-    await userEvent.click(await screen.findByRole("button", { name: "Reject" }));
+    const pendingCard = screen.getByRole("group", { name: /درخواست تمدید #r-1/ });
+    expect(within(pendingCard).getByRole("button", { name: "تأیید" })).toBeInTheDocument();
+    expect(within(pendingCard).getByRole("button", { name: "رد" })).toBeInTheDocument();
+
+    const approvedCard = screen.getByRole("group", { name: /درخواست تمدید #r-2/ });
+    expect(within(approvedCard).getByRole("button", { name: "ثبت تحویل" })).toBeInTheDocument();
+    expect(within(approvedCard).getByRole("button", { name: "رد" })).toBeInTheDocument();
+  });
+
+  it("a FULFILLED request NEVER renders an Approve (or any) action — terminal means terminal in the UI", () => {
+    mockQueue();
+
+    renderWithAuth(<RefillRequestsPage />, { user: aPharmacist() });
+
+    const fulfilledCard = screen.getByRole("group", { name: /درخواست تمدید #r-3/ });
+    expect(within(fulfilledCard).queryByRole("button", { name: "تأیید" })).toBeNull();
+    expect(within(fulfilledCard).queryByRole("button", { name: "ثبت تحویل" })).toBeNull();
+    expect(within(fulfilledCard).queryByRole("button", { name: "رد" })).toBeNull();
+    expect(within(fulfilledCard).getByText(/قابل تغییر نیست/)).toBeInTheDocument();
+  });
+
+  it("a REJECTED request renders no actions either (terminal)", () => {
+    mockQueue();
+
+    renderWithAuth(<RefillRequestsPage />, { user: aPharmacist() });
+
+    const rejectedCard = screen.getByRole("group", { name: /درخواست تمدید #r-4/ });
+    expect(within(rejectedCard).queryByRole("button", { name: "تأیید" })).toBeNull();
+    expect(within(rejectedCard).queryByRole("button", { name: "رد" })).toBeNull();
+  });
+
+  it("the status tab drives the hook argument (server-side filter, no client-side remix)", async () => {
+    mockQueue();
+
+    renderWithAuth(<RefillRequestsPage />, { user: aPharmacist() });
+
+    expect(hooks.usePharmacistRefills).toHaveBeenCalledWith("ALL");
+    await userEvent.click(screen.getByRole("tab", { name: "در انتظار رسیدگی" }));
+    expect(hooks.usePharmacistRefills).toHaveBeenLastCalledWith("PENDING");
+  });
+
+  it("reject opens a MANDATORY-reason dialog; confirm stays disabled while the reason is blank", async () => {
+    const { mutateAsync } = mockQueue();
+
+    renderWithAuth(<RefillRequestsPage />, { user: aPharmacist() });
+
+    const pendingCard = screen.getByRole("group", { name: /درخواست تمدید #r-1/ });
+    await userEvent.click(within(pendingCard).getByRole("button", { name: "رد" }));
 
     const dialog = screen.getByRole("dialog");
     const confirm = within(dialog).getByRole("button", { name: "رد درخواست" });
@@ -63,9 +138,8 @@ describe("RefillRequestsPage — OPS-060 reject requires a reason", () => {
 
   it("a 409 REFILL_CHANGED is surfaced honestly and the queue is refreshed — never a fabricated success", async () => {
     const refetch = jest.fn();
-    const conflict = Object.assign(new Error("conflict"), {
-      response: { data: { error_code: "REFILL_CHANGED" } },
-    });
+    // the REAL app error envelope shape (normalizeApiError): code at error.code
+    const conflict = Object.assign(new Error("conflict"), { code: "REFILL_CHANGED" });
     const mutateAsync = jest.fn().mockRejectedValue(conflict);
     jest.spyOn(hooks, "usePharmacistRefills").mockReturnValue({
       data: REFILLS,
@@ -80,10 +154,50 @@ describe("RefillRequestsPage — OPS-060 reject requires a reason", () => {
 
     renderWithAuth(<RefillRequestsPage />, { user: aPharmacist() });
 
-    // approve is a direct one-click action (note is optional)
-    await userEvent.click(await screen.findByRole("button", { name: "Approve" }));
+    // approve is a direct one-click action (reason is optional)
+    await userEvent.click(await screen.findByRole("button", { name: "تأیید" }));
 
     await screen.findByText(/تغییر کرده است؛ فهرست تازه‌سازی شد/);
     expect(refetch).toHaveBeenCalled();
+  });
+
+  it("a REFILL_REJECT_REASON_REQUIRED answer gets its own truthful message", async () => {
+    const conflict = Object.assign(new Error("bad request"), {
+      code: "REFILL_REJECT_REASON_REQUIRED",
+    });
+    const mutateAsync = jest.fn().mockRejectedValue(conflict);
+    jest.spyOn(hooks, "usePharmacistRefills").mockReturnValue({
+      data: REFILLS,
+      isPending: false,
+      isError: false,
+      refetch: jest.fn(),
+    });
+    jest.spyOn(hooks, "useRefillLifecycleMutation").mockReturnValue({
+      mutateAsync,
+      isPending: false,
+    });
+
+    renderWithAuth(<RefillRequestsPage />, { user: aPharmacist() });
+
+    await userEvent.click(await screen.findByRole("button", { name: "تأیید" }));
+    await screen.findByText(/بدون ذکر دلیل مجاز نیست/);
+  });
+
+  it("loading / error / empty are each explicit — and none of them fabricates a row", () => {
+    // start from an EMPTY queue, then walk loading → error explicitly
+    mockQueue({ data: [] });
+    const { rerender } = renderWithAuth(<RefillRequestsPage />, { user: aPharmacist() });
+    rerender(<RefillRequestsPage />);
+    expect(screen.getByText(/درخواستی در این وضعیت ثبت نشده است/)).toBeInTheDocument();
+
+    mockQueue({ isPending: true, data: null });
+    rerender(<RefillRequestsPage />);
+    expect(screen.getByLabelText("در حال دریافت درخواست‌ها")).toBeInTheDocument();
+    expect(screen.queryByText(/#r-1/)).not.toBeInTheDocument();
+
+    mockQueue({ isError: true, data: null });
+    rerender(<RefillRequestsPage />);
+    expect(screen.getByText(/دریافت درخواست‌های تمدید ناموفق بود/)).toBeInTheDocument();
+    expect(screen.queryByText(/#r-1/)).not.toBeInTheDocument();
   });
 });

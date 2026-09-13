@@ -22,20 +22,42 @@ import {
 
 import RefillRequestCard from "../../components/refill/RefillRequestCard";
 
-const statuses = ["ALL", "PENDING", "APPROVED", "REJECTED", "FULFILLED"];
-
 /**
- * The workspace refill queue (OPS-024 React Query). Lifecycle actions are
- * normal mutations followed by cache invalidation — no optimistic updates,
- * no fabricated success: the list shows the server's truth after each
- * transition (OPS-008/OPS-060 atomic state machine on the backend).
+ * The workspace refill queue (OPS-024 React Query; OPS-071 revision).
+ *
+ * STATUS VOCABULARY — exactly the OPS-060 contract (PENDING|APPROVED|
+ * REJECTED|FULFILLED). Actions are driven by the server-provided status and
+ * executed by the backend RefillStateMachine; this page never writes a
+ * status directly and never invents one.
+ *
+ * Lifecycle actions are normal mutations followed by authoritative
+ * refetches — no optimistic updates, no fabricated success: the list shows
+ * the server's truth after each transition (OPS-008/OPS-060 atomic state
+ * machine on the backend).
  *
  * OPS-060: rejecting REQUIRES a reason (backend 400
  * REFILL_REJECT_REASON_REQUIRED otherwise), so the panel collects it in a
- * mandatory dialog instead of silently dropping it. A 409 REFILL_CHANGED
- * means someone else moved the refill first — the queue is refreshed and the
- * pharmacist is told, never shown a fabricated success.
+ * mandatory dialog instead of silently dropping it.
+ *
+ * 409 REFILL_CHANGED means someone else moved the refill first — the error
+ * code is read from the app error envelope (`error.code`, set by
+ * normalizeApiError), the queue is refreshed from the server, and the
+ * pharmacist is told — never shown a fabricated success, never silently
+ * retried against a stale expectation.
  */
+const STATUS_TABS = [
+  { value: "ALL", label: "همه" },
+  { value: "PENDING", label: "در انتظار رسیدگی" },
+  { value: "APPROVED", label: "تأییدشده" },
+  { value: "REJECTED", label: "ردشده" },
+  { value: "FULFILLED", label: "تحویل‌شده" },
+];
+
+/** The app error envelope's machine-readable code (normalizeApiError shape). */
+function errorCode(error) {
+  return error?.code ?? error?.response?.data?.code ?? null;
+}
+
 export default function RefillRequestsPage() {
   const [status, setStatus] = useState("ALL");
   const [rejectTarget, setRejectTarget] = useState(null);
@@ -52,7 +74,7 @@ export default function RefillRequestsPage() {
     try {
       await lifecycle.mutateAsync({ action, id: refill.id });
     } catch (error) {
-      const code = error?.response?.data?.error_code ?? error?.data?.error_code;
+      const code = errorCode(error);
       if (code === "REFILL_CHANGED") {
         setActionError(
           "این درخواست توسط کاربر دیگری تغییر کرده است؛ فهرست تازه‌سازی شد.",
@@ -81,7 +103,7 @@ export default function RefillRequestsPage() {
       await lifecycle.mutateAsync({ action: "reject", id: rejectTarget.id, reason });
       setRejectTarget(null);
     } catch (error) {
-      const code = error?.response?.data?.error_code ?? error?.data?.error_code;
+      const code = errorCode(error);
       if (code === "REFILL_CHANGED") {
         setActionError(
           "این درخواست توسط کاربر دیگری تغییر کرده است؛ فهرست تازه‌سازی شد.",
@@ -98,20 +120,23 @@ export default function RefillRequestsPage() {
 
   return (
     <Container>
-      <h2>Refill Requests</h2>
+      <Typography variant="h5" component="h2" sx={{ mb: 1 }}>
+        درخواست‌های تمدید دارو
+      </Typography>
 
       <Tabs
         value={status}
         onChange={(e, v) => setStatus(v)}
+        aria-label="فیلتر وضعیت درخواست‌های تمدید"
       >
-        {statuses.map((s) => (
-          <Tab key={s} value={s} label={s} />
+        {STATUS_TABS.map(({ value, label }) => (
+          <Tab key={value} value={value} label={label} />
         ))}
       </Tabs>
 
       <div style={{ marginTop: 20 }}>
         {isPending && (
-          <div style={{ display: "flex", justifyContent: "center", py: 6 }}>
+          <div style={{ display: "flex", justifyContent: "center", padding: "48px 0" }}>
             <CircularProgress aria-label="در حال دریافت درخواست‌ها" />
           </div>
         )}

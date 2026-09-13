@@ -6376,6 +6376,7 @@ components:
         status: { type: string, enum: [NEW, OPEN, IN_PROGRESS, WAITING_USER, RESOLVED, CLOSED] }
         priority: { type: string, enum: [LOW, NORMAL, HIGH, URGENT] }
         category_id: { type: [string, 'null'], format: uuid }
+        context_page: { type: [string, 'null'], enum: [today, treatment, settings, export, reminder, content, null], description: 'OPS-063 — originating screen (ADDITIVE, optional)' }
         assignee_id: { type: [string, 'null'], format: uuid }
         escalated: { type: boolean }
         resolution_summary: { type: 'string', description: 'STAFF VIEWERS ONLY — absent for customer viewers' }
@@ -6458,6 +6459,7 @@ components:
         status: { type: string, enum: [NEW, OPEN, IN_PROGRESS, WAITING_USER, RESOLVED, CLOSED] }
         priority: { type: string, enum: [LOW, NORMAL, HIGH, URGENT] }
         category_id: { type: [string, 'null'], format: uuid }
+        context_page: { type: [string, 'null'], enum: [today, treatment, settings, export, reminder, content, null], description: 'OPS-063 — originating screen (ADDITIVE, optional)' }
         assignee_id: { type: [string, 'null'], format: uuid }
         escalated: { type: boolean }
         created_at: { type: string, format: date-time }
@@ -6540,6 +6542,7 @@ components:
         category_id: { type: string, format: uuid }
         priority: { type: string, enum: [LOW, NORMAL, HIGH, URGENT], default: NORMAL }
         initial_message: { type: string, minLength: 1, maxLength: 5000 }
+        context_page: { type: string, enum: [today, treatment, settings, export, reminder, content], description: 'OPS-063 ADDITIVE optional: originating mobile screen (provenance only — never authorization)' }
 
     SupportTicketCreateResponse:
       type: object
@@ -6599,6 +6602,7 @@ components:
         conversation_id: { type: string, format: uuid }
         priority: { type: string, enum: [LOW, NORMAL, HIGH, URGENT] }
         category_id: { type: [string, 'null'], format: uuid }
+        context_page: { type: [string, 'null'], enum: [today, treatment, settings, export, reminder, content, null], description: 'OPS-063 — originating screen (ADDITIVE, optional)' }
         assignee_id: { type: [string, 'null'], format: uuid }
         updated_at: { type: string, format: date-time }
 

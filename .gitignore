@@ -21,3 +21,8 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# OPS-112 browser smoke artifacts (generated at runtime, never committed)
+browser/.actors.json
+test-results/
+playwright-report/

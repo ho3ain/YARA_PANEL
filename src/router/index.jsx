@@ -32,6 +32,7 @@ import AdminRostersPage from "../pages/Admin/AdminRostersPage";
 import SupportAdminPage from "../pages/admin/SupportAdminPage";
 import AdminArticlesPage from "../pages/admin/content/AdminArticlesPage";
 import AdminNotificationsPage from "../pages/admin/notifications/AdminNotificationsPage";
+import AdminAnalyticsPage from "../pages/admin/analytics/AdminAnalyticsPage";
 import AdminArticleDetailPage from "../pages/admin/content/AdminArticleDetailPage";
 import AdminTaxonomyPage from "../pages/admin/content/AdminTaxonomyPage";
 import AdminSegmentsPage from "../pages/admin/content/AdminSegmentsPage";
@@ -124,6 +125,20 @@ export default function AppRouter() {
             element={
               <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
                 <AdminNotificationsPage />
+              </RequireRole>
+            }
+          />
+
+          {/* OPS-102 — operations analytics. Same permission as the overview
+              (admin.overview.read — the seeded grant); the server is the
+              authority, this gate is navigation UX only. */}
+          <Route
+            path="/admin/analytics"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["admin.overview.read"]}>
+                  <AdminAnalyticsPage />
+                </RequirePermission>
               </RequireRole>
             }
           />

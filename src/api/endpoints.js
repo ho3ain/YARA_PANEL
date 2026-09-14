@@ -208,6 +208,8 @@ export const ENDPOINTS = {
 
   admin: {
     overview: { method: "GET", path: "/admin/overview" },
+    // OPS-102 — per-workspace operations analytics (aggregate GROUP BY only).
+    analyticsSummary: { method: "GET", path: "/admin/analytics/summary" },
     // OPS-054 — Admin support management. Categories ride the canonical
     // support_categories table (slug immutable, NO hard delete — enabled is
     // the lifecycle); the roster/workload reuse the OPS-012 organization

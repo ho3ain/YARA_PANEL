@@ -10,6 +10,15 @@ export const getAdminOverview = (params = {}) =>
   request(ENDPOINTS.admin.overview, { params });
 
 /**
+ * OPS-102 — per-workspace operations analytics. `params`:
+ * { workspace, from?, to? } — the backend answers with by_status (real
+ * status/kind values only) + a dense UTC-day trend. The panel renders the
+ * numbers exactly as returned; it never recomputes or invents a metric.
+ */
+export const getAdminAnalyticsSummary = (params) =>
+  request(ENDPOINTS.admin.analyticsSummary, { params });
+
+/**
  * OPS-031 — Admin users list. 1-based page/limit; bounded q search over
  * email/phone; role/status/date filters. email/phone are masked by the
  * SERVER unless the session holds users.pii.read — the panel never unmasks.

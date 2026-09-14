@@ -331,6 +331,72 @@ paths:
         '401': { description: UnauthorizedException }
         '403': { description: ForbiddenException }
 
+  /admin/analytics/summary:
+    get:
+      tags: [admin-analytics]
+      operationId: adminAnalyticsSummary
+      summary: 'Aggregate operations analytics per workspace (OPS-102; GROUP BY over real tables)'
+      description: >-
+        Server-authoritative aggregates for ONE workspace at a time
+        (support | pharmacy | content). Support = new support tickets per
+        status/day over chat_conversations (type='support_ticket'); pharmacy =
+        refill requests per status/day over refill_requests; content =
+        engagement per interaction kind/day over content_interaction
+        (SUM of the deduped count — the same unit the existing per-article
+        summary reports, so nothing is double-counted). Date semantics match
+        /admin/overview: ISO-8601, inclusive both ends, from <= to, defaults
+        to = now / from = now - 30 days, plus a hard 366-day maximum.
+        `trend` is a dense UTC-day series (count 0 = a day with zero events).
+        Aggregate-only: no identifying column is ever returned. Requires the
+        `admin.overview.read` permission. No cache: responses are always the
+        current truth.
+      security: [{ bearer: [] }]
+      parameters:
+        - { in: query, name: workspace, required: true, schema: { type: string, enum: [support, pharmacy, content] }, description: 'Which operations domain to aggregate.' }
+        - { in: query, name: from, required: false, schema: { type: string, format: date-time }, description: 'Range start (inclusive). Default: now - 30 days.' }
+        - { in: query, name: to, required: false, schema: { type: string, format: date-time }, description: 'Range end (inclusive). Default: now.' }
+      responses:
+        '200':
+          description: 'Aggregate analytics summary (by real status/kind + dense UTC-day trend)'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [workspace, range, total, by_status, trend]
+                properties:
+                  workspace:
+                    type: string
+                    enum: [support, pharmacy, content]
+                  range:
+                    type: object
+                    properties:
+                      from: { type: string, format: date-time }
+                      to: { type: string, format: date-time }
+                  total:
+                    type: integer
+                    description: SUM of by_status counts (rows/events created in range).
+                  by_status:
+                    type: array
+                    description: One row per REAL status/kind found in the range; no zero-filled inventory.
+                    items:
+                      type: object
+                      required: [key, count]
+                      properties:
+                        key: { type: string }
+                        count: { type: integer }
+                  trend:
+                    type: array
+                    description: Dense UTC-day series over [from..to]; count 0 = a day with zero events.
+                    items:
+                      type: object
+                      required: [day, count]
+                      properties:
+                        day: { type: string, format: date }
+                        count: { type: integer }
+        '400': { description: 'BadRequestException — stable codes: ANALYTICS.RANGE_ORDER_INVALID / ANALYTICS.RANGE_TOO_LONG; DTO codes in details.validation_errors' }
+        '401': { description: UnauthorizedException }
+        '403': { description: ForbiddenException — PERMISSION_DENIED without the admin.overview.read grant }
+
   /admin/pharmacies:
     get:
       tags: [admin-organizations]

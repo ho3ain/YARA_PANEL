@@ -111,6 +111,8 @@ import {
   listAdminPharmacies,
   listAdminDoctors,
   getAdminVerificationQueue,
+
+  getAdminAnalyticsSummary,
 } from "./adminApi";
 
 /**
@@ -238,6 +240,15 @@ export const queryKeys = {
     "channel-status",
     viewerId,
   ],
+  // OPS-102 — operations analytics summary (admin, aggregate only).
+  adminAnalytics: (userId, params) => [
+    "admin",
+    "analytics",
+    userId,
+    params.workspace,
+    params.from,
+    params.to,
+  ],
   doctorPatientOverview: (userId, patientId) => [
     "doctor",
     "patients",
@@ -336,6 +347,22 @@ export const queryKeys = {
     status,
   ],
 };
+
+/**
+ * OPS-102 — GET /admin/analytics/summary. `params` must have a stable
+ * identity (callers memoize): { workspace, from?, to? }. The response is
+ * rendered exactly as the server computed it — no client-side aggregation.
+ */
+export function useAdminAnalyticsSummary(params) {
+  const userId = useSessionScope();
+
+  return useQuery({
+    queryKey: queryKeys.adminAnalytics(userId, params),
+    queryFn: async () => (await getAdminAnalyticsSummary(params)).data,
+    enabled: userId !== "anonymous",
+    staleTime: 60_000,
+  });
+}
 
 /** GET /admin/overview — aggregate KPIs (OPS-030); admin workspace only. */
 export function useAdminOverview(range = {}) {

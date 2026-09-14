@@ -103,6 +103,9 @@ export const ENDPOINTS = {
     categoriesList: { method: "GET", path: "/support/categories" },
     // OPS-052 — the ticket detail surface (OPS-042/043/046/047 contracts).
     ticketDetail: { method: "GET", path: "/support/tickets/{ticket_id}" },
+    // OPS-082 — doctor-patient care threads ride the SAME conversation
+    // model (NO doctor_* surface): open via the ONE support create route.
+    doctorThreads: { method: "POST", path: "/support/tickets/doctor-threads" },
     ticketMessages: { method: "GET", path: "/support/tickets/{ticket_id}/messages" },
     ticketMessageCreate: { method: "POST", path: "/support/tickets/{ticket_id}/messages" },
     ticketRead: { method: "PATCH", path: "/support/tickets/{ticket_id}/read" },

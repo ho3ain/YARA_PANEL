@@ -37,6 +37,7 @@ import { getDoctorProfile, updateDoctorProfile } from "./doctorApi";
 import {
   getDoctorPatientOverview,
   getDoctorPatients,
+  openDoctorThread,
 } from "./doctorApi";
 import { listBranches } from "./pharmacyApi";
 import { getUnreadCount } from "./notificationApi";
@@ -101,6 +102,8 @@ export const queryKeys = {
   doctorProfile: (userId) => ["doctor", "profile", userId],
   // OPS-081 — relationship-scoped patient list + overview.
   doctorPatients: (userId, params) => ["doctor", "patients", userId, params],
+  // OPS-082 — the doctor's care threads (type=doctor_patient list).
+  doctorThreads: (userId, params) => ["doctor", "threads", userId, params],
   doctorPatientOverview: (userId, patientId) => [
     "doctor",
     "patients",
@@ -694,6 +697,39 @@ export function useDoctorPatientOverview(patientId) {
       return res.data ?? res;
     },
     enabled: userId !== "anonymous" && Boolean(patientId),
+  });
+}
+
+/**
+ * OPS-082 — the doctor's OWN care threads. The scope is ENTIRELY
+ * server-derived (type=doctor_patient + the live doctor connection / thread
+ * customer) — the client only narrows with the contracted `type` filter.
+ */
+export function useDoctorThreads(params = { type: "doctor_patient", page: 1, limit: 20 }) {
+  return useSupportTickets(params);
+}
+
+/**
+ * OPS-082 — open (or return) the care thread with one connected patient.
+ * The Idempotency-Key is generated per LOGICAL open attempt and kept until
+ * the attempt settles (retry reuses the SAME key — exactly-once semantics);
+ * a NEW logical open gets a NEW key. Never persisted anywhere.
+ */
+export function useOpenDoctorThread() {
+  const queryClient = useQueryClient();
+  const viewerId = useSessionScope();
+
+  return useMutation({
+    mutationFn: ({ payload, idempotencyKey }) =>
+      openDoctorThread(payload, idempotencyKey).then((r) => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["doctor", "threads", viewerId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["support", "tickets", viewerId],
+      });
+    },
   });
 }
 

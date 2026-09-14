@@ -8,6 +8,7 @@ import AddIcon from "@mui/icons-material/Add";
 import LocalPharmacyIcon from "@mui/icons-material/LocalPharmacy";
 import PersonIcon from "@mui/icons-material/Person";
 import PeopleIcon from "@mui/icons-material/People";
+import ForumIcon from "@mui/icons-material/Forum";
 import FactCheckIcon from "@mui/icons-material/FactCheck";
 import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import VerifiedIcon from "@mui/icons-material/Verified";
@@ -76,6 +77,7 @@ const NAV_BY_WORKSPACE = {
   doctor: [
     { label: "فضای کاری پزشک", path: "/doctor", icon: <DashboardIcon fontSize="small" /> },
     { label: "بیماران من", path: "/doctor/patients", icon: <PeopleIcon fontSize="small" /> },
+    { label: "گفتگوها", path: "/doctor/messages", icon: <ForumIcon fontSize="small" /> },
     { label: "پروفایل پزشک", path: "/doctor/profile", icon: <PersonIcon fontSize="small" /> },
   ],
 };

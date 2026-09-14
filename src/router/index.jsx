@@ -19,6 +19,8 @@ import DoctorDashboardPage from "../pages/doctor/DoctorDashboardPage";
 import DoctorProfilePage from "../pages/doctor/DoctorProfilePage";
 import DoctorPatientsPage from "../pages/doctor/DoctorPatientsPage";
 import DoctorPatientOverviewPage from "../pages/doctor/DoctorPatientOverviewPage";
+import DoctorMessagesPage from "../pages/doctor/DoctorMessagesPage";
+import DoctorThreadPage from "../pages/doctor/DoctorThreadPage";
 import FaqPage from "../pages/support/FaqPage";
 import SupportInboxPage from "../pages/support/SupportInboxPage";
 import TicketDetailPage from "../pages/support/TicketDetailPage";
@@ -189,6 +191,32 @@ export default function AppRouter() {
             element={
               <RequireRole roles={WORKSPACE_BY_KEY.doctor.roles}>
                 <DoctorDashboardPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/doctor/messages/:conversationId"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.doctor.roles}>
+                <RequirePermission
+                  workspaceKey="doctor"
+                  permission="doctor.conversation.read"
+                >
+                  <DoctorThreadPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/doctor/messages"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.doctor.roles}>
+                <RequirePermission
+                  workspaceKey="doctor"
+                  permission="doctor.conversation.read"
+                >
+                  <DoctorMessagesPage />
+                </RequirePermission>
               </RequireRole>
             }
           />

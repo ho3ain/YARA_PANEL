@@ -548,6 +548,13 @@ paths:
 
   /support/tickets:
     get:
+      description: |-
+        OPS-082 note: an authenticated doctor's relationship scope ALSO
+        includes their doctor_patient threads (live doctor connections);
+        the optional `type` query filter narrows ONLY (the doctor workspace
+        lists type=doctor_patient; the support inbox keeps support_ticket
+        and never sees doctor_patient threads — organization/participant
+        scoping is unchanged).
       tags: [support]
       operationId: listSupportTickets
       summary: >-
@@ -645,6 +652,66 @@ paths:
         '403': { description: 'SUPPORT_PERMISSION_DENIED | SUPPORT_FORBIDDEN | SUPPORT_CROSS_ORG | SUPPORT_TICKET_CLOSED | SUPPORT_CONTEXT_REASON_INVALID' }
         '404': { description: NotFoundException }
         '429': { description: 'Throttled (20 req/min per actor on this endpoint)' }
+
+  /support/tickets/doctor-threads:
+    post:
+      tags: [support, doctor]
+      summary: Open (idempotently) a doctor-patient care thread
+      description: |-
+        OPS-082. The doctor opens (or re-opens — ONE active thread per
+        doctor+patient) a `doctor_patient` conversation with one of their OWN
+        CURRENTLY-connected patients (connections: type=doctor, acceptor=the
+        requesting doctor, active — server-derived, never a client decision).
+        Requires the LIVE `doctor.conversation.send` permission; admins and
+        pharmacists do NOT inherit doctor capabilities. Same ONE
+        conversation/message model, Idempotency-Key infrastructure and audit
+        as ticket creation — NO parallel model.
+      operationId: createDoctorThread
+      security:
+        - bearer: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string, minLength: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [patient_id]
+              properties:
+                patient_id: { type: string, format: uuid }
+                subject: { type: string, maxLength: 200 }
+                initial_message: { type: string, maxLength: 5000 }
+      responses:
+        '201':
+          description: The (possibly pre-existing) care thread projection.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [conversation_id, status, type]
+                properties:
+                  conversation_id: { type: string, format: uuid }
+                  subject: { type: string, nullable: true }
+                  status: { type: string, enum: [OPEN] }
+                  type: { type: string, enum: [doctor_patient] }
+                  created_at: { type: string, format: date-time }
+                  updated_at: { type: string, format: date-time }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: DOCTOR_CONNECTION_REQUIRED | SUPPORT_PERMISSION_DENIED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '400':
+          description: VALIDATION_FAILED | SUPPORT_IDEMPOTENCY_KEY_REQUIRED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
 
   /support/tickets/{ticket_id}/messages:
     get:

@@ -44,6 +44,7 @@ export const SUPPORT_TICKETS_MAX_LIMIT = 100;
  * server-derived; no invented fields.
  */
 export function buildTicketListParams({
+  type,
   q,
   status = [],
   priority = [],
@@ -60,6 +61,9 @@ export function buildTicketListParams({
     page,
     limit: Math.min(limit, SUPPORT_TICKETS_MAX_LIMIT),
     sort,
+    // OPS-082 — narrowing thread-type filter (doctor workspace lists ONLY
+    // its own doctor_patient threads; never broadens a scope).
+    ...(type ? { type } : {}),
     ...(q ? { q: q.slice(0, 64) } : {}),
     ...(status.length ? { status } : {}),
     ...(priority.length ? { priority } : {}),
@@ -86,6 +90,26 @@ export function listSupportTickets(params) {
 /** Enabled support categories — the REAL options of the category filter. */
 export function listSupportCategories() {
   return request(ENDPOINTS.support.categoriesList);
+}
+
+/* ─────────── OPS-082 — doctor-patient care thread ─────────── */
+
+/**
+ * Open (idempotently) the doctor_patient care thread with one of the
+ * doctor's OWN connected patients. The backend derives everything else;
+ * ONE active thread per (doctor, patient) — a repeated call returns the
+ * SAME conversation. `idempotencyKey` is REQUIRED by the backend and is
+ * generated per logical open attempt by the hook (never stored).
+ */
+export function openDoctorThread({ patient_id, subject, initial_message }, idempotencyKey) {
+  return request(ENDPOINTS.support.doctorThreads, {
+    data: {
+      patient_id,
+      ...(subject ? { subject } : {}),
+      ...(initial_message ? { initial_message } : {}),
+    },
+    headers: { "Idempotency-Key": idempotencyKey },
+  });
 }
 
 /* ─────────── OPS-052 — the ticket detail surface ─────────── */

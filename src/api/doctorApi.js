@@ -1,4 +1,5 @@
 import { request } from "./http";
+import { openDoctorThread as openDoctorThreadBase } from "./supportApi";
 import { ENDPOINTS } from "./endpoints";
 
 /**
@@ -29,3 +30,12 @@ export const getDoctorPatients = (query = {}) =>
 /** GET /doctor/patients/{patientId}/overview — policy-decided minimum projection */
 export const getDoctorPatientOverview = (patientId) =>
   request(ENDPOINTS.doctorPatients.overview, { params: { patientId } });
+
+/**
+ * OPS-082 — open (idempotently) the doctor↔patient care thread with one of
+ * the doctor's OWN connected patients. The doctor workspace keeps its own
+ * named facade, but the wire contract is the ONE conversation model
+ * (POST /support/tickets/doctor-threads) — no parallel client surface.
+ */
+export const openDoctorThread = (payload, idempotencyKey) =>
+  openDoctorThreadBase(payload, idempotencyKey);

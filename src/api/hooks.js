@@ -42,14 +42,23 @@ import {
 import {
   changeAdminArticleStatus,
   createAdminArticle,
+  createAdminHealthGoal,
+  createAdminTag,
+  createAdminTopic,
+  createAdminTreatmentStage,
+  deleteAdminTopic,
   getAdminArticle,
   getAdminArticleAudit,
+  getAdminTaxonomyLimits,
   listAdminArticles,
+  listAdminHealthGoals,
   listAdminTags,
   listAdminTopics,
+  listAdminTreatmentStages,
   runAdminArticleQualityGate,
   scheduleAdminArticle,
   updateAdminArticle,
+  updateAdminTopic,
 } from "./contentAdminApi";
 import { listBranches } from "./pharmacyApi";
 import { getUnreadCount } from "./notificationApi";
@@ -142,6 +151,25 @@ export const queryKeys = {
   ],
   contentAdminTopics: (viewerId) => ["content", "admin", "topics", viewerId],
   contentAdminTags: (viewerId) => ["content", "admin", "tags", viewerId],
+  // OPS-091 — taxonomy admin lists (single admin session cache).
+  contentAdminTaxonomyLimits: (viewerId) => [
+    "content",
+    "admin",
+    "taxonomy-limits",
+    viewerId,
+  ],
+  contentAdminHealthGoals: (viewerId) => [
+    "content",
+    "admin",
+    "health-goals",
+    viewerId,
+  ],
+  contentAdminTreatmentStages: (viewerId) => [
+    "content",
+    "admin",
+    "treatment-stages",
+    viewerId,
+  ],
   doctorPatientOverview: (userId, patientId) => [
     "doctor",
     "patients",
@@ -834,6 +862,110 @@ function useContentArticleInvalidation(viewerId, id) {
       queryKey: ["content", "admin", "articles", viewerId],
     });
   };
+}
+
+// ---------------------------------------------------------------------------
+// OPS-091 — taxonomy admin hooks. Lists are plain queries; mutations always
+// invalidate the affected list (and the topics list also feeds the article
+// editor pickers + list filter, so those queries are invalidated too).
+// The taxonomy/limits query is displayed verbatim — it documents the rule
+// DSL budgets the backend enforces (no client-side re-derivation).
+// ---------------------------------------------------------------------------
+
+/** OPS-091 — taxonomy/limits (display-only; the backend owns the numbers). */
+export function useAdminTaxonomyLimits() {
+  const viewerId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.contentAdminTaxonomyLimits(viewerId),
+    queryFn: async () => (await getAdminTaxonomyLimits()).data,
+    enabled: viewerId !== "anonymous",
+  });
+}
+
+export function useAdminHealthGoals() {
+  const viewerId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.contentAdminHealthGoals(viewerId),
+    queryFn: async () => (await listAdminHealthGoals()).data,
+    enabled: viewerId !== "anonymous",
+  });
+}
+
+export function useAdminTreatmentStages() {
+  const viewerId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.contentAdminTreatmentStages(viewerId),
+    queryFn: async () => (await listAdminTreatmentStages()).data,
+    enabled: viewerId !== "anonymous",
+  });
+}
+
+function useTaxonomyMutation(mutationFn, { topics = false } = {}) {
+  const viewerId = useSessionScope();
+  const queryClient = useQueryClient();
+  const onSuccess = () => {
+    queryClient.invalidateQueries({
+      queryKey: ["content", "admin", "topics", viewerId],
+    });
+    queryClient.invalidateQueries({
+      queryKey: ["content", "admin", "tags", viewerId],
+    });
+    if (topics) {
+      // topic edits feed the article list filter and editor pickers too
+      queryClient.invalidateQueries({
+        queryKey: ["content", "admin", "articles", viewerId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["content", "admin", "article", viewerId],
+      });
+    }
+  };
+  return useMutation({ mutationFn, onSuccess });
+}
+
+/** OPS-091 — create topic (CreateTopicDto). */
+export function useCreateAdminTopic() {
+  return useTaxonomyMutation((dto) =>
+    createAdminTopic(dto).then((r) => r.data),
+  );
+}
+
+/** OPS-091 — update topic (UpdateTopicDto; slug is not updatable). */
+export function useUpdateAdminTopic() {
+  return useTaxonomyMutation(
+    ({ id, ...dto }) => updateAdminTopic(id, dto).then((r) => r.data),
+    { topics: true },
+  );
+}
+
+/**
+ * OPS-091 — delete topic. The server may REFUSE ({deleted:false,reason});
+ * that refusal is returned to the caller and shown, and the list is
+ * refetched so the UI always mirrors the server's decision.
+ */
+export function useDeleteAdminTopic() {
+  return useTaxonomyMutation(({ id }) =>
+    deleteAdminTopic(id).then((r) => r.data),
+  );
+}
+
+/** OPS-091 — create tag (CreateTagDto). */
+export function useCreateAdminTag() {
+  return useTaxonomyMutation((dto) => createAdminTag(dto).then((r) => r.data));
+}
+
+/** OPS-091 — create health goal (CreateGoalDto). */
+export function useCreateAdminHealthGoal() {
+  return useTaxonomyMutation((dto) =>
+    createAdminHealthGoal(dto).then((r) => r.data),
+  );
+}
+
+/** OPS-091 — create treatment stage (CreateStageDto). */
+export function useCreateAdminTreatmentStage() {
+  return useTaxonomyMutation((dto) =>
+    createAdminTreatmentStage(dto).then((r) => r.data),
+  );
 }
 
 /** OPS-090 — create (DTO-exact). Refetches the list after success. */

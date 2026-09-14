@@ -136,6 +136,24 @@ export const ENDPOINTS = {
     articleAudit: { method: "GET", path: "/content/admin/articles/{id}/audit" },
     topicsList: { method: "GET", path: "/content/admin/topics" },
     tagsList: { method: "GET", path: "/content/admin/tags" },
+
+    // OPS-091 — taxonomy admin (PURE consumer; the backend forbids a
+    // content_topic schema change and adds nothing new here).
+    taxonomyLimits: { method: "GET", path: "/content/admin/taxonomy/limits" },
+    topicCreate: { method: "POST", path: "/content/admin/topics" },
+    topicUpdate: { method: "POST", path: "/content/admin/topics/{id}" },
+    topicDelete: { method: "DELETE", path: "/content/admin/topics/{id}" },
+    tagCreate: { method: "POST", path: "/content/admin/tags" },
+    healthGoalsList: { method: "GET", path: "/content/admin/health-goals" },
+    healthGoalCreate: { method: "POST", path: "/content/admin/health-goals" },
+    treatmentStagesList: {
+      method: "GET",
+      path: "/content/admin/treatment-stages",
+    },
+    treatmentStageCreate: {
+      method: "POST",
+      path: "/content/admin/treatment-stages",
+    },
   },
 
   admin: {

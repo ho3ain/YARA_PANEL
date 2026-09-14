@@ -106,3 +106,62 @@ export function listAdminTopics() {
 export function listAdminTags() {
   return request(ENDPOINTS.contentAdmin.tagsList);
 }
+
+// ---------------------------------------------------------------------------
+// OPS-091 — taxonomy admin over the EXISTING routes (no schema change, no
+// parallel API). The backend exposes update ONLY for topics; tags, health
+// goals and treatment stages are create+list by contract, and the panel must
+// not pretend otherwise (no dead edit/delete affordances).
+// ---------------------------------------------------------------------------
+
+/** GET /content/admin/taxonomy/limits — rule budgets + supported facts. */
+export function getAdminTaxonomyLimits() {
+  return request(ENDPOINTS.contentAdmin.taxonomyLimits);
+}
+
+/** POST /content/admin/topics — {slug<=128, name<=120, description?, parent_id?}. */
+export function createAdminTopic(dto) {
+  return request(ENDPOINTS.contentAdmin.topicCreate, { data: dto });
+}
+
+/** POST /content/admin/topics/{id} — {name?, description?, parent_id?, enabled?} (slug is NOT updatable). */
+export function updateAdminTopic(id, dto) {
+  return request(ENDPOINTS.contentAdmin.topicUpdate, {
+    params: { id },
+    data: dto,
+  });
+}
+
+/**
+ * DELETE /content/admin/topics/{id} — the server REFUSES system topics and
+ * topics still referenced by articles; the refusal body ({deleted:false,
+ * reason}) is surfaced truthfully instead of being hidden.
+ */
+export function deleteAdminTopic(id) {
+  return request(ENDPOINTS.contentAdmin.topicDelete, { params: { id } });
+}
+
+/** POST /content/admin/tags — {slug<=128, name<=120}. */
+export function createAdminTag(dto) {
+  return request(ENDPOINTS.contentAdmin.tagCreate, { data: dto });
+}
+
+/** GET /content/admin/health-goals. */
+export function listAdminHealthGoals() {
+  return request(ENDPOINTS.contentAdmin.healthGoalsList);
+}
+
+/** POST /content/admin/health-goals — {code UPPER_SNAKE <=48, name<=120, description?}. */
+export function createAdminHealthGoal(dto) {
+  return request(ENDPOINTS.contentAdmin.healthGoalCreate, { data: dto });
+}
+
+/** GET /content/admin/treatment-stages. */
+export function listAdminTreatmentStages() {
+  return request(ENDPOINTS.contentAdmin.treatmentStagesList);
+}
+
+/** POST /content/admin/treatment-stages — {code<=48, name<=120, sequence?}. */
+export function createAdminTreatmentStage(dto) {
+  return request(ENDPOINTS.contentAdmin.treatmentStageCreate, { data: dto });
+}

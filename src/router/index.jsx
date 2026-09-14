@@ -32,6 +32,7 @@ import AdminRostersPage from "../pages/Admin/AdminRostersPage";
 import SupportAdminPage from "../pages/admin/SupportAdminPage";
 import AdminArticlesPage from "../pages/admin/content/AdminArticlesPage";
 import AdminArticleDetailPage from "../pages/admin/content/AdminArticleDetailPage";
+import AdminTaxonomyPage from "../pages/admin/content/AdminTaxonomyPage";
 import AdminVerificationQueuePage from "../pages/Admin/AdminVerificationQueuePage";
 
 import ForbiddenPage from "../pages/Errors/ForbiddenPage";
@@ -111,6 +112,14 @@ export default function AppRouter() {
             element={
               <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
                 <AdminArticleDetailPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/admin/content/taxonomy"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <AdminTaxonomyPage />
               </RequireRole>
             }
           />

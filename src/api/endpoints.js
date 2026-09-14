@@ -198,6 +198,12 @@ export const ENDPOINTS = {
       method: "POST",
       path: "/content/admin/campaigns/activation/run",
     },
+
+    // OPS-100 — truthful delivery-channel status (existing aggregate endpoint).
+    notificationChannelStatus: {
+      method: "GET",
+      path: "/admin/notifications/channel-status",
+    },
   },
 
   admin: {

@@ -2759,6 +2759,53 @@ paths:
               schema:
                 $ref: '#/components/schemas/Notification'
 
+  /admin/notifications/channel-status:
+    get:
+      tags: [notification-admin]
+      summary: 'Admin: truthful per-channel delivery status (OPS-100)'
+      description: |
+        Reports each channel (in_app/email/push/sms) with its real provider
+        configuration and the outcome aggregates over the existing
+        notification_attempts/notifications tables. Unconfigured channels are
+        reported with reason PROVIDER_NOT_CONFIGURED — never as success counts.
+      responses:
+        '200':
+          description: Channel status map
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  channels:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        channel:
+                          type: string
+                          enum: [in_app, email, push, sms]
+                        configured:
+                          type: boolean
+                        provider:
+                          type: string
+                          enum: [DATABASE, SMTP, NONE]
+                        reason:
+                          type: string
+                          enum: [PROVIDER_NOT_CONFIGURED]
+                          description: Present when configured=false
+                        attempts_by_status:
+                          type: object
+                          additionalProperties:
+                            type: integer
+                        notifications_by_status:
+                          type: object
+                          additionalProperties:
+                            type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   # ======================================================================
   # Pharmacy
   # ======================================================================

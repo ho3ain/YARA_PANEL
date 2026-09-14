@@ -77,6 +77,7 @@ import {
   updateAdminTopic,
   upsertAdminSegment,
 } from "./contentAdminApi";
+import { getNotificationChannelStatus } from "./notificationAdminApi";
 import { listBranches } from "./pharmacyApi";
 import { getUnreadCount } from "./notificationApi";
 import { listContentArticles } from "./contentApi";
@@ -230,6 +231,12 @@ export const queryKeys = {
     "campaign-analytics",
     viewerId,
     id,
+  ],
+  // OPS-100 — truthful notification channel status (admin, aggregate only).
+  notificationChannelStatus: (viewerId) => [
+    "notifications",
+    "channel-status",
+    viewerId,
   ],
   doctorPatientOverview: (userId, patientId) => [
     "doctor",
@@ -1027,6 +1034,16 @@ export function useCreateAdminTreatmentStage() {
   return useTaxonomyMutation((dto) =>
     createAdminTreatmentStage(dto).then((r) => r.data),
   );
+}
+
+/** OPS-100 — per-channel delivery truth (provider config + outcome counts). */
+export function useNotificationChannelStatus() {
+  const viewerId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.notificationChannelStatus(viewerId),
+    queryFn: async () => (await getNotificationChannelStatus()).data,
+    enabled: viewerId !== "anonymous",
+  });
 }
 
 // ---------------------------------------------------------------------------

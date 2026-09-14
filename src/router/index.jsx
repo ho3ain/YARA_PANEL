@@ -31,6 +31,7 @@ import AuditCenterPage from "../pages/Admin/AuditCenterPage";
 import AdminRostersPage from "../pages/Admin/AdminRostersPage";
 import SupportAdminPage from "../pages/admin/SupportAdminPage";
 import AdminArticlesPage from "../pages/admin/content/AdminArticlesPage";
+import AdminNotificationsPage from "../pages/admin/notifications/AdminNotificationsPage";
 import AdminArticleDetailPage from "../pages/admin/content/AdminArticleDetailPage";
 import AdminTaxonomyPage from "../pages/admin/content/AdminTaxonomyPage";
 import AdminSegmentsPage from "../pages/admin/content/AdminSegmentsPage";
@@ -115,6 +116,14 @@ export default function AppRouter() {
             element={
               <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
                 <AdminArticleDetailPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/admin/notifications"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <AdminNotificationsPage />
               </RequireRole>
             }
           />

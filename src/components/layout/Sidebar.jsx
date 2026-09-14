@@ -4,6 +4,7 @@ import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
 import InboxIcon from "@mui/icons-material/Inbox";
 import SupportAgentIcon from "@mui/icons-material/SupportAgent";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
+import ArticleIcon from "@mui/icons-material/Article";
 import AddIcon from "@mui/icons-material/Add";
 import LocalPharmacyIcon from "@mui/icons-material/LocalPharmacy";
 import PersonIcon from "@mui/icons-material/Person";
@@ -64,6 +65,7 @@ const NAV_BY_WORKSPACE = {
   admin: [
     { label: "نمای کلی", path: "/admin", icon: <DashboardIcon fontSize="small" /> },
     { label: "کاربران", path: "/admin/users", icon: <PeopleIcon fontSize="small" /> },
+    { label: "مقاله‌ها", path: "/admin/content", icon: <ArticleIcon fontSize="small" /> },
     { label: "حسابرسی", path: "/admin/audit", icon: <FactCheckIcon fontSize="small" /> },
     { label: "سازمان‌ها", path: "/admin/organizations", icon: <AccountBalanceIcon fontSize="small" /> },
     { label: "صف تأیید", path: "/admin/verifications", icon: <VerifiedIcon fontSize="small" /> },

@@ -30,6 +30,8 @@ import AdminUserDetailPage from "../pages/Admin/AdminUserDetailPage";
 import AuditCenterPage from "../pages/Admin/AuditCenterPage";
 import AdminRostersPage from "../pages/Admin/AdminRostersPage";
 import SupportAdminPage from "../pages/admin/SupportAdminPage";
+import AdminArticlesPage from "../pages/admin/content/AdminArticlesPage";
+import AdminArticleDetailPage from "../pages/admin/content/AdminArticleDetailPage";
 import AdminVerificationQueuePage from "../pages/Admin/AdminVerificationQueuePage";
 
 import ForbiddenPage from "../pages/Errors/ForbiddenPage";
@@ -87,6 +89,36 @@ export default function AppRouter() {
                 <RequirePermission codes={["users.read"]}>
                   <AdminUsersPage />
                 </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          {/* OPS-090 — admin article workspace. There are NO `content.*`
+              permission rows in the backend seed: the content admin surface is
+              guarded SERVER-side by @Roles(ADMIN) on the whole controller, so
+              the panel gates navigation by role only (never as authorization);
+              a server 403 is rendered truthfully by the page itself. */}
+          <Route
+            path="/admin/content"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <AdminArticlesPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/admin/content/new"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <AdminArticleDetailPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/admin/content/articles/:id"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <AdminArticleDetailPage />
               </RequireRole>
             }
           />

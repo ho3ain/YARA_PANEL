@@ -5669,6 +5669,40 @@ paths:
         '401': { description: UnauthorizedException }
         '403': { description: ForbiddenException }
         '404': { description: NotFoundException }
+  /content/admin/articles/{id}/audit:
+    get:
+      tags: [content-admin]
+      operationId: adminArticleAudit
+      summary: 'OPS-090: the article audit trail — the existing AuditService rows for this article only'
+      description: |-
+        Read-only over audit.medical_audit_log (entity_type='content.article',
+        entity_id=this article): create/update/status:*/schedule rows, newest
+        first, bounded to 100. No new audit entity/table; admin-only via the
+        content admin role guard.
+      security: [{ bearer: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The article's own audit rows, newest first (max 100)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, action, performed_by, created_at]
+                  properties:
+                    id: { type: string, format: uuid }
+                    action: { type: string }
+                    performed_by: { type: string, format: uuid }
+                    result: { type: string, nullable: true }
+                    correlation_id: { type: string, nullable: true }
+                    payload: { type: object, nullable: true }
+                    created_at: { type: string, format: date-time }
+        '401': { description: UnauthorizedException }
+        '403': { description: ForbiddenException }
+        '404': { description: NotFoundException }
   # ----------------------------------------------------------- Phase 2: segments
   # A segment is an audience definition owned by nobody but the segment table, so
   # content and campaigns can share one definition. Estimates are aggregate-only.

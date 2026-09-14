@@ -39,6 +39,18 @@ import {
   getDoctorPatients,
   openDoctorThread,
 } from "./doctorApi";
+import {
+  changeAdminArticleStatus,
+  createAdminArticle,
+  getAdminArticle,
+  getAdminArticleAudit,
+  listAdminArticles,
+  listAdminTags,
+  listAdminTopics,
+  runAdminArticleQualityGate,
+  scheduleAdminArticle,
+  updateAdminArticle,
+} from "./contentAdminApi";
 import { listBranches } from "./pharmacyApi";
 import { getUnreadCount } from "./notificationApi";
 import { listContentArticles } from "./contentApi";
@@ -104,6 +116,32 @@ export const queryKeys = {
   doctorPatients: (userId, params) => ["doctor", "patients", userId, params],
   // OPS-082 — the doctor's care threads (type=doctor_patient list).
   doctorThreads: (userId, params) => ["doctor", "threads", userId, params],
+
+  // OPS-090 — admin content workspace (role-gated server side; cache is
+  // session-scoped like every other admin query).
+  contentAdminArticles: (viewerId, params) => [
+    "content",
+    "admin",
+    "articles",
+    viewerId,
+    params,
+  ],
+  contentAdminArticle: (viewerId, id) => [
+    "content",
+    "admin",
+    "article",
+    viewerId,
+    id,
+  ],
+  contentAdminArticleAudit: (viewerId, id) => [
+    "content",
+    "admin",
+    "article-audit",
+    viewerId,
+    id,
+  ],
+  contentAdminTopics: (viewerId) => ["content", "admin", "topics", viewerId],
+  contentAdminTags: (viewerId) => ["content", "admin", "tags", viewerId],
   doctorPatientOverview: (userId, patientId) => [
     "doctor",
     "patients",
@@ -730,6 +768,130 @@ export function useOpenDoctorThread() {
         queryKey: ["support", "tickets", viewerId],
       });
     },
+  });
+}
+
+/** OPS-090 — admin article list (server-side filters + pagination only). */
+export function useAdminArticles(params = {}) {
+  const viewerId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.contentAdminArticles(viewerId, params),
+    queryFn: async () => (await listAdminArticles(params)).data,
+    enabled: viewerId !== "anonymous",
+    placeholderData: (previous) => previous,
+  });
+}
+
+/** OPS-090 — one assembled article (links + sources + lifecycle state). */
+export function useAdminArticle(id) {
+  const viewerId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.contentAdminArticle(viewerId, id),
+    queryFn: async () => (await getAdminArticle(id)).data,
+    enabled: viewerId !== "anonymous" && Boolean(id),
+  });
+}
+
+/** OPS-090 — the article's audit trail (read-only, existing audit rows). */
+export function useAdminArticleAudit(id) {
+  const viewerId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.contentAdminArticleAudit(viewerId, id),
+    queryFn: async () => (await getAdminArticleAudit(id)).data,
+    enabled: viewerId !== "anonymous" && Boolean(id),
+  });
+}
+
+/** OPS-090 — topic/tag options for the editor pickers (small admin lists). */
+export function useAdminTopics() {
+  const viewerId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.contentAdminTopics(viewerId),
+    queryFn: async () => (await listAdminTopics()).data,
+    enabled: viewerId !== "anonymous",
+  });
+}
+
+export function useAdminTags() {
+  const viewerId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.contentAdminTags(viewerId),
+    queryFn: async () => (await listAdminTags()).data,
+    enabled: viewerId !== "anonymous",
+  });
+}
+
+function useContentArticleInvalidation(viewerId, id) {
+  const queryClient = useQueryClient();
+  return () => {
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.contentAdminArticle(viewerId, id),
+    });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.contentAdminArticleAudit(viewerId, id),
+    });
+    queryClient.invalidateQueries({
+      queryKey: ["content", "admin", "articles", viewerId],
+    });
+  };
+}
+
+/** OPS-090 — create (DTO-exact). Refetches the list after success. */
+export function useCreateAdminArticle() {
+  const viewerId = useSessionScope();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dto) => createAdminArticle(dto).then((r) => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["content", "admin", "articles", viewerId],
+      });
+    },
+  });
+}
+
+/** OPS-090 — save (UpdateArticleDto). Authoritative refetch after success. */
+export function useUpdateAdminArticle(id) {
+  const viewerId = useSessionScope();
+  const invalidate = useContentArticleInvalidation(viewerId, id);
+  return useMutation({
+    mutationFn: (dto) => updateAdminArticle(id, dto).then((r) => r.data),
+    onSuccess: () => invalidate(),
+  });
+}
+
+/**
+ * OPS-090 — lifecycle transitions are NEVER optimistic: mutate → authoritative
+ * refetch → render. No automatic retry (a 409/invalid transition is surfaced
+ * as-is and the article is refetched so the UI shows the SERVER's state).
+ */
+export function useChangeAdminArticleStatus(id) {
+  const viewerId = useSessionScope();
+  const invalidate = useContentArticleInvalidation(viewerId, id);
+  return useMutation({
+    mutationFn: (payload) =>
+      changeAdminArticleStatus(id, payload).then((r) => r.data),
+    onSuccess: () => invalidate(),
+    onError: () => invalidate(), // reflect the authoritative state after a refusal too
+  });
+}
+
+/** OPS-090 — scheduling (ScheduleArticleDto), same non-optimistic rule. */
+export function useScheduleAdminArticle(id) {
+  const viewerId = useSessionScope();
+  const invalidate = useContentArticleInvalidation(viewerId, id);
+  return useMutation({
+    mutationFn: (payload) =>
+      scheduleAdminArticle(id, payload).then((r) => r.data),
+    onSuccess: () => invalidate(),
+    onError: () => invalidate(),
+  });
+}
+
+/** OPS-090 — dry-run the publish gate (no state change, result shown only). */
+export function useAdminArticleQualityGate(id) {
+  return useMutation({
+    mutationFn: () => runAdminArticleQualityGate(id).then((r) => r.data),
   });
 }
 

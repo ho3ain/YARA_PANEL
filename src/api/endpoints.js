@@ -120,6 +120,24 @@ export const ENDPOINTS = {
     },
   },
 
+  // OPS-090 — the admin CONTENT workspace consumes the EXISTING content
+  // platform routes (backend is the source of truth; zero parallel API).
+  // Authorization is server-side `@Roles(ADMIN)` on the whole content admin
+  // controller — the repo defines NO `content.*` permission codes, so the
+  // panel gates navigation by role only (never as authorization).
+  contentAdmin: {
+    articlesList: { method: "GET", path: "/content/admin/articles" },
+    articleDetail: { method: "GET", path: "/content/admin/articles/{id}" },
+    articleCreate: { method: "POST", path: "/content/admin/articles" },
+    articleUpdate: { method: "POST", path: "/content/admin/articles/{id}" },
+    articleStatus: { method: "POST", path: "/content/admin/articles/{id}/status" },
+    articleSchedule: { method: "POST", path: "/content/admin/articles/{id}/schedule" },
+    articleQualityGate: { method: "POST", path: "/content/admin/articles/{id}/quality-gate" },
+    articleAudit: { method: "GET", path: "/content/admin/articles/{id}/audit" },
+    topicsList: { method: "GET", path: "/content/admin/topics" },
+    tagsList: { method: "GET", path: "/content/admin/tags" },
+  },
+
   admin: {
     overview: { method: "GET", path: "/admin/overview" },
     // OPS-054 — Admin support management. Categories ride the canonical

@@ -165,3 +165,129 @@ export function listAdminTreatmentStages() {
 export function createAdminTreatmentStage(dto) {
   return request(ENDPOINTS.contentAdmin.treatmentStageCreate, { data: dto });
 }
+
+// ---------------------------------------------------------------------------
+// OPS-092 — segments / journeys / campaigns admin. The panel SERIALIZES the
+// backend's audience DSL (op AND/OR/NOT tree over leaf {fact,value} nodes);
+// it never evaluates, counts or validates eligibility client-side — the
+// server's /audience-rules/validate, /estimate and activation gate are the
+// only decision makers, and estimates are displayed verbatim, never recomputed.
+// ---------------------------------------------------------------------------
+
+/** GET /content/admin/segments?enabled_only&page&per_page (server pagination). */
+export function listAdminSegments({ enabledOnly, page = 1, perPage = 20 } = {}) {
+  return request(ENDPOINTS.contentAdmin.segmentsList, {
+    query: {
+      page,
+      per_page: Math.min(Math.max(perPage, 1), 100),
+      ...(enabledOnly === true ? { enabled_only: "true" } : {}),
+    },
+  });
+}
+
+/**
+ * POST /content/admin/segments — upsert (UpsertSegmentDto). rule is sent
+ * EXACTLY as serialized by the builder; the backend validates the DSL.
+ */
+export function upsertAdminSegment(dto) {
+  return request(ENDPOINTS.contentAdmin.segmentUpsert, { data: dto });
+}
+
+/** GET /content/admin/segments/{id} — {segment, estimate, usage}. */
+export function getAdminSegment(id) {
+  return request(ENDPOINTS.contentAdmin.segmentDetail, { params: { id } });
+}
+
+/** POST /content/admin/segments/{id}/estimate — authoritative recount (throttled). */
+export function estimateAdminSegment(id) {
+  return request(ENDPOINTS.contentAdmin.segmentEstimate, { params: { id } });
+}
+
+/** DELETE /content/admin/segments/{id} — refused while referenced ({deleted:false,reason}). */
+export function deleteAdminSegment(id) {
+  return request(ENDPOINTS.contentAdmin.segmentDelete, { params: { id } });
+}
+
+/** GET /content/admin/journeys — newest ≤100 (server-capped list). */
+export function listAdminJourneys() {
+  return request(ENDPOINTS.contentAdmin.journeysList);
+}
+
+/** POST /content/admin/journeys — create DRAFT (CreateJourneyDto). */
+export function createAdminJourney(dto) {
+  return request(ENDPOINTS.contentAdmin.journeyCreate, { data: dto });
+}
+
+/** GET /content/admin/journeys/{id} — {journey, steps}. */
+export function getAdminJourney(id) {
+  return request(ENDPOINTS.contentAdmin.journeyDetail, { params: { id } });
+}
+
+/** POST /content/admin/journeys/{id}/steps — CreateJourneyStepDto. */
+export function addAdminJourneyStep(id, dto) {
+  return request(ENDPOINTS.contentAdmin.journeyStepAdd, {
+    params: { id },
+    data: dto,
+  });
+}
+
+/** POST /content/admin/journeys/{id}/publish — server refuses with <1 step. */
+export function publishAdminJourney(id) {
+  return request(ENDPOINTS.contentAdmin.journeyPublish, { params: { id } });
+}
+
+/** GET /content/admin/campaigns?status&placement&page&per_page. */
+export function listAdminCampaigns({ status, placement, page = 1, perPage = 20 } = {}) {
+  return request(ENDPOINTS.contentAdmin.campaignsList, {
+    query: {
+      page,
+      per_page: Math.min(Math.max(perPage, 1), 100),
+      ...(status ? { status } : {}),
+      ...(placement ? { placement } : {}),
+    },
+  });
+}
+
+/** POST /content/admin/campaigns — created as DRAFT (status refused by the server). */
+export function createAdminCampaign(dto) {
+  return request(ENDPOINTS.contentAdmin.campaignCreate, { data: dto });
+}
+
+/** GET /content/admin/campaigns/{id} — {campaign, audience, estimate, activation}. */
+export function getAdminCampaign(id) {
+  return request(ENDPOINTS.contentAdmin.campaignDetail, { params: { id } });
+}
+
+/** POST /content/admin/campaigns/{id} — UpdateCampaignDto. */
+export function updateAdminCampaign(id, dto) {
+  return request(ENDPOINTS.contentAdmin.campaignUpdate, {
+    params: { id },
+    data: dto,
+  });
+}
+
+/** POST /content/admin/campaigns/{id}/schedule — ScheduleCampaignDto. */
+export function scheduleAdminCampaign(id, dto) {
+  return request(ENDPOINTS.contentAdmin.campaignSchedule, {
+    params: { id },
+    data: dto,
+  });
+}
+
+/** POST /content/admin/campaigns/{id}/status — the ONLY path to ACTIVE (server gate). */
+export function changeAdminCampaignStatus(id, { status, note }) {
+  return request(ENDPOINTS.contentAdmin.campaignStatus, {
+    params: { id },
+    data: { status, ...(note ? { note } : {}) },
+  });
+}
+
+/** GET /content/admin/campaigns/{id}/analytics — REAL telemetry, displayed as-is. */
+export function getAdminCampaignAnalytics(id) {
+  return request(ENDPOINTS.contentAdmin.campaignAnalytics, { params: { id } });
+}
+
+/** POST /content/admin/campaigns/activation/run — run the activation sweep now. */
+export function runAdminCampaignActivation() {
+  return request(ENDPOINTS.contentAdmin.campaignActivationRun, { data: {} });
+}

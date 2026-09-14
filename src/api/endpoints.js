@@ -154,6 +154,50 @@ export const ENDPOINTS = {
       method: "POST",
       path: "/content/admin/treatment-stages",
     },
+
+    // OPS-092 — segments / journeys / campaigns: PURE consumer surfaces, all
+    // pre-existing backend routes (zero parallel API, zero invented fields).
+    segmentsList: { method: "GET", path: "/content/admin/segments" },
+    segmentUpsert: { method: "POST", path: "/content/admin/segments" },
+    segmentDetail: { method: "GET", path: "/content/admin/segments/{id}" },
+    segmentEstimate: {
+      method: "POST",
+      path: "/content/admin/segments/{id}/estimate",
+    },
+    segmentDelete: { method: "DELETE", path: "/content/admin/segments/{id}" },
+
+    journeysList: { method: "GET", path: "/content/admin/journeys" },
+    journeyCreate: { method: "POST", path: "/content/admin/journeys" },
+    journeyDetail: { method: "GET", path: "/content/admin/journeys/{id}" },
+    journeyStepAdd: {
+      method: "POST",
+      path: "/content/admin/journeys/{id}/steps",
+    },
+    journeyPublish: {
+      method: "POST",
+      path: "/content/admin/journeys/{id}/publish",
+    },
+
+    campaignsList: { method: "GET", path: "/content/admin/campaigns" },
+    campaignCreate: { method: "POST", path: "/content/admin/campaigns" },
+    campaignDetail: { method: "GET", path: "/content/admin/campaigns/{id}" },
+    campaignUpdate: { method: "POST", path: "/content/admin/campaigns/{id}" },
+    campaignSchedule: {
+      method: "POST",
+      path: "/content/admin/campaigns/{id}/schedule",
+    },
+    campaignStatus: {
+      method: "POST",
+      path: "/content/admin/campaigns/{id}/status",
+    },
+    campaignAnalytics: {
+      method: "GET",
+      path: "/content/admin/campaigns/{id}/analytics",
+    },
+    campaignActivationRun: {
+      method: "POST",
+      path: "/content/admin/campaigns/activation/run",
+    },
   },
 
   admin: {

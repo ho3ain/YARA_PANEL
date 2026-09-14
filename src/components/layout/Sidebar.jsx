@@ -6,6 +6,9 @@ import SupportAgentIcon from "@mui/icons-material/SupportAgent";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import ArticleIcon from "@mui/icons-material/Article";
 import CategoryIcon from "@mui/icons-material/Category";
+import GroupWorkIcon from "@mui/icons-material/GroupWork";
+import TimelineIcon from "@mui/icons-material/Timeline";
+import CampaignIcon from "@mui/icons-material/Campaign";
 import AddIcon from "@mui/icons-material/Add";
 import LocalPharmacyIcon from "@mui/icons-material/LocalPharmacy";
 import PersonIcon from "@mui/icons-material/Person";
@@ -68,6 +71,9 @@ const NAV_BY_WORKSPACE = {
     { label: "کاربران", path: "/admin/users", icon: <PeopleIcon fontSize="small" /> },
     { label: "مقاله‌ها", path: "/admin/content", icon: <ArticleIcon fontSize="small" /> },
     { label: "تاکسونومی", path: "/admin/content/taxonomy", icon: <CategoryIcon fontSize="small" /> },
+    { label: "سگمنت‌ها", path: "/admin/content/segments", icon: <GroupWorkIcon fontSize="small" /> },
+    { label: "سفرهای سلامت", path: "/admin/content/journeys", icon: <TimelineIcon fontSize="small" /> },
+    { label: "کمپین‌ها", path: "/admin/content/campaigns", icon: <CampaignIcon fontSize="small" /> },
     { label: "حسابرسی", path: "/admin/audit", icon: <FactCheckIcon fontSize="small" /> },
     { label: "سازمان‌ها", path: "/admin/organizations", icon: <AccountBalanceIcon fontSize="small" /> },
     { label: "صف تأیید", path: "/admin/verifications", icon: <VerifiedIcon fontSize="small" /> },

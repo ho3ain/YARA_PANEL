@@ -40,25 +40,42 @@ import {
   openDoctorThread,
 } from "./doctorApi";
 import {
+  addAdminJourneyStep,
   changeAdminArticleStatus,
+  changeAdminCampaignStatus,
   createAdminArticle,
+  createAdminCampaign,
   createAdminHealthGoal,
+  createAdminJourney,
   createAdminTag,
   createAdminTopic,
   createAdminTreatmentStage,
+  deleteAdminSegment,
   deleteAdminTopic,
+  estimateAdminSegment,
   getAdminArticle,
   getAdminArticleAudit,
+  getAdminCampaign,
+  getAdminCampaignAnalytics,
+  getAdminJourney,
+  getAdminSegment,
   getAdminTaxonomyLimits,
   listAdminArticles,
+  listAdminCampaigns,
   listAdminHealthGoals,
+  listAdminJourneys,
+  listAdminSegments,
   listAdminTags,
   listAdminTopics,
   listAdminTreatmentStages,
+  publishAdminJourney,
   runAdminArticleQualityGate,
+  runAdminCampaignActivation,
   scheduleAdminArticle,
+  scheduleAdminCampaign,
   updateAdminArticle,
   updateAdminTopic,
+  upsertAdminSegment,
 } from "./contentAdminApi";
 import { listBranches } from "./pharmacyApi";
 import { getUnreadCount } from "./notificationApi";
@@ -169,6 +186,50 @@ export const queryKeys = {
     "admin",
     "treatment-stages",
     viewerId,
+  ],
+  // OPS-092 — segments / journeys / campaigns (admin, server-paginated).
+  contentAdminSegments: (viewerId, params) => [
+    "content",
+    "admin",
+    "segments",
+    viewerId,
+    params,
+  ],
+  contentAdminSegment: (viewerId, id) => [
+    "content",
+    "admin",
+    "segment",
+    viewerId,
+    id,
+  ],
+  contentAdminJourneys: (viewerId) => ["content", "admin", "journeys", viewerId],
+  contentAdminJourney: (viewerId, id) => [
+    "content",
+    "admin",
+    "journey",
+    viewerId,
+    id,
+  ],
+  contentAdminCampaigns: (viewerId, params) => [
+    "content",
+    "admin",
+    "campaigns",
+    viewerId,
+    params,
+  ],
+  contentAdminCampaign: (viewerId, id) => [
+    "content",
+    "admin",
+    "campaign",
+    viewerId,
+    id,
+  ],
+  contentAdminCampaignAnalytics: (viewerId, id) => [
+    "content",
+    "admin",
+    "campaign-analytics",
+    viewerId,
+    id,
   ],
   doctorPatientOverview: (userId, patientId) => [
     "doctor",
@@ -966,6 +1027,219 @@ export function useCreateAdminTreatmentStage() {
   return useTaxonomyMutation((dto) =>
     createAdminTreatmentStage(dto).then((r) => r.data),
   );
+}
+
+// ---------------------------------------------------------------------------
+// OPS-092 — segment / journey / campaign hooks. Same invariants as OPS-090:
+// server pagination, no optimistic lifecycle, estimates and analytics are
+// displayed exactly as the backend returns them (never recomputed).
+// ---------------------------------------------------------------------------
+
+export function useAdminSegments(params = {}) {
+  const viewerId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.contentAdminSegments(viewerId, params),
+    queryFn: async () => (await listAdminSegments(params)).data,
+    enabled: viewerId !== "anonymous",
+    placeholderData: (previous) => previous,
+  });
+}
+
+export function useAdminSegment(id) {
+  const viewerId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.contentAdminSegment(viewerId, id),
+    queryFn: async () => (await getAdminSegment(id)).data,
+    enabled: viewerId !== "anonymous" && Boolean(id),
+  });
+}
+
+export function useUpsertAdminSegment() {
+  const viewerId = useSessionScope();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dto) => upsertAdminSegment(dto).then((r) => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["content", "admin", "segments", viewerId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["content", "admin", "segment", viewerId],
+      });
+    },
+  });
+}
+
+export function useEstimateAdminSegment(id) {
+  const viewerId = useSessionScope();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => estimateAdminSegment(id).then((r) => r.data),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.contentAdminSegment(viewerId, id),
+      }),
+  });
+}
+
+export function useDeleteAdminSegment() {
+  const viewerId = useSessionScope();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id }) => deleteAdminSegment(id).then((r) => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["content", "admin", "segments", viewerId],
+      });
+    },
+  });
+}
+
+export function useAdminJourneys() {
+  const viewerId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.contentAdminJourneys(viewerId),
+    queryFn: async () => (await listAdminJourneys()).data,
+    enabled: viewerId !== "anonymous",
+  });
+}
+
+export function useAdminJourney(id) {
+  const viewerId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.contentAdminJourney(viewerId, id),
+    queryFn: async () => (await getAdminJourney(id)).data,
+    enabled: viewerId !== "anonymous" && Boolean(id),
+  });
+}
+
+function useJourneyInvalidation(viewerId, id) {
+  const queryClient = useQueryClient();
+  return () => {
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.contentAdminJourney(viewerId, id),
+    });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.contentAdminJourneys(viewerId),
+    });
+  };
+}
+
+export function useCreateAdminJourney() {
+  const viewerId = useSessionScope();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dto) => createAdminJourney(dto).then((r) => r.data),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.contentAdminJourneys(viewerId),
+      }),
+  });
+}
+
+export function useAddAdminJourneyStep(id) {
+  const invalidate = useJourneyInvalidation(useSessionScope(), id);
+  return useMutation({
+    mutationFn: (dto) => addAdminJourneyStep(id, dto).then((r) => r.data),
+    onSuccess: () => invalidate(),
+  });
+}
+
+/** Publish is server-gated (≥1 step); the refusal is surfaced, never optimistic. */
+export function usePublishAdminJourney(id) {
+  const invalidate = useJourneyInvalidation(useSessionScope(), id);
+  return useMutation({
+    mutationFn: () => publishAdminJourney(id).then((r) => r.data),
+    onSuccess: () => invalidate(),
+    onError: () => invalidate(),
+  });
+}
+
+export function useAdminCampaigns(params = {}) {
+  const viewerId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.contentAdminCampaigns(viewerId, params),
+    queryFn: async () => (await listAdminCampaigns(params)).data,
+    enabled: viewerId !== "anonymous",
+    placeholderData: (previous) => previous,
+  });
+}
+
+export function useAdminCampaign(id) {
+  const viewerId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.contentAdminCampaign(viewerId, id),
+    queryFn: async () => (await getAdminCampaign(id)).data,
+    enabled: viewerId !== "anonymous" && Boolean(id),
+  });
+}
+
+export function useAdminCampaignAnalytics(id) {
+  const viewerId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.contentAdminCampaignAnalytics(viewerId, id),
+    queryFn: async () => (await getAdminCampaignAnalytics(id)).data,
+    enabled: viewerId !== "anonymous" && Boolean(id),
+  });
+}
+
+export function useCreateAdminCampaign() {
+  const viewerId = useSessionScope();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dto) => createAdminCampaign(dto).then((r) => r.data),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: ["content", "admin", "campaigns", viewerId],
+      }),
+  });
+}
+
+export function useChangeAdminCampaignStatus(id) {
+  const viewerId = useSessionScope();
+  const queryClient = useQueryClient();
+  const invalidate = () => {
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.contentAdminCampaign(viewerId, id),
+    });
+    queryClient.invalidateQueries({
+      queryKey: ["content", "admin", "campaigns", viewerId],
+    });
+  };
+  return useMutation({
+    mutationFn: (payload) =>
+      changeAdminCampaignStatus(id, payload).then((r) => r.data),
+    onSuccess: invalidate,
+    onError: invalidate, // reflect the authoritative state after a refusal
+  });
+}
+
+export function useScheduleAdminCampaign(id) {
+  const viewerId = useSessionScope();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dto) => scheduleAdminCampaign(id, dto).then((r) => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.contentAdminCampaign(viewerId, id),
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["content", "admin", "campaigns", viewerId],
+      });
+    },
+  });
+}
+
+export function useRunAdminCampaignActivation() {
+  const viewerId = useSessionScope();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => runAdminCampaignActivation().then((r) => r.data),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: ["content", "admin", "campaigns", viewerId],
+      }),
+  });
 }
 
 /** OPS-090 — create (DTO-exact). Refetches the list after success. */

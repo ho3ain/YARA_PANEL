@@ -33,6 +33,9 @@ import SupportAdminPage from "../pages/admin/SupportAdminPage";
 import AdminArticlesPage from "../pages/admin/content/AdminArticlesPage";
 import AdminArticleDetailPage from "../pages/admin/content/AdminArticleDetailPage";
 import AdminTaxonomyPage from "../pages/admin/content/AdminTaxonomyPage";
+import AdminSegmentsPage from "../pages/admin/content/AdminSegmentsPage";
+import AdminJourneysPage from "../pages/admin/content/AdminJourneysPage";
+import AdminCampaignsPage from "../pages/admin/content/AdminCampaignsPage";
 import AdminVerificationQueuePage from "../pages/Admin/AdminVerificationQueuePage";
 
 import ForbiddenPage from "../pages/Errors/ForbiddenPage";
@@ -112,6 +115,30 @@ export default function AppRouter() {
             element={
               <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
                 <AdminArticleDetailPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/admin/content/segments"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <AdminSegmentsPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/admin/content/journeys"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <AdminJourneysPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/admin/content/campaigns"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <AdminCampaignsPage />
               </RequireRole>
             }
           />

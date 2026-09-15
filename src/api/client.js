@@ -1,5 +1,7 @@
 import axios from "axios";
 
+import { captureApiError } from "./diagnostics";
+
 /**
  * The ONE API client of the Operations Panel (OPS-022).
  *
@@ -136,7 +138,14 @@ function createApiClient() {
           clearSessionTokens();
           sessionExpired();
         }
-        return Promise.reject(normalizeApiError(error));
+        // OPS-124.6: unexpected API outcomes (5xx, network failure) become
+        // diagnostic events carrying the backend X-Request-Id. Expected 4xx
+        // flows stay user-facing errors, not telemetry.
+        const normalized = normalizeApiError(error);
+        if (status === undefined || status >= 500) {
+          captureApiError(normalized, { action: path || undefined });
+        }
+        return Promise.reject(normalized);
       }
 
       originalRequest._retried = true;

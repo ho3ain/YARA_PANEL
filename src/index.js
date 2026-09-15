@@ -8,6 +8,11 @@ import { queryClient } from "./app/queryClient";
 import DesignSystemProvider from "./app/DesignSystemProvider";
 
 import "./index.css";
+import { installGlobalDiagnostics } from "./api/diagnostics";
+
+// OPS-124.6: global JS errors + unhandled rejections become diagnostic
+// events (bounded local buffer; render crashes report via ErrorBoundary).
+installGlobalDiagnostics();
 
 const root = ReactDOM.createRoot(
   document.getElementById("root")

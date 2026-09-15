@@ -1,6 +1,8 @@
 import { Component } from "react";
 import { Box, Typography, Button } from "@mui/material";
 
+import { captureRenderError } from "../../api/diagnostics";
+
 /**
  * Error boundary for the shared shell: a crashed screen must show an honest
  * recovery state, never a white page and never silent swallowing.
@@ -15,10 +17,10 @@ export default class ErrorBoundary extends Component {
     return { hasError: true };
   }
 
-  componentDidCatch(error) {
-    // Intentionally minimal: the panel has no client telemetry sink yet
-    // (roadmap §14A keeps observability a later phase). Surface to console.
-    console.error("UI crashed:", error);
+  componentDidCatch(error, info) {
+    // OPS-124.6: the crash becomes a structured diagnostic event (route,
+    // message, component stack — no props, no payloads, no tokens).
+    captureRenderError(error, info);
   }
 
   render() {

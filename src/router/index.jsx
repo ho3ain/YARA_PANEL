@@ -44,6 +44,7 @@ import ForbiddenPage from "../pages/Errors/ForbiddenPage";
 import NotFoundPage from "../pages/Errors/NotFoundPage";
 
 import OperationsShell from "../layouts/OperationsShell";
+import HelpPage from "../pages/Help/HelpPage";
 import { RequireAuth, RequireRole, RequirePermission } from "./guards";
 import { WORKSPACES, defaultWorkspacePath } from "../auth/access";
 import { useAuth } from "../context/AuthContext";
@@ -75,6 +76,7 @@ export default function AppRouter() {
 
         {/* The ONE authenticated shell with four guarded workspaces */}
         <Route element={<RequireAuth><OperationsShell /></RequireAuth>}>
+          <Route path="/help" element={<HelpPage />} />
           <Route path="/" element={<HomeRedirect />} />
 
           <Route

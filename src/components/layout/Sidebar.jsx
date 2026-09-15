@@ -104,7 +104,13 @@ export default function Sidebar() {
   // signed-in role may actually enter (the route guard re-checks anyway).
   const workspaceKey = location.pathname.split("/")[1];
   const roleAllowedHere = workspacesForRole(user?.role).some((w) => w.key === workspaceKey);
-  const items = roleAllowedHere ? NAV_BY_WORKSPACE[workspaceKey] ?? [] : [];
+  // OPS-123.7: راهنما در همهٔ کارپوشه‌ها — صفحه‌ای با منابع واقعی، نه placehobder.
+  const items = roleAllowedHere
+    ? [
+        ...(NAV_BY_WORKSPACE[workspaceKey] ?? []),
+        { label: "راهنما", path: "/help", icon: <HelpOutlineIcon fontSize="small" /> },
+      ]
+    : [];
 
   return (
     <div className="w-64 h-screen bg-white border-r flex flex-col">

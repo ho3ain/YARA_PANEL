@@ -64,11 +64,11 @@ describe("AdminTaxonomyPage (OPS-091)", () => {
 
     // "قلب و عروق" appears as its own row AND as nutrition's parent cell
     expect((await screen.findAllByText("قلب و عروق")).length).toBe(2);
-    const nutritionRow = screen.getByText("تغذیه").closest("tr");
+    const nutritionRow = screen.getByRole("row", { name: /تغذیه/ });
     expect(within(nutritionRow).getByText("قلب و عروق")).toBeInTheDocument();
     expect(within(nutritionRow).getByText("غیرفعال")).toBeInTheDocument();
     // the SYSTEM topic's delete is dead by server rule; the user topic's is live
-    const systemRow = screen.getByText("cardio").closest("tr");
+    const systemRow = screen.getByRole("row", { name: /cardio/ });
     expect(within(systemRow).getByRole("button", { name: "حذف" })).toBeDisabled();
     expect(
       within(nutritionRow).getByRole("button", { name: "حذف" }),
@@ -107,7 +107,7 @@ describe("AdminTaxonomyPage (OPS-091)", () => {
     renderWithAuth(<AdminTaxonomyPage />, { user: anAdmin() });
     await screen.findByText("تغذیه");
 
-    const row = screen.getByText("تغذیه").closest("tr");
+    const row = screen.getByRole("row", { name: /تغذیه/ });
     await userEvent.click(within(row).getByRole("button", { name: "ویرایش" }));
 
     const dialog = screen.getByRole("dialog");
@@ -140,7 +140,7 @@ describe("AdminTaxonomyPage (OPS-091)", () => {
     renderWithAuth(<AdminTaxonomyPage />, { user: anAdmin() });
     await screen.findByText("تغذیه");
 
-    const row = screen.getByText("تغذیه").closest("tr");
+    const row = screen.getByRole("row", { name: /تغذیه/ });
     await userEvent.click(within(row).getByRole("button", { name: "حذف" }));
 
     expect(

@@ -13,6 +13,15 @@ import { theme } from "../theme";
  * whose stylis pipeline mirrors component styles for direction: rtl, applied
  * on top of the rtl-direction theme. Deterministic cache key keeps styles
  * stable across the app.
+ *
+ * Build note: `stylis-plugin-rtl@2.1.1` ships `dist/stylis-rtl.js.map` whose
+ * `sources` point at `../src/stylis-rtl.ts`, a file that is not in the published
+ * tarball, and it has no `sourcesContent`. Webpack's source-map-loader therefore
+ * prints "Failed to parse source map … stylis-rtl.ts: ENOENT" on every
+ * production build. The warning is cosmetic (exit code 0, bundle unaffected) and
+ * upstream has no newer release to fix it. It is NOT silenced with
+ * GENERATE_SOURCEMAP=false, because that would also throw away this panel's own
+ * production source maps. See README → "Known build warning".
  */
 const rtlCache = createCache({
   key: "muirtl",

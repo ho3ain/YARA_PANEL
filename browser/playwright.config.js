@@ -6,7 +6,8 @@
  * No MSW, no route interception, no fixture JSON — if the backend is not
  * up, the suite fails (that is the contract).
  *
- * Run (from salamat_panel):
+ * Run (from salamat_panel), with this repo's dev server already up on 3001
+ * (`npm start` — see scripts/start.js, which defaults PORT to 3001):
  *   E2E_API_URL=http://127.0.0.1:3300 npm run test:browser
  *
  * The environment must provide the same DB the backend uses so the
@@ -26,7 +27,7 @@ module.exports = defineConfig({
   reporter: [["list"]],
   use: {
     headless: true,
-    baseURL: process.env.E2E_PANEL_URL ?? "http://127.0.0.1:3000",
+    baseURL: process.env.E2E_PANEL_URL ?? "http://127.0.0.1:3001",
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
   },

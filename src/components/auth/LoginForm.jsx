@@ -51,14 +51,18 @@ export default function LoginForm() {
       // ✅ دریافت اطلاعات کاربر
       await loadUser();
 
-      // ✅ رفتن به داشبورد
-      navigate("/dashboard");
+      // رفتن به فضای کاری خودِ کاربر. «/» همان HomeRedirect روتر است که با
+      // defaultWorkspacePath(user.role) مقصد را انتخاب می‌کند؛ پیش از این اینجا
+      // "/dashboard" سخت‌نویسی شده بود که یک alias قدیمی و ثابت به «/pharmacy»
+      // است، در نتیجه admin/support/doctor بعد از ورود موفق روی صفحهٔ
+      // «۴۰۳ دسترسی مجاز نیست» فرود می‌آمدند (فقط داروخانه‌دار درست می‌رسید).
+      navigate("/");
 
     } catch (err) {
 
       const msg =
         err?.response?.data?.message ||
-        "Invalid email or password";
+        "ایمیل یا رمز عبور نادرست است.";
 
       setErrors({ general: msg });
 
@@ -85,12 +89,12 @@ export default function LoginForm() {
       }}
     >
       <Typography variant="h5" textAlign="center">
-        Login
+        ورود
       </Typography>
 
       <TextField
         name="email"
-        label="Email"
+        label="ایمیل"
         value={form.email}
         onChange={handleChange}
         required
@@ -99,7 +103,7 @@ export default function LoginForm() {
 
       <TextField
         name="password"
-        label="Password"
+        label="رمز عبور"
         type="password"
         value={form.password}
         onChange={handleChange}
@@ -125,7 +129,7 @@ export default function LoginForm() {
       >
         {loading
           ? <CircularProgress size={22} color="inherit" />
-          : "Login"}
+          : "ورود"}
       </Button>
     </Box>
   );

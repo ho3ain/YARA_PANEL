@@ -176,4 +176,48 @@ describe('repository import and route invariants', () => {
     expect(jsxComponents.length).toBeGreaterThan(30);
     expect(undefinedComponents).toEqual([]);
   });
+
+  it('labels every static route segment in Persian for the breadcrumb trail', () => {
+    // OperationsShell's breadcrumb falls back to the RAW URL fragment for any
+    // segment it does not know, which is how "analytics", "notifications" and a
+    // bare UUID ended up rendered inside a Persian-first RTL panel. Read the
+    // real label map and the real route table, then require full coverage.
+    const shellSource = fs.readFileSync(
+      path.join(repoRoot, 'src/layouts/OperationsShell.jsx'),
+      'utf8',
+    );
+    const mapBlock = shellSource.match(/export const SEGMENT_LABELS = \{([\s\S]*?)\n\};/);
+    expect(mapBlock).not.toBeNull();
+    const labels = new Set([...mapBlock[1].matchAll(/^\s{2}"?([\w-]+)"?:/gm)].map((m) => m[1]));
+    expect(labels.size).toBeGreaterThan(25);
+
+    const staticSegments = new Set();
+    // `/login` and `/register` are PUBLIC routes and `*` is the NotFound
+    // catch-all: none of them renders inside OperationsShell, so none of them
+    // can produce a breadcrumb crumb. Everything else must be labelled.
+    const outsideTheShell = new Set(["/login", "/register", "*"]);
+    for (const route of declaredRoutes) {
+      if (outsideTheShell.has(route)) continue;
+      for (const segment of route.split('/').filter(Boolean)) {
+        if (segment.startsWith(':')) continue; // dynamic: rendered as «جزئیات»
+        staticSegments.add(segment);
+      }
+    }
+    const unlabelled = [...staticSegments].filter((s) => !labels.has(s));
+    expect([...staticSegments].length).toBeGreaterThan(20);
+    expect(unlabelled).toEqual([]);
+  });
+
+  it('names identifier segments instead of echoing the raw id', () => {
+    const shellSource = fs.readFileSync(
+      path.join(repoRoot, 'src/layouts/OperationsShell.jsx'),
+      'utf8',
+    );
+    // The trail must have an explicit rule for id-like segments…
+    expect(shellSource).toMatch(/isIdSegment/);
+    expect(shellSource).toMatch(/جزئیات/);
+    // …and every dynamic route segment must be able to hit it (sanity: the
+    // router really does have id routes whose raw value would be a UUID).
+    expect(declaredRoutes.some((r) => /:(userId|id|ticketId|patientId|conversationId)/.test(r))).toBe(true);
+  });
 });

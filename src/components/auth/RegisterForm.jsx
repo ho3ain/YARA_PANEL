@@ -56,7 +56,7 @@ export default function RegisterForm() {
         ...prev,
         password:
           result.strength === "Weak"
-            ? "Password is too weak"
+            ? "رمز عبور بیش از حد ضعیف است."
             : "",
       }));
     }
@@ -93,7 +93,7 @@ export default function RegisterForm() {
 
       const msg =
         err?.response?.data?.message ||
-        "Registration failed";
+        "ثبت‌نام ناموفق بود.";
 
       setErrors({ general: msg });
 
@@ -126,7 +126,7 @@ export default function RegisterForm() {
 
         <TextField
           name="email"
-          label="Email"
+          label="ایمیل"
           value={form.email}
           onChange={handleChange}
           required
@@ -135,7 +135,7 @@ export default function RegisterForm() {
 
         <TextField
           name="phone_number"
-          label="Phone Number"
+          label="شمارهٔ موبایل"
           value={form.phone_number}
           onChange={handleChange}
           required
@@ -144,7 +144,7 @@ export default function RegisterForm() {
 
         <TextField
           name="password"
-          label="Password"
+          label="رمز عبور"
           type="password"
           value={form.password}
           onChange={handleChange}
@@ -171,7 +171,7 @@ export default function RegisterForm() {
         >
           {loading
             ? <CircularProgress size={24} color="inherit" />
-            : "Create Account"}
+            : "ساخت حساب کاربری"}
         </Button>
 
       </Box>
@@ -179,12 +179,12 @@ export default function RegisterForm() {
       <Dialog open={successOpen} onClose={handleContinue}>
 
         <DialogTitle>
-          Registration Successful 🎉
+          ثبت‌نام با موفقیت انجام شد
         </DialogTitle>
 
         <DialogContent>
           <Typography>
-            Your pharmacist account has been created successfully.
+            حساب داروخانه‌دار شما ساخته شد. برای تکمیل اطلاعات و ثبت شمارهٔ پروانه به پروفایل داروخانه بروید.
           </Typography>
         </DialogContent>
 
@@ -193,7 +193,7 @@ export default function RegisterForm() {
             onClick={handleContinue}
             variant="contained"
           >
-            Continue to Dashboard
+            ادامه و تکمیل پروفایل
           </Button>
         </DialogActions>
 

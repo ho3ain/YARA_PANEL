@@ -2,12 +2,24 @@ import { request } from "./http";
 import { ENDPOINTS } from "./endpoints";
 
 /**
+ * WIRE INVARIANT (see src/__repoChecks__/apiQueryParams.test.js):
+ * `request()`'s `params` option ONLY substitutes `{placeholder}` segments of the
+ * endpoint path — keys it cannot place are dropped without a word. Every admin
+ * endpoint below has a placeholder-free path and declares its filters as
+ * OpenAPI `in: query` parameters (openapi/openapi-v1.yaml, the same snapshot the
+ * backend gates with `openapi:check`), so they must travel in `query`.
+ * Passing them as `params` sent e.g. GET /admin/analytics/summary with no
+ * `workspace` at all → HTTP 400 ANALYTICS.WORKSPACE_NOT_ALLOWED, and made every
+ * admin list/export ignore its own filters and pagination.
+ */
+
+/**
  * OPS-030 — Admin Overview. Aggregate, non-PII operational counts; the
  * backend computes every number from real tables (no cache, no fabricated
  * values). `params`: { from?, to? } — inclusive ISO-8601 timestamps.
  */
 export const getAdminOverview = (params = {}) =>
-  request(ENDPOINTS.admin.overview, { params });
+  request(ENDPOINTS.admin.overview, { query: params });
 
 /**
  * OPS-102 — per-workspace operations analytics. `params`:
@@ -16,7 +28,7 @@ export const getAdminOverview = (params = {}) =>
  * numbers exactly as returned; it never recomputes or invents a metric.
  */
 export const getAdminAnalyticsSummary = (params) =>
-  request(ENDPOINTS.admin.analyticsSummary, { params });
+  request(ENDPOINTS.admin.analyticsSummary, { query: params });
 
 /**
  * OPS-031 — Admin users list. 1-based page/limit; bounded q search over
@@ -25,7 +37,7 @@ export const getAdminAnalyticsSummary = (params) =>
  * `params`: { page, limit, q?, role?, status?, created_from?, created_to? }.
  */
 export const listAdminUsers = (params = {}) =>
-  request(ENDPOINTS.admin.usersList, { params });
+  request(ENDPOINTS.admin.usersList, { query: params });
 
 /** OPS-032 — Admin User 360: identity/account/profile facts (users.read). */
 export const getAdminUser = (userId) =>
@@ -44,27 +56,27 @@ export const getAdminUserHealth = (userId, accessReason) =>
 
 /** OPS-033 — Audit Center: real audit rows, server-side filters/pagination. */
 export const listAdminAudit = (params = {}) =>
-  request(ENDPOINTS.admin.auditList, { params });
+  request(ENDPOINTS.admin.auditList, { query: params });
 
 /** OPS-033 — throttled CSV export (audit.export; 429 ⇒ AUDIT_EXPORT_THROTTLED). */
 export const exportAdminAudit = (params = {}) =>
-  request(ENDPOINTS.admin.auditExport, { params });
+  request(ENDPOINTS.admin.auditExport, { query: params });
 
 /** OPS-034 — organization roster (orgs.read; paged + filtered server-side). */
 export const listAdminOrganizations = (params = {}) =>
-  request(ENDPOINTS.admin.orgList, { params });
+  request(ENDPOINTS.admin.orgList, { query: params });
 
 /** OPS-034 — pharmacies roster with REAL branch/refill counts (orgs.read). */
 export const listAdminPharmacies = (params = {}) =>
-  request(ENDPOINTS.admin.pharmacyList, { params });
+  request(ENDPOINTS.admin.pharmacyList, { query: params });
 
 /** OPS-034 — doctors roster, work data only (orgs.read). */
 export const listAdminDoctors = (params = {}) =>
-  request(ENDPOINTS.admin.doctorList, { params });
+  request(ENDPOINTS.admin.doctorList, { query: params });
 
 /** OPS-034 — verification queue behind the dashboard alert (org.verify). */
 export const getAdminVerificationQueue = (params = {}) =>
-  request(ENDPOINTS.admin.verificationQueue, { params });
+  request(ENDPOINTS.admin.verificationQueue, { query: params });
 
 /**
  * OPS-034 — approve/reject a PENDING verification case (org.verify).

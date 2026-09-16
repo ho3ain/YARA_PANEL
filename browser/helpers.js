@@ -15,9 +15,9 @@ function actors() {
 /** Real form login against the real backend; the token lands in localStorage. */
 async function login(page, actor) {
   await page.goto("/login");
-  await page.getByLabel("Email").fill(actor.email);
-  await page.getByLabel("Password").fill(actor.password);
-  await page.getByRole("button", { name: "Login" }).click();
+  await page.getByLabel("ایمیل").fill(actor.email);
+  await page.getByLabel("رمز عبور").fill(actor.password);
+  await page.getByRole("button", { name: "ورود" }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
 }
 

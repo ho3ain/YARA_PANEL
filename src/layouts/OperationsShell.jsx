@@ -5,7 +5,17 @@ import Sidebar from "../components/layout/Sidebar";
 import Topbar from "../components/layout/Topbar";
 import ErrorBoundary from "../components/layout/ErrorBoundary";
 
-const SEGMENT_LABELS = {
+/**
+ * Persian label for every STATIC segment of the real route tree. Exported so
+ * src/__repoChecks__/importsAndRoutes.test.js can prove the router never grows a
+ * route whose breadcrumb would fall back to a raw English path fragment.
+ *
+ * Before this, only 9 segments were mapped and everything else rendered the raw
+ * URL fragment: /admin/analytics showed "analytics", /admin/notifications showed
+ * "notifications", /admin/users/<uuid> showed the bare UUID — inside an
+ * otherwise Persian-first RTL panel.
+ */
+export const SEGMENT_LABELS = {
   admin: "مدیریت پلتفرم",
   support: "پشتیبانی",
   pharmacy: "داروخانه",
@@ -15,18 +25,67 @@ const SEGMENT_LABELS = {
   "refill-requests": "درخواست‌های تمدید",
   "pharmacy-profile": "پروفایل داروخانه",
   "user-profile": "پروفایل کاربر",
+  users: "کاربران",
+  content: "محتوا",
+  articles: "مقاله‌ها",
+  new: "مقالهٔ جدید",
+  notifications: "اعلان‌ها",
+  analytics: "تحلیل عملیات",
+  segments: "سگمنت‌ها",
+  journeys: "سفرهای سلامت",
+  campaigns: "کمپین‌ها",
+  taxonomy: "تاکسونومی",
+  audit: "حسابرسی",
+  organizations: "سازمان‌ها",
+  verifications: "صف تأیید",
+  tickets: "تیکت‌ها",
+  faq: "پرسش‌های متداول",
+  patients: "بیماران",
+  messages: "گفتگوها",
+  profile: "پروفایل",
+  customers: "مشتریان",
+  staff: "کارکنان",
+  help: "راهنما",
+  dashboard: "داشبورد",
+  403: "دسترسی مجاز نیست",
 };
+
+/**
+ * Path-level overrides for the two cases where the same word means different
+ * things at different depths: `/support` is the support WORKSPACE while
+ * `/admin/support` is the admin's support-administration page (the sidebar calls
+ * it «مدیریت پشتیبانی»), and `/admin/content` is the content workspace whose
+ * landing list is the articles list.
+ */
+export const PATH_LABELS = {
+  "/admin/support": "مدیریت پشتیبانی",
+};
+
+/**
+ * Identifier segments (a UUID, a numeric id, a long slug) carry no meaning for
+ * orientation, so the trail names them «جزئیات» instead of echoing the raw id.
+ * The page itself still shows the entity's real identity.
+ */
+const ID_SEGMENT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function isIdSegment(segment) {
+  return ID_SEGMENT.test(segment) || /^\d+$/.test(segment) || /^[0-9a-f]{24,}$/i.test(segment);
+}
 
 function BreadcrumbTrail({ pathname }) {
   const segments = pathname.split("/").filter(Boolean);
 
   if (segments.length === 0) return null;
 
-  const crumbs = segments.map((segment, index) => ({
-    label: SEGMENT_LABELS[segment] ?? segment,
-    to: "/" + segments.slice(0, index + 1).join("/"),
-    isLast: index === segments.length - 1,
-  }));
+  const crumbs = segments.map((segment, index) => {
+    const to = "/" + segments.slice(0, index + 1).join("/");
+    return {
+      // deepest match wins: a path override, then the segment's own label, then
+      // «جزئیات» for an id, and only then the raw fragment.
+      label: PATH_LABELS[to] ?? SEGMENT_LABELS[segment] ?? (isIdSegment(segment) ? "جزئیات" : segment),
+      to,
+      isLast: index === segments.length - 1,
+    };
+  });
 
   return (
     <Breadcrumbs aria-label="مسیر صفحه" sx={{ mb: 2 }}>

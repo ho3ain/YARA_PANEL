@@ -11,11 +11,11 @@ export default function RegisterPage() {
         {/* Left Side */}
         <div className="hidden md:flex flex-col justify-center p-12 bg-gradient-to-br from-blue-600 to-indigo-600 text-white">
           <Typography variant="h4" fontWeight="bold" mb={2}>
-            Create Account
+            ساخت حساب کاربری
           </Typography>
 
           <Typography variant="body1" sx={{ opacity: 0.9 }}>
-            Join our healthcare platform and manage everything seamlessly.
+            ثبت‌نام داروخانه‌دار در پلتفرم سلامت یارا؛ پس از ساخت حساب، پروفایل داروخانه را کامل کنید.
           </Typography>
         </div>
 
@@ -27,7 +27,7 @@ export default function RegisterPage() {
             textAlign="center"
             mb={4}
           >
-            Pharmacist Registration
+            ثبت‌نام داروخانه‌دار
           </Typography>
 
           <RegisterForm role="pharmacist" />
@@ -39,12 +39,12 @@ export default function RegisterPage() {
             mt={3}
             color="text.secondary"
           >
-            Already have an account?{" "}
+            حساب کاربری دارید؟{" "}
             <Link
               to="/login"
               className="text-indigo-600 font-semibold hover:text-indigo-800 transition-colors"
             >
-              Sign in
+              ورود
             </Link>
           </Typography>
         </Box>

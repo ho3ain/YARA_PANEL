@@ -12,5 +12,12 @@ import { ENDPOINTS } from "./endpoints";
  */
 
 export function getNotificationChannelStatus() {
-  return request(ENDPOINTS.notificationChannelStatus);
+  // The registry entry lives in the `contentAdmin` group (endpoints.js, OPS-100
+  // block). It was referenced WITHOUT that group, so `endpoint` was `undefined`
+  // and buildPath() threw inside the React Query queryFn: the page could only
+  // ever render its error alert, never the real channel status. The page's unit
+  // test mocks this whole module, which is why the defect stayed invisible —
+  // src/__repoChecks__/apiQueryParams.test.js now resolves every ENDPOINTS
+  // reference in src against the registry so it cannot come back.
+  return request(ENDPOINTS.contentAdmin.notificationChannelStatus);
 }

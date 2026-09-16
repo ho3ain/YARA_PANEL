@@ -2,6 +2,66 @@
 
 No semantic versioning discipline; the manifest version is recorded verbatim.
 
+## Unreleased — build recovery: five real defects found by running the panel (2026-09-17)
+
+The reported nine `Module not found: ../pages/Admin/…` errors do not exist at HEAD (all nine files
+are committed and resolve; the symptom is a case-insensitive checkout losing files that commit
+`3fff3b0` deleted under the duplicate lowercase spelling). Running the panel for real against a real
+backend, PostgreSQL and a headless browser then exposed five defects no build could show:
+
+### Fixed
+- **Every admin filter was silently discarded (P1).** All nine `adminApi.js` functions passed their
+  parameters through `request()`'s `params` option, which only substitutes `{placeholder}` path
+  segments — their paths have none, so nothing reached the wire. `GET /admin/analytics/summary` lost
+  the REQUIRED `workspace` and the server answered 400 `ANALYTICS.WORKSPACE_NOT_ALLOWED` on every
+  load; the users/audit/organizations/pharmacies/doctors/verifications lists ignored search, filters
+  and pagination; the audit CSV export exported an UNFILTERED set while the UI showed a filtered one.
+  They now send `query`, exactly as `openapi/openapi-v1.yaml` declares (`in: query`).
+- **The Admin Notifications page could never load (P1).** `notificationAdminApi.js` referenced
+  `ENDPOINTS.notificationChannelStatus`, but the entry lives in the `contentAdmin` group, so the
+  endpoint was `undefined` and `buildPath()` threw inside the React Query `queryFn`: the page showed
+  its error alert forever. Its unit test mocks the whole API module, which is why nothing caught it.
+- **Three of four roles landed on «۴۰۳ دسترسی مجاز نیست» after a successful login (P1).** `LoginForm`
+  hard-coded `navigate("/dashboard")`, a legacy alias that always redirects to `/pharmacy`, so admin,
+  support and doctor were dropped into the pharmacy workspace's role gate (only a pharmacist arrived
+  anywhere useful). It now navigates to `/`, i.e. the router's `HomeRedirect` →
+  `defaultWorkspacePath(user.role)` — the same single source of truth the guards use. Verified live
+  for all four roles.
+- **The two public doors were untranslated template copy (P2).** "Welcome Back", "Access your
+  pharmacist dashboard…", "Sign in to your account", "Email", "Password", "Login", "Create Account",
+  "Registration Successful 🎉" — in a Persian-first RTL panel, and misdescribing the product. Now
+  Persian, with the panel described truthfully (four staff workspaces). `browser/helpers.js` selects
+  the real labels; the E2E suite was re-run green afterwards.
+- **Breadcrumbs echoed raw URL fragments (P3).** Only nine segments were labelled, so
+  `/admin/analytics` rendered "analytics", `/admin/notifications` "notifications" and
+  `/admin/users/<uuid>` the bare UUID. Every static route segment now has a Persian label,
+  `/admin/support` is distinguished from the `/support` workspace, and identifier segments render
+  «جزئیات».
+
+### Added
+- `src/api/__tests__/adminApiWire.test.js` — asserts the serialized URI at the axios adapter
+  boundary, so a config object axios would drop cannot pass; includes the old shape as a documented
+  counter-example.
+- `src/__repoChecks__/apiQueryParams.test.js` — resolves every `ENDPOINTS` reference in `src` and
+  fails when a call site could drop parameters (mutation-tested: both defects make it fail with
+  `file:line`).
+- `src/components/auth/LoginForm.test.jsx` — role-aware landing, real endpoint call, tokens stored
+  from the server response, the server's own refusal surfaced, Persian-first labels.
+- Breadcrumb tests in `OperationsShell.test.jsx` and a full-route-coverage check in
+  `importsAndRoutes.test.js`.
+- `docs/release/PANEL-BUILD-RECOVERY-REPORT.md` — the full recovery report with evidence.
+
+### Verified
+- 50 suites / 340 tests pass (was 47 / 314; none removed, skipped or weakened), lint 0 errors and
+  0 warnings, production build exit 0 with 0 webpack errors, and the repository's own Playwright
+  suite 4/4 against a real backend + PostgreSQL.
+- 24 route visits in a real browser against the production bundle: 0 blank screens, 0 runtime errors,
+  0 chunk/import failures, 3 role gates rendered as designed.
+- No route, page or backend file was removed; authorization, RTL and API contracts unchanged.
+- Deferred and documented: the `stylis-plugin-rtl@2.1.1` source-map warning (upstream packaging
+  defect, latest release, cosmetic) and `/support/faq` receiving a server 403 for the support role
+  (locked content reader roles exclude `support` — a product decision, not a code fix).
+
 ## Unreleased — build/dev-server correctness (2026-09-17)
 
 ### Fixed

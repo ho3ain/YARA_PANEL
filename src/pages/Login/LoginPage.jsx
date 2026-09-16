@@ -11,11 +11,11 @@ export default function LoginPage() {
         {/* Left Side */}
         <div className="hidden md:flex flex-col justify-center p-12 bg-gradient-to-br from-indigo-500 to-blue-600 text-white">
           <Typography variant="h4" fontWeight="bold" mb={2}>
-            Welcome Back
+            به پنل عملیات خوش آمدید
           </Typography>
 
           <Typography variant="body1" sx={{ opacity: 0.9 }}>
-            Access your pharmacist dashboard and manage your pharmacy easily.
+            ورود کارکنان به فضای کاری خودشان: مدیریت پلتفرم، پشتیبانی، داروخانه و پزشک.
           </Typography>
         </div>
 
@@ -27,7 +27,7 @@ export default function LoginPage() {
             textAlign="center"
             mb={4}
           >
-            Sign in to your account
+            ورود به حساب کاربری
           </Typography>
 
           <LoginForm />
@@ -39,12 +39,12 @@ export default function LoginPage() {
             mt={3}
             color="text.secondary"
           >
-            Don&apos;t have an account?{" "}
+            حساب کاربری ندارید؟{" "}
             <Link
               to="/register"
               className="text-indigo-600 font-semibold hover:text-indigo-800 transition-colors"
             >
-              Create account
+              ساخت حساب کاربری
             </Link>
           </Typography>
         </Box>

@@ -2914,10 +2914,43 @@ paths:
               schema:
                 $ref: '#/components/schemas/Pharmacy'
 
+  /pharmacy/me:
+    get:
+      tags: [pharmacy]
+      summary: The actor's CURRENT pharmacy (server-derived scope)
+      description: >-
+        PHR Phase-3. Resolved through PharmacistContextService (active
+        membership -> ownership -> deprecated legacy column) — a client
+        pharmacy id is never an input, and the open search list GET
+        /pharmacy is never an identity source. 404 PHARMACY_NOT_FOUND when
+        the account has no resolvable pharmacy.
+      responses:
+        '200':
+          description: The current pharmacy projection
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pharmacy_id, name, license_number]
+                properties:
+                  pharmacy_id: { type: string, format: uuid }
+                  name: { type: string }
+                  license_number: { type: string }
+                  address: { type: string, nullable: true }
+                  phone_number: { type: string, nullable: true }
+                  email: { type: string, nullable: true }
+                  latitude: { type: string, nullable: true }
+                  longitude: { type: string, nullable: true }
+                  is_active: { type: boolean }
+                  organization_id: { type: string, format: uuid, nullable: true }
+                  verification_status: { type: string }
+        '404':
+          description: 'PHARMACY_NOT_FOUND — no pharmacy resolvable for this account'
+
   /pharmacy/{pharmacy_id}:
     patch:
       tags: [pharmacy]
-      summary: Update a pharmacy
+      summary: Update a pharmacy (owner-only — PHA-003; duplicate license is a race-safe 409)
       parameters:
         - name: pharmacy_id
           in: path
@@ -2932,6 +2965,10 @@ paths:
       responses:
         '200':
           description: Pharmacy updated
+        '403':
+          description: Cross-pharmacy access is not permitted (PHA-003)
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /pharmacy/branch:
     post:
@@ -3803,23 +3840,26 @@ paths:
                 properties:
                   organization_id: { type: string, format: uuid }
                   members:
-                    type: object
-                    required: [members]
-                    properties:
-                      members:
-                        type: array
-                        items:
-                          type: object
-                          required: [member_id, organization_id, user_id, role_in_org, status]
-                          properties:
-                            member_id: { type: string, format: uuid }
-                            organization_id: { type: string, format: uuid }
-                            user_id: { type: string, format: uuid }
-                            role_in_org: { type: string, enum: [owner, pharmacist, staff] }
-                            status: { type: string, enum: [active, suspended] }
-                            invited_by: { type: string, format: uuid, nullable: true }
-                            joined_at: { type: string, format: date-time }
-                            ended_at: { type: string, format: date-time, nullable: true }
+                    type: array
+                    description: >-
+                      PHR Phase-3: flat member projections enriched with the
+                      member's email (auth.users) and display_name
+                      (user_profiles.pharmacists, null when no profile
+                      exists — never invented). Same-organization rows only.
+                    items:
+                      type: object
+                      required: [member_id, organization_id, user_id, role_in_org, status]
+                      properties:
+                        member_id: { type: string, format: uuid }
+                        organization_id: { type: string, format: uuid }
+                        user_id: { type: string, format: uuid }
+                        role_in_org: { type: string, enum: [owner, pharmacist, staff] }
+                        status: { type: string, enum: [active, suspended] }
+                        invited_by: { type: string, format: uuid, nullable: true }
+                        joined_at: { type: string, format: date-time }
+                        ended_at: { type: string, format: date-time, nullable: true }
+                        email: { type: string, nullable: true }
+                        display_name: { type: string, nullable: true }
                   pending_invites:
                     type: array
                     items:
@@ -4426,14 +4466,25 @@ paths:
   /pharmacist/profile/me:
     get:
       tags: [userProfile]
-      summary: Get current pharmacist profile
+      summary: Get current pharmacist profile (+ own contact identity)
+      description: >-
+        PHR Phase-3 (additive): the response now also projects the actor's
+        OWN email and phone_number from auth.users — read-only contact
+        identity for the user-profile page. Phone has NO update endpoint
+        (it is the login identity); national id, avatar upload and
+        self-service password change do not exist in the backend.
       responses:
         '200':
           description: Pharmacist profile
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Pharmacist'
+                allOf:
+                  - $ref: '#/components/schemas/Pharmacist'
+                  - type: object
+                    properties:
+                      email: { type: string, nullable: true }
+                      phone_number: { type: string, nullable: true }
     patch:
       tags: [userProfile]
       summary: Update current pharmacist profile (creates it on first save)
@@ -8850,7 +8901,6 @@ components:
         last_name: { type: string, maxLength: 100 }
         license_number: { type: string, maxLength: 100 }
         profile_picture_url: { type: string }
-        pharmacy_id: { type: string, format: uuid, nullable: true }
 
     UpdatePharmacistProfileDto:
       type: object

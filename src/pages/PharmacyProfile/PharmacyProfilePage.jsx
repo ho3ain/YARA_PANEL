@@ -15,56 +15,99 @@ import { useQueryClient } from "@tanstack/react-query";
 import EditableField from "../../components/userProfile/EditableField";
 
 import { updatePharmacistProfile } from "../../api/userProfileApi";
-import { createPharmacy, updatePharmacy } from "../../api/pharmacyApi";
+import { createPharmacy, updatePharmacy, createBranch } from "../../api/pharmacyApi";
 
 import {
   usePharmacistProfile,
-  useMyPharmacies,
+  useMyPharmacy,
   usePharmacyBranches,
   queryKeys,
 } from "../../api/hooks";
 import { useAuth } from "../../context/AuthContext";
+import { describeProfileSaveError, PROFILE_MESSAGES } from "../../utils/staffProfileErrors";
 
 /**
- * Profile persistence is SERVER-ONLY. The browser never keeps a business
- * profile copy: both sections load from the real APIs and every save writes
- * through to the backend; failures are surfaced, never swallowed into a fake
- * success and never hidden in localStorage.
+ * PHR Phase-3 — «پروفایل داروخانه».
  *
- * OPS-072:
- *   - «شماره پروانه داروساز» lives in the pharmacist section and persists
- *     through PATCH /pharmacist/profile/me — the CANONICAL license_number
- *     path. Registration does NOT collect the license any more (that value
- *     used to be silently discarded); the FIRST save here creates the profile
- *     row together with the license (create-if-absent, documented in the
- *     OpenAPI).
- *   - A 404 from GET (freshly registered pharmacist, no profile yet) renders
- *     an explicit FIRST-SAVE form instead of a dead error: identity names are
- *     required by the backend (NOT NULL), the license is optional.
- *   - The pharmacist section no longer shows شماره تماس / کد ملی: those
- *     fields have NO column in user_profiles.pharmacists and were silently
- *     stripped server-side — dead affordances. The pharmacy's own phone stays
- *     in the pharmacy section (a real column).
- *   - «شعب داروخانه» lists the REAL GET /pharmacy/branch/by-pharmacy/{id}
- *     rows. Branch creation is owner-only on the backend and deliberately has
- *     no fake UI here.
+ * Profile persistence is SERVER-ONLY and the pharmacy scope is SERVER-DERIVED:
+ * the current pharmacy comes from GET /pharmacy/me (membership/ownership
+ * resolved on the backend). The previous implementation read row #1 of the
+ * OPEN search list GET /pharmacy — a global list whose first row could be
+ * ANOTHER organization's pharmacy; that mis-scoped read is gone.
+ *
+ * Field truthfulness (PHR-014):
+ *  - نام داروخانه / شماره پروانه / تلفن / آدرس / ایمیل / موقعیت (latitude و
+ *    longitude): REAL columns of pharmacy.pharmacies, persisted through
+ *    PATCH /pharmacy/{id} (owner-only on the backend — PHA-003; a 403 is
+ *    surfaced honestly).
+ *  - کد پستی: NOT_AVAILABLE — the pharmacies table has no postal_code column
+ *    and the update DTO has no such field. No dead input is rendered and no
+ *    ignored data is ever submitted.
+ *  - شعب: the REAL branch surface — GET /pharmacy/branch/by-pharmacy/{id}
+ *    for the list and POST /pharmacy/branch for creation (owner-only on the
+ *    backend; enforced there, surfaced honestly here). Branch update/delete
+ *    endpoints do not exist → no fake affordances.
+ *  - شماره پروانه یکتا است: duplicate → 409 → «این شماره پروانه قبلاً ثبت
+ *    شده است.» — enforced by the DB UNIQUE constraint (race-safe); the
+ *    message never reveals which pharmacy owns the license. Re-saving the
+ *    SAME license is not a conflict.
  */
 
-function BranchesSection({ pharmacyId }) {
-  const { data: branches, isPending, isError } = usePharmacyBranches(pharmacyId);
+function BranchesSection({ pharmacyId, onNotice, onError }) {
+  const queryClient = useQueryClient();
+  const userId = useAuth().user?.user_id ?? "anonymous";
+  const { data: branches, isPending, isError, refetch } = usePharmacyBranches(pharmacyId);
+  const [creating, setCreating] = useState(false);
+  const [form, setForm] = useState({ branch_name: "", address: "", phone_number: "" });
+  const [saving, setSaving] = useState(false);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    try {
+      await createBranch({
+        pharmacy_id: pharmacyId,
+        branch_name: form.branch_name.trim(),
+        ...(form.address.trim() ? { address: form.address.trim() } : {}),
+        ...(form.phone_number.trim() ? { phone_number: form.phone_number.trim() } : {}),
+      });
+      setCreating(false);
+      setForm({ branch_name: "", address: "", phone_number: "" });
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.pharmacyBranches(userId, pharmacyId ?? "none"),
+      });
+      onNotice("شعبه ثبت شد.");
+    } catch (err) {
+      onError(describeProfileSaveError(err, "branch").message);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <Paper sx={{ p: 3, mb: 4 }}>
-      <Typography variant="h6" gutterBottom>
-        شعب داروخانه
-      </Typography>
+      <Stack direction="row" alignItems="center" justifyContent="space-between">
+        <Typography variant="h6" gutterBottom>
+          شعب داروخانه
+        </Typography>
+        {pharmacyId && !creating && (
+          <Button size="small" onClick={() => { setCreating(true); refetch(); }}>
+            ثبت شعبه
+          </Button>
+        )}
+      </Stack>
       {isPending && <CircularProgress size={22} aria-label="در حال دریافت شعب" />}
       {isError && (
-        <Alert severity="warning" sx={{ mt: 1 }}>
+        <Alert
+          severity="warning"
+          sx={{ mt: 1 }}
+          action={<Button color="inherit" size="small" onClick={() => refetch()}>تلاش مجدد</Button>}
+        >
           دریافت فهرست شعب ناموفق بود.
         </Alert>
       )}
-      {!isPending && !isError && (branches ?? []).length === 0 && (
+      {!isPending && !isError && (branches ?? []).length === 0 && !creating && (
         <Typography variant="body2" color="text.secondary">
           شعبه‌ای برای این داروخانه ثبت نشده است.
         </Typography>
@@ -81,6 +124,51 @@ function BranchesSection({ pharmacyId }) {
             </Typography>
           </Box>
         ))}
+
+      {creating && (
+        <form onSubmit={submit} style={{ marginTop: 12 }}>
+          <Stack spacing={2}>
+            <TextField
+              label="نام شعبه"
+              required
+              value={form.branch_name}
+              disabled={saving}
+              onChange={(e) => setForm({ ...form, branch_name: e.target.value })}
+            />
+            <TextField
+              label="آدرس شعبه"
+              value={form.address}
+              disabled={saving}
+              onChange={(e) => setForm({ ...form, address: e.target.value })}
+            />
+            <TextField
+              label="تلفن شعبه"
+              value={form.phone_number}
+              disabled={saving}
+              dir="ltr"
+              onChange={(e) => setForm({ ...form, phone_number: e.target.value })}
+            />
+            <Box>
+              <Button
+                type="submit"
+                variant="contained"
+                size="small"
+                disabled={saving || !form.branch_name.trim()}
+              >
+                {saving ? "در حال ذخیره…" : "ذخیره شعبه"}
+              </Button>
+              <Button
+                size="small"
+                sx={{ ml: 1 }}
+                disabled={saving}
+                onClick={() => setCreating(false)}
+              >
+                انصراف
+              </Button>
+            </Box>
+          </Stack>
+        </form>
+      )}
     </Paper>
   );
 }
@@ -96,6 +184,7 @@ function CreateProfileForm({ onCreated, onError }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (saving) return;
     setSaving(true);
     try {
       const payload = {
@@ -108,11 +197,7 @@ function CreateProfileForm({ onCreated, onError }) {
       await updatePharmacistProfile(payload);
       await onCreated();
     } catch (err) {
-      onError(
-        err?.code === "CONFLICT" || err?.status === 409
-          ? "این شماره پروانه قبلاً ثبت شده است."
-          : "ساخت پروفایل ناموفق بود؛ لطفاً دوباره تلاش کنید.",
-      );
+      onError(describeProfileSaveError(err, "profile").message);
     } finally {
       setSaving(false);
     }
@@ -133,17 +218,20 @@ function CreateProfileForm({ onCreated, onError }) {
             label="نام"
             required
             value={form.first_name}
+            disabled={saving}
             onChange={(e) => setForm({ ...form, first_name: e.target.value })}
           />
           <TextField
             label="نام خانوادگی"
             required
             value={form.last_name}
+            disabled={saving}
             onChange={(e) => setForm({ ...form, last_name: e.target.value })}
           />
           <TextField
             label="شماره پروانه داروساز"
             value={form.license_number}
+            disabled={saving}
             onChange={(e) => setForm({ ...form, license_number: e.target.value })}
             helperText="یکتا است؛ در صورت تکراری‌بودن، خطای صریح نمایش داده می‌شود."
           />
@@ -160,14 +248,106 @@ function CreateProfileForm({ onCreated, onError }) {
   );
 }
 
+/** Real pharmacy creation (POST /pharmacy — name + license are REQUIRED). */
+function CreatePharmacyForm({ onCreated, onError }) {
+  const [form, setForm] = useState({
+    name: "",
+    license_number: "",
+    phone_number: "",
+    address: "",
+  });
+  const [saving, setSaving] = useState(false);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    try {
+      await createPharmacy({
+        name: form.name.trim(),
+        license_number: form.license_number.trim(),
+        ...(form.phone_number.trim() ? { phone_number: form.phone_number.trim() } : {}),
+        ...(form.address.trim() ? { address: form.address.trim() } : {}),
+      });
+      await onCreated();
+    } catch (err) {
+      onError(describeProfileSaveError(err, "create-pharmacy").message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Paper sx={{ p: 3, mb: 4 }}>
+      <Typography variant="h6" gutterBottom>
+        ثبت داروخانه
+      </Typography>
+      <Alert severity="info" sx={{ mb: 2 }}>
+        هنوز داروخانه‌ای به حساب شما متصل نیست. نام داروخانه و شماره پروانه
+        الزامی است؛ شماره پروانه یکتا است.
+      </Alert>
+      <form onSubmit={submit}>
+        <Stack spacing={2}>
+          <TextField
+            label="نام داروخانه"
+            required
+            value={form.name}
+            disabled={saving}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+          />
+          <TextField
+            label="شماره پروانه"
+            required
+            value={form.license_number}
+            disabled={saving}
+            onChange={(e) => setForm({ ...form, license_number: e.target.value })}
+            helperText="یکتا است؛ در صورت تکراری‌بودن، خطای صریح نمایش داده می‌شود."
+          />
+          <TextField
+            label="تلفن داروخانه"
+            value={form.phone_number}
+            disabled={saving}
+            dir="ltr"
+            onChange={(e) => setForm({ ...form, phone_number: e.target.value })}
+          />
+          <TextField
+            label="آدرس"
+            value={form.address}
+            disabled={saving}
+            onChange={(e) => setForm({ ...form, address: e.target.value })}
+          />
+          <Button
+            type="submit"
+            variant="contained"
+            disabled={saving || !form.name.trim() || !form.license_number.trim()}
+          >
+            {saving ? "در حال ذخیره…" : "ثبت داروخانه"}
+          </Button>
+        </Stack>
+      </form>
+    </Paper>
+  );
+}
+
+/** Client mirror of the backend DTO bounds — invalid input never fires a request. */
+function parseCoordinate(raw, min, max) {
+  const trimmed = String(raw).trim();
+  if (trimmed === "") return { ok: true, value: undefined };
+  const num = Number(trimmed);
+  if (!Number.isFinite(num) || num < min || num > max) return { ok: false };
+  return { ok: true, value: num };
+}
+
 export default function PharmacyProfilePage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [saveError, setSaveError] = useState(null);
+  const [notice, setNotice] = useState(null);
 
-  // Load path via OPS-024 React Query — same honest semantics as before:
-  // the personal profile is primary (error ⇒ retry state); the org list is
-  // secondary (error ⇒ shown as "no pharmacy yet").
+  // Load path via OPS-024 React Query — honest semantics:
+  // the personal profile is primary (error ⇒ retry state); the current
+  // pharmacy is SERVER-DERIVED via GET /pharmacy/me (404 ⇒ null ⇒ the real
+  // creation form; other errors ⇒ retry alert).
   const {
     data: profileData,
     isPending: profileLoading,
@@ -175,20 +355,29 @@ export default function PharmacyProfilePage() {
     error: profileErrorObject,
     refetch,
   } = usePharmacistProfile();
-  const { data: pharmaciesData } = useMyPharmacies();
+  const {
+    data: pharmacy,
+    isPending: pharmacyLoading,
+    isError: pharmacyError,
+    refetch: refetchPharmacy,
+  } = useMyPharmacy();
 
   const profile = profileData ?? {};
-  const pharmacyList = Array.isArray(pharmaciesData) ? pharmaciesData : [];
-  const pharmacy = pharmacyList[0] ?? null;
-  const loading = profileLoading;
+  const loading = profileLoading || pharmacyLoading;
   // A 404 is NOT a failure: it is the documented "profile not created yet"
   // state → first-save form. Everything else keeps the retry alert.
   const profileMissing = profileError && profileErrorObject?.status === 404;
-  const loadError = profileError && !profileMissing;
+  const loadError = (profileError && !profileMissing) || pharmacyError;
 
   const invalidateProfile = async () => {
     await queryClient.invalidateQueries({
       queryKey: queryKeys.pharmacistProfile(user?.user_id ?? "anonymous"),
+    });
+  };
+
+  const invalidateMyPharmacy = async () => {
+    await queryClient.invalidateQueries({
+      queryKey: queryKeys.myPharmacy(user?.user_id ?? "anonymous"),
     });
   };
 
@@ -203,44 +392,44 @@ export default function PharmacyProfilePage() {
     try {
       await updatePharmacistProfile({ [field]: value });
       await invalidateProfile();
+      setNotice("پروفایل شما ذخیره شد.");
     } catch (err) {
       queryClient.setQueryData(
         queryKeys.pharmacistProfile(user?.user_id ?? "anonymous"),
         previous,
       );
-      if (err?.status === 409 || err?.code === "CONFLICT") {
-        setSaveError("این شماره پروانه قبلاً ثبت شده است.");
-      } else {
-        setSaveError("ذخیرهٔ تغییرات پروفایل ناموفق بود.");
-      }
+      setSaveError(describeProfileSaveError(err, "profile").message);
+      throw err; // keep the EditableField open — a failed save is never a success
     }
   };
 
-  const updatePharmacyField = async (field, value) => {
+  const updatePharmacyField = async (field, rawValue) => {
     setSaveError(null);
 
-    if (!pharmacy) {
-      try {
-        await createPharmacy({ [field]: value });
-        queryClient.invalidateQueries({ queryKey: ["pharmacy", "orgs"] });
-      } catch (err) {
-        setSaveError("ایجاد داروخانه ناموفق بود.");
+    let value = rawValue;
+    if (field === "latitude" || field === "longitude") {
+      const parsed = parseCoordinate(rawValue, field === "latitude" ? -90 : -180, field === "latitude" ? 90 : 180);
+      if (!parsed.ok) {
+        setSaveError(PROFILE_MESSAGES.invalidValues);
+        throw new Error("invalid coordinate");
       }
-      return;
+      value = parsed.value;
     }
 
     try {
-      await updatePharmacy(pharmacy.pharmacy_id ?? pharmacy.id, { [field]: value });
-      queryClient.invalidateQueries({ queryKey: ["pharmacy", "orgs"] });
+      await updatePharmacy(pharmacy.pharmacy_id, { [field]: value });
+      await invalidateMyPharmacy();
+      setNotice("پروفایل داروخانه ذخیره شد.");
     } catch (err) {
-      setSaveError("ذخیرهٔ اطلاعات داروخانه ناموفق بود.");
+      setSaveError(describeProfileSaveError(err, "pharmacy").message);
+      throw err; // keep the field open on failure
     }
   };
 
   if (loading) {
     return (
       <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}>
-        <CircularProgress />
+        <CircularProgress aria-label="در حال دریافت پروفایل" />
       </Box>
     );
   }
@@ -255,7 +444,10 @@ export default function PharmacyProfilePage() {
             <Typography
               component="button"
               variant="body2"
-              onClick={() => refetch()}
+              onClick={() => {
+                refetch();
+                refetchPharmacy();
+              }}
               sx={{ cursor: "pointer", textDecoration: "underline" }}
             >
               تلاش مجدد
@@ -271,8 +463,13 @@ export default function PharmacyProfilePage() {
   return (
     <Box sx={{ maxWidth: 800, mx: "auto", mt: 4 }}>
       {saveError && (
-        <Alert severity="error" sx={{ mb: 2 }}>
+        <Alert severity="error" sx={{ mb: 2 }} onClose={() => setSaveError(null)}>
           {saveError}
+        </Alert>
+      )}
+      {notice && (
+        <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice(null)}>
+          {notice}
         </Alert>
       )}
 
@@ -304,7 +501,13 @@ export default function PharmacyProfilePage() {
         </Paper>
       )}
 
-      <BranchesSection pharmacyId={pharmacy?.pharmacy_id ?? pharmacy?.id} />
+      {!profileMissing && pharmacy && (
+        <BranchesSection
+          pharmacyId={pharmacy.pharmacy_id}
+          onNotice={setNotice}
+          onError={setSaveError}
+        />
+      )}
 
       <Paper sx={{ p: 3 }}>
         <Typography variant="h6" gutterBottom>
@@ -320,15 +523,21 @@ export default function PharmacyProfilePage() {
             />
 
             <EditableField
+              label="شماره پروانه"
+              value={pharmacy?.license_number}
+              onSave={(v) => updatePharmacyField("license_number", v)}
+            />
+
+            <EditableField
               label="تلفن داروخانه"
               value={pharmacy?.phone_number}
               onSave={(v) => updatePharmacyField("phone_number", v)}
             />
 
             <EditableField
-              label="شماره پروانه"
-              value={pharmacy?.license_number}
-              onSave={(v) => updatePharmacyField("license_number", v)}
+              label="ایمیل داروخانه"
+              value={pharmacy?.email}
+              onSave={(v) => updatePharmacyField("email", v)}
             />
 
             <EditableField
@@ -338,16 +547,34 @@ export default function PharmacyProfilePage() {
             />
 
             <EditableField
-              label="کد پستی"
-              value={pharmacy?.postal_code}
-              onSave={(v) => updatePharmacyField("postal_code", v)}
+              label="عرض جغرافیایی"
+              type="number"
+              value={pharmacy?.latitude}
+              helperText="بین ۹۰- و ۹۰"
+              onSave={(v) => updatePharmacyField("latitude", v)}
             />
+
+            <EditableField
+              label="طول جغرافیایی"
+              type="number"
+              value={pharmacy?.longitude}
+              helperText="بین ۱۸۰- و ۱۸۰"
+              onSave={(v) => updatePharmacyField("longitude", v)}
+            />
+
+            <Typography variant="caption" color="text.secondary" sx={{ mt: 1 }}>
+              کد پستی و رسانه (عکس/لوگو) برای داروخانه در backend فعلی وجود
+              ندارد؛ به همین دلیل ورودی ساختگی برای آن‌ها نمایش داده نمی‌شود.
+            </Typography>
           </>
         ) : (
-          <Alert severity="info">
-            هنوز داروخانه‌ای به حساب شما متصل نشده است؛ پس از اتصال سازمانی،
-            اطلاعات داروخانه از همین صفحه قابل ویرایش خواهد بود.
-          </Alert>
+          <CreatePharmacyForm
+            onCreated={async () => {
+              await invalidateMyPharmacy();
+              setNotice("داروخانه ثبت شد.");
+            }}
+            onError={setSaveError}
+          />
         )}
       </Paper>
       <Divider sx={{ mt: 3 }} />

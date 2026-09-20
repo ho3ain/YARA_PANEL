@@ -14,9 +14,16 @@ export const createPharmacy = (data) =>
 export const getPharmacyDashboard = (query = {}) =>
   request(ENDPOINTS.pharmacy.dashboard, { query });
 
-/** GET /pharmacy — {page, limit, search, is_active} */
+/** GET /pharmacy — {page, limit, search, is_active} (open search list) */
 export const listPharmacies = (query = {}) =>
   request(ENDPOINTS.pharmacy.list, { query });
+
+/**
+ * PHR Phase-3 — GET /pharmacy/me: the actor's CURRENT pharmacy, resolved
+ * server-side from membership/ownership (never a client-supplied id).
+ * 404 = "no pharmacy linked yet" (the honest empty state).
+ */
+export const getMyPharmacy = () => request(ENDPOINTS.pharmacy.me);
 
 /** PATCH /pharmacy/{pharmacy_id} */
 export const updatePharmacy = (pharmacyId, data) =>

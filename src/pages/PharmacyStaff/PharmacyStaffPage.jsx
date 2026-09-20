@@ -30,6 +30,7 @@ import {
   useStaffStatusMutation,
   useStaffRemoveMutation,
 } from "../../api/hooks";
+import { describeStaffError } from "../../utils/staffProfileErrors";
 
 const ROLE_LABELS = {
   owner: "مالک",
@@ -75,30 +76,14 @@ export default function PharmacyStaffPage() {
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
 
-  const members = data?.members?.members ?? [];
+  const members = data?.members ?? [];
   const pendingInvites = data?.pending_invites ?? [];
 
-  const describeError = (err) => {
-    const code = err?.response?.data?.error_code ?? err?.response?.data?.message;
-    switch (code) {
-      case "STAFF_ALREADY_MEMBER":
-        return "این کاربر از قبل عضو فعال این سازمان است.";
-      case "STAFF_INVITE_ALREADY_PENDING":
-        return "برای این ایمیل یک دعوت در انتظار وجود دارد.";
-      case "STAFF_INVITE_ROLE_INVALID":
-        return "نقش انتخاب‌شده مجاز نیست.";
-      case "STAFF_INVITE_EMAIL_INVALID":
-        return "ایمیل معتبر نیست.";
-      case "STAFF_INVITE_NOT_PENDING":
-        return "این دعوت دیگر در انتظار نیست (مصرف یا لغو شده است).";
-      case "STAFF_INVITE_EXPIRED":
-        return "مهلت این دعوت تمام شده است.";
-      case "STAFF_INVITE_EMAIL_MISMATCH":
-        return "این دعوت متعلق به ایمیل دیگری است.";
-      default:
-        return "انجام عملیات ناموفق بود؛ لطفاً دوباره تلاش کنید.";
-    }
-  };
+  // PHR Phase-3 — central mapper (utils/staffProfileErrors): the real API
+  // client rejects with the NORMALIZED envelope {code,status,...}; the old
+  // inline switch read err.response.data.error_code and therefore fell
+  // through to the generic message for every real 409/400 in production.
+  const describeError = (err) => describeStaffError(err).message;
 
   const handleInvite = () => {
     setError(null);
@@ -110,6 +95,7 @@ export default function PharmacyStaffPage() {
           setInviteEmail("");
           setInviteRole("staff");
           setInviteToken(res?.token ?? null);
+          setNotice("دعوت ارسال شد.");
         },
         onError: (err) => setError(describeError(err)),
       },
@@ -145,7 +131,7 @@ export default function PharmacyStaffPage() {
             setInviteOpen(true);
           }}
         >
-          دعوت همکار
+          افزودن عضو
         </Button>
       </Stack>
 
@@ -195,8 +181,13 @@ export default function PharmacyStaffPage() {
             <TableBody>
               {members.map((m) => (
                 <TableRow key={m.member_id}>
-                  <TableCell sx={{ direction: "ltr", textAlign: "left" }}>
-                    {String(m.user_id).slice(0, 8)}…
+                  <TableCell>
+                    <Typography variant="body2" fontWeight={600}>
+                      {m.display_name ?? "بدون نام ثبت‌شده"}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary" sx={{ direction: "ltr" }}>
+                      {m.email ?? `${String(m.user_id).slice(0, 8)}…`}
+                    </Typography>
                   </TableCell>
                   <TableCell>{ROLE_LABELS[m.role_in_org] ?? m.role_in_org}</TableCell>
                   <TableCell>
@@ -220,7 +211,7 @@ export default function PharmacyStaffPage() {
                             setConfirmStatus({ member: m, next: "suspended" });
                           }}
                         >
-                          تعلیق
+                          تعلیق عضو
                         </Button>
                       )}
                       {m.role_in_org !== "owner" && m.status === "suspended" && (
@@ -232,7 +223,7 @@ export default function PharmacyStaffPage() {
                             setConfirmStatus({ member: m, next: "active" });
                           }}
                         >
-                          فعال‌سازی
+                          فعال‌سازی عضو
                         </Button>
                       )}
                       {m.role_in_org !== "owner" && (

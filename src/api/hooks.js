@@ -31,7 +31,7 @@ import {
   getPharmacistProfile,
   updatePharmacistProfile,
 } from "./userProfileApi";
-import { getPharmacyDashboard, listPharmacies } from "./pharmacyApi";
+import { getPharmacyDashboard, getMyPharmacy } from "./pharmacyApi";
 import {
   acceptConnectionRequest,
   listPharmacyConnections,
@@ -161,7 +161,8 @@ export const queryKeys = {
     medicationId,
   ],
   pharmacistProfile: (userId) => ["pharmacy", "profile", userId],
-  myPharmacies: (userId) => ["pharmacy", "orgs", userId],
+  // PHR Phase-3 — the SERVER-DERIVED current pharmacy (GET /pharmacy/me).
+  myPharmacy: (userId) => ["pharmacy", "me", userId],
   // OPS-070 — the pharmacy workspace dashboard projection.
   pharmacyDashboard: (userId) => ["pharmacy", "dashboard", userId],
   // Pharmacy Phase-1 — this pharmacy's patient connections (safe projection).
@@ -1573,11 +1574,14 @@ function useInvalidateStaffRoster() {
   return () => qc.invalidateQueries({ queryKey: ["pharmacy", "staff", userId] });
 }
 
+// PHR Phase-3 (§24): the roster is invalidated on SETTLED — after a 409
+// (someone else acted first) the UI must show the fresh server state, not
+// just the conflict message.
 export function useStaffInviteMutation() {
   const invalidate = useInvalidateStaffRoster();
   return useMutation({
     mutationFn: invitePharmacyStaff,
-    onSuccess: () => invalidate(),
+    onSettled: () => invalidate(),
   });
 }
 
@@ -1585,7 +1589,7 @@ export function useStaffRevokeInviteMutation() {
   const invalidate = useInvalidateStaffRoster();
   return useMutation({
     mutationFn: ({ inviteId }) => revokeStaffInvite(inviteId),
-    onSuccess: () => invalidate(),
+    onSettled: () => invalidate(),
   });
 }
 
@@ -1597,7 +1601,7 @@ export function useStaffStatusMutation() {
   const invalidate = useInvalidateStaffRoster();
   return useMutation({
     mutationFn: ({ memberId, status }) => setStaffMemberStatus({ memberId, status }),
-    onSuccess: () => invalidate(),
+    onSettled: () => invalidate(),
   });
 }
 
@@ -1605,7 +1609,7 @@ export function useStaffRemoveMutation() {
   const invalidate = useInvalidateStaffRoster();
   return useMutation({
     mutationFn: ({ memberId }) => removeStaffMember({ memberId }),
-    onSuccess: () => invalidate(),
+    onSettled: () => invalidate(),
   });
 }
 
@@ -1620,15 +1624,26 @@ export function usePharmacistProfile() {
   });
 }
 
-/** GET /pharmacy (the caller's org list comes from the same surface today) */
-export function useMyPharmacies() {
+/**
+ * PHR Phase-3 — GET /pharmacy/me: the actor's CURRENT pharmacy with
+ * SERVER-DERIVED scope. The old useMyPharmacies (first row of the open
+ * search list GET /pharmacy) was mis-scoped: that list is global, so row #1
+ * could be ANOTHER organization's pharmacy. A 404 resolves to `null` —
+ * the documented "no pharmacy linked yet" state, never an error toast.
+ */
+export function useMyPharmacy() {
   const userId = useSessionScope();
 
   return useQuery({
-    queryKey: queryKeys.myPharmacies(userId),
+    queryKey: queryKeys.myPharmacy(userId),
     queryFn: async () => {
-      const res = await listPharmacies();
-      return Array.isArray(res.data) ? res.data : [];
+      try {
+        const res = await getMyPharmacy();
+        return res.data ?? res;
+      } catch (err) {
+        if (err?.status === 404) return null;
+        throw err;
+      }
     },
     enabled: userId !== "anonymous",
   });

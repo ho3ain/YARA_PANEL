@@ -2,200 +2,266 @@ import { useState } from "react";
 import {
   Alert,
   Box,
-  Paper,
-  Typography,
-  TextField,
   Button,
-  Stack,
   CircularProgress,
+  Paper,
+  Stack,
+  TextField,
+  Typography,
 } from "@mui/material";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 
+import EditableField from "../../components/userProfile/EditableField";
 import { updatePharmacistProfile } from "../../api/userProfileApi";
-import { createPharmacy, updatePharmacy, listPharmacies } from "../../api/pharmacyApi";
-
-const EMPTY_FORM = {
-  first_name: "",
-  last_name: "",
-  phone_number: "",
-  national_code: "",
-  pharmacy_name: "",
-  pharmacy_phone: "",
-  license_number: "",
-  address: "",
-  postal_code: "",
-};
+import { usePharmacistProfile, queryKeys } from "../../api/hooks";
+import { useAuth } from "../../context/AuthContext";
+import { describeProfileSaveError } from "../../utils/staffProfileErrors";
 
 /**
- * The onboarding form persists through the REAL APIs only:
- * PATCH /pharmacist/profile/me for the personal section and the pharmacy
- * surface (POST /pharmacy or PATCH /pharmacy/{id}) for the organization
- * section. Nothing is written to localStorage — the browser is never the
- * source of truth for business data.
+ * PHR Phase-3 — «پروفایل کاربر» (current user ONLY).
+ *
+ * Identity is server-derived: everything loads from GET /pharmacist/profile/me
+ * (the backend resolves it from the token's user) and saves go through
+ * PATCH /pharmacist/profile/me. No user id is ever taken from the client.
+ *
+ * Field truthfulness (PHR-014 step 3 + §43-52):
+ *  - نام / نام خانوادگی: REAL columns (user_profiles.pharmacists) — editable.
+ *  - ایمیل / شماره تماس: the actor's OWN contact identity, projected
+ *    read-only by the backend. Phone is the LOGIN identity (unique, OTP-capable)
+ *    and has NO update endpoint — rendering an editable phone input would be
+ *    a fake capability, so it is read-only with an honest note.
+ *  - کد ملی: NOT_AVAILABLE — no national-id column exists anywhere in the
+ *    data model. No dead input is rendered (never invented).
+ *  - آواتار: NOT_AVAILABLE — no media/upload infrastructure exists
+ *    (no upload endpoint, no storage); profile_picture_url is a bare URL
+ *    column with nothing serving files, and a URL text box would be a fake
+ *    avatar pipeline.
+ *  - تغییر رمز عبور: NOT_AVAILABLE — no self-service password-change
+ *    endpoint exists (only an admin-initiated reset in the admin module,
+ *    which is out of this page's scope). No fake form is rendered.
+ *
+ * The old page was an onboarding form that submitted phone_number /
+ * national_code / postal_code — fields the backend DTOs do not have; the
+ * global ValidationPipe (whitelist) silently STRIPPED them, producing fake
+ * saves. Those dead affordances are gone. Pharmacy creation moved to the
+ * pharmacy-profile page, scoped by GET /pharmacy/me (never list row #1).
  */
-export default function UserProfilePage() {
-  const navigate = useNavigate();
 
-  const [form, setForm] = useState(EMPTY_FORM);
+function CreateProfileForm({ onCreated, onError }) {
+  const [form, setForm] = useState({
+    first_name: "",
+    last_name: "",
+    license_number: "",
+  });
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState(null);
 
-  const handleChange = (field) => (event) => {
-    setForm({
-      ...form,
-      [field]: event.target.value,
-    });
-  };
-
-  const handleSubmit = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    setError(null);
+    if (saving) return;
     setSaving(true);
-
     try {
-      await updatePharmacistProfile({
-        first_name: form.first_name || undefined,
-        last_name: form.last_name || undefined,
-        phone_number: form.phone_number || undefined,
-        national_code: form.national_code || undefined,
-      });
-
-      const pharmacyPayload = {
-        name: form.pharmacy_name || undefined,
-        phone_number: form.pharmacy_phone || undefined,
-        license_number: form.license_number || undefined,
-        address: form.address || undefined,
-        postal_code: form.postal_code || undefined,
+      const payload = {
+        first_name: form.first_name.trim(),
+        last_name: form.last_name.trim(),
       };
-
-      const hasPharmacyData = Object.values(pharmacyPayload).some(Boolean);
-
-      if (hasPharmacyData) {
-        let existing = null;
-        try {
-          const list = await listPharmacies();
-          existing = Array.isArray(list?.data) ? list.data[0] ?? null : null;
-        } catch (err) {
-          existing = null;
-        }
-
-        if (existing) {
-          await updatePharmacy(
-            existing.pharmacy_id ?? existing.id,
-            pharmacyPayload,
-          );
-        } else {
-          await createPharmacy(pharmacyPayload);
-        }
+      if (form.license_number.trim()) {
+        payload.license_number = form.license_number.trim();
       }
-
-      navigate("/dashboard");
+      await updatePharmacistProfile(payload);
+      await onCreated();
     } catch (err) {
-      setError("ذخیرهٔ اطلاعات ناموفق بود؛ لطفاً دوباره تلاش کنید.");
+      onError(describeProfileSaveError(err, "profile").message);
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <Box sx={{ maxWidth: 700, mx: "auto", mt: 6 }}>
-      <Paper sx={{ p: 4 }}>
-        <Typography variant="h5" gutterBottom>
-          تکمیل اطلاعات داروساز
-        </Typography>
+    <Paper sx={{ p: 3, mb: 4 }}>
+      <Typography variant="h6" gutterBottom>
+        ساخت پروفایل داروساز
+      </Typography>
+      <Alert severity="info" sx={{ mb: 2 }}>
+        پروفایل شما هنوز ساخته نشده است. با اولین ذخیره، پروفایل — و در صورت
+        ورود، شماره پروانهٔ داروسازی — به‌صورت رسمی ثبت می‌شود.
+      </Alert>
+      <form onSubmit={submit}>
+        <Stack spacing={2}>
+          <TextField
+            label="نام"
+            required
+            value={form.first_name}
+            disabled={saving}
+            onChange={(e) => setForm({ ...form, first_name: e.target.value })}
+          />
+          <TextField
+            label="نام خانوادگی"
+            required
+            value={form.last_name}
+            disabled={saving}
+            onChange={(e) => setForm({ ...form, last_name: e.target.value })}
+          />
+          <TextField
+            label="شماره پروانه داروساز"
+            value={form.license_number}
+            disabled={saving}
+            onChange={(e) => setForm({ ...form, license_number: e.target.value })}
+            helperText="اختیاری — یکتا است؛ بعداً هم از همین مسیر قابل ثبت است."
+          />
+          <Button
+            type="submit"
+            variant="contained"
+            disabled={saving || !form.first_name.trim() || !form.last_name.trim()}
+          >
+            {saving ? "در حال ذخیره…" : "ذخیره و ساخت پروفایل"}
+          </Button>
+        </Stack>
+      </form>
+    </Paper>
+  );
+}
 
-        {error && (
-          <Alert severity="error" sx={{ mb: 2 }}>
-            {error}
-          </Alert>
-        )}
+export default function UserProfilePage() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [saveError, setSaveError] = useState(null);
+  const [notice, setNotice] = useState(null);
 
-        <form onSubmit={handleSubmit}>
-          <Stack spacing={2}>
-            <Typography variant="subtitle1">اطلاعات شخصی</Typography>
+  const {
+    data: profile,
+    isPending,
+    isError,
+    error: errorObject,
+    refetch,
+  } = usePharmacistProfile();
 
-            <TextField
-              label="نام"
-              value={form.first_name}
-              onChange={handleChange("first_name")}
-              fullWidth
-            />
+  const profileMissing = isError && errorObject?.status === 404;
+  const loadError = isError && !profileMissing;
 
-            <TextField
-              label="نام خانوادگی"
-              value={form.last_name}
-              onChange={handleChange("last_name")}
-              fullWidth
-            />
+  const invalidateProfile = () =>
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.pharmacistProfile(user?.user_id ?? "anonymous"),
+    });
 
-            <TextField
-              label="شماره تماس"
-              value={form.phone_number}
-              onChange={handleChange("phone_number")}
-              fullWidth
-            />
+  const saveField = async (field, value) => {
+    setSaveError(null);
+    try {
+      await updatePharmacistProfile({ [field]: value });
+      await invalidateProfile();
+      setNotice("پروفایل شما ذخیره شد.");
+    } catch (err) {
+      setSaveError(describeProfileSaveError(err, "profile").message);
+      throw err; // keep the field open — a failed save is never a success
+    }
+  };
 
-            <TextField
-              label="کد ملی"
-              value={form.national_code}
-              onChange={handleChange("national_code")}
-              fullWidth
-            />
+  if (isPending) {
+    return (
+      <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}>
+        <CircularProgress aria-label="در حال دریافت پروفایل" />
+      </Box>
+    );
+  }
 
-            <Typography variant="subtitle1" sx={{ mt: 2 }}>
-              اطلاعات داروخانه
-            </Typography>
-
-            <TextField
-              label="نام داروخانه"
-              value={form.pharmacy_name}
-              onChange={handleChange("pharmacy_name")}
-              fullWidth
-            />
-
-            <TextField
-              label="تلفن داروخانه"
-              value={form.pharmacy_phone}
-              onChange={handleChange("pharmacy_phone")}
-              fullWidth
-            />
-
-            <TextField
-              label="شماره پروانه"
-              value={form.license_number}
-              onChange={handleChange("license_number")}
-              fullWidth
-            />
-
-            <TextField
-              label="آدرس"
-              value={form.address}
-              onChange={handleChange("address")}
-              fullWidth
-              multiline
-              rows={2}
-            />
-
-            <TextField
-              label="کد پستی"
-              value={form.postal_code}
-              onChange={handleChange("postal_code")}
-              fullWidth
-            />
-
-            <Button
-              type="submit"
-              variant="contained"
-              size="large"
-              disabled={saving}
-              startIcon={saving ? <CircularProgress size={18} color="inherit" /> : null}
-              sx={{ mt: 2 }}
-            >
-              {saving ? "در حال ذخیره…" : "ذخیره اطلاعات"}
+  if (loadError) {
+    return (
+      <Box sx={{ maxWidth: 700, mx: "auto", mt: 6 }}>
+        <Alert
+          severity="error"
+          action={
+            <Button color="inherit" size="small" onClick={() => refetch()}>
+              تلاش مجدد
             </Button>
-          </Stack>
-        </form>
+          }
+        >
+          دریافت اطلاعات پروفایل ناموفق بود.
+        </Alert>
+      </Box>
+    );
+  }
+
+  return (
+    <Box sx={{ maxWidth: 700, mx: "auto", mt: 6 }}>
+      {saveError && (
+        <Alert severity="error" sx={{ mb: 2 }} onClose={() => setSaveError(null)}>
+          {saveError}
+        </Alert>
+      )}
+      {notice && (
+        <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice(null)}>
+          {notice}
+        </Alert>
+      )}
+
+      {profileMissing ? (
+        <CreateProfileForm onCreated={invalidateProfile} onError={setSaveError} />
+      ) : (
+        <Paper sx={{ p: 3, mb: 4 }}>
+          <Typography variant="h6" gutterBottom>
+            اطلاعات شخصی
+          </Typography>
+
+          <EditableField
+            label="نام"
+            value={profile?.first_name}
+            onSave={(v) => saveField("first_name", v)}
+          />
+          <EditableField
+            label="نام خانوادگی"
+            value={profile?.last_name}
+            onSave={(v) => saveField("last_name", v)}
+          />
+
+          <Typography variant="subtitle2" sx={{ mt: 3 }} gutterBottom>
+            اطلاعات تماس (فقط خواندنی)
+          </Typography>
+          <EditableField
+            label="ایمیل"
+            value={profile?.email}
+            readOnly
+          />
+          <EditableField
+            label="شماره تماس"
+            value={profile?.phone_number}
+            readOnly
+            readOnlyNote="(تغییر شماره تماس در حال حاضر پشتیبانی نمی‌شود)"
+          />
+        </Paper>
+      )}
+
+      <Paper sx={{ p: 3, mb: 4 }}>
+        <Typography variant="h6" gutterBottom>
+          قابلیت‌های در دسترس نبودن
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          این موارد در backend فعلی وجود ندارند و به‌جای ورودی ساختگی، صادقانه
+          اعلام می‌شوند:
+        </Typography>
+        <ul style={{ marginTop: 8 }}>
+          <li>
+            <Typography variant="body2">
+              کد ملی — فیلدی برای آن در مدل داده وجود ندارد.
+            </Typography>
+          </li>
+          <li>
+            <Typography variant="body2">
+              آواتار — هیچ زیرساخت بارگذاری/ذخیرهٔ فایل وجود ندارد.
+            </Typography>
+          </li>
+          <li>
+            <Typography variant="body2">
+              تغییر رمز عبور — endpoint خودسرویس تغییر رمز وجود ندارد (بازنشانی
+              رمز فقط از مسیر مدیر کاربران ممکن است).
+            </Typography>
+          </li>
+        </ul>
       </Paper>
+
+      <Button variant="outlined" onClick={() => navigate("/pharmacy/pharmacy-profile")}>
+        رفتن به پروفایل داروخانه
+      </Button>
     </Box>
   );
 }

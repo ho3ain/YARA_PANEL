@@ -59,6 +59,10 @@ export const ENDPOINTS = {
     },
     customers: { method: "GET", path: "/pharmacy/customers" },
     customerDetail: { method: "GET", path: "/pharmacy/customers/{patientId}" },
+    // PHR Phase-3 — the SERVER-DERIVED current pharmacy (membership/ownership
+    // resolved on the backend). The open search list GET /pharmacy must never
+    // be used as an identity source by panel pages.
+    me: { method: "GET", path: "/pharmacy/me" },
     list: { method: "GET", path: "/pharmacy" },
     create: { method: "POST", path: "/pharmacy" },
     update: { method: "PATCH", path: "/pharmacy/{pharmacy_id}" },

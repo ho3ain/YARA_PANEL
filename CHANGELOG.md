@@ -2,6 +2,52 @@
 
 No semantic versioning discipline; the manifest version is recorded verbatim.
 
+## Unreleased — Pharmacy Phase 3: staff + pharmacy profile + user profile truth (2026-09-20)
+
+Phase 3 audited the three existing surfaces and removed every fake or
+mis-scoped behavior. Zero invented capability: anything the backend does
+not support is announced honestly instead of rendered as a dead input.
+
+### Fixed (broken/fake before)
+- **Pharmacy profile scope (P0-class)**: the page read row #1 of the OPEN
+  search list `GET /pharmacy` — a global list whose first row could be
+  ANOTHER organization's pharmacy (cross-org display + doomed PATCHes).
+  Now the current pharmacy comes from the new SERVER-DERIVED
+  `GET /pharmacy/me` (`useMyPharmacy`; 404 → real creation form).
+- **User profile fake saves**: the old page submitted `phone_number`,
+  `national_code` and `postal_code` — fields no DTO has; the backend
+  whitelist silently STRIPPED them and the UI claimed success. The page is
+  rebuilt: نام/نام خانوادگی edit through the real
+  `PATCH /pharmacist/profile/me`, email/phone render read-only from the
+  server projection, and national id / avatar / password change are listed
+  as honest NOT_AVAILABLE (no inputs, no fake URLs, no parallel storage).
+- **Staff error mapping**: the inline switch read
+  `err.response.data.error_code`, but the API client rejects with the
+  NORMALIZED envelope `{code,status,...}` — every real 400/409 fell through
+  to the generic message. A central mapper (`src/utils/staffProfileErrors.js`,
+  same architecture as `connectionErrors`) now maps every known backend
+  code to the exact Persian message («ایمیل معتبر نیست.», «برای این ایمیل یک
+  دعوت در انتظار وجود دارد.», «این دعوت دیگر در انتظار نیست (مصرف یا لغو
+  شده است).», «این شماره پروانه قبلاً ثبت شده است.» …) — raw server strings
+  are never rendered.
+- **Dead postal_code input** on the pharmacy profile removed (no column in
+  `pharmacy.pharmacies`); location (latitude/longitude — real columns + DTO
+  bounds) is wired instead, and branch creation rides the real
+  `POST /pharmacy/branch` with the server-derived pharmacy_id.
+
+### Added
+- «افزودن عضو» / «تعلیق عضو» / «فعال‌سازی عضو» CTAs per PHR-013, roster rows
+  with server-provided display name + email, «دعوت ارسال شد.» success
+  feedback, and «در حال ذخیره…» save states with double-submit protection
+  (EditableField upgrade — a failed save keeps the field open, never a fake
+  success).
+- Pharmacy creation form (no-pharmacy state) and duplicate-license 409
+  mapping on every license surface; PHA-003 403 → owner-only messages.
+- Staff mutations invalidate the roster on SETTLED — after a 409 the UI
+  shows the fresh server state (§24).
+- Tests: `UserProfilePage.test.jsx` (new, 7), PharmacyProfilePage (17),
+  PharmacyStaffPage (9) — 59 suites / 443 tests green.
+
 ## Unreleased — Pharmacy Phase 2: prescription list/detail/create + refill queue truth (2026-09-20)
 
 The three prescription surfaces (list, detail, create) were rebuilt on the

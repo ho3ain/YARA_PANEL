@@ -2,6 +2,45 @@
 
 No semantic versioning discipline; the manifest version is recorded verbatim.
 
+## Unreleased — production-grade Login & Register (2026-09-20)
+
+The two public doors became a real authentication experience — on the EXISTING contract,
+with zero API/role/token-strategy change and zero fake capability.
+
+### Added
+- `src/utils/authErrors.js` — the ONE central mapping for login/register failures:
+  envelope code/status → Persian message. `AUTH.INVALID_CREDENTIALS` → one secure generic
+  message (no account-existence oracle), `AUTH.ACCOUNT_SUSPENDED` → suspension message,
+  `AUTH.DUPLICATE_ACCOUNT` → combined email/phone message, `AUTH.*` validation codes →
+  field-level messages, 429 / 5xx / network each their own honest message. Raw backend
+  strings are never rendered unchecked.
+- Login: client-side mirror of `LoginDto` (empty/format email, empty/short password),
+  per-field errors, show/hide password, `autocomplete` (`email` / `current-password`),
+  `aria-invalid`, `role=alert`, duplicate-submit guard.
+- Register: confirm-password field («رمزهای عبور یکسان نیستند.»), LIVE checklist of the
+  five `RegisterDto` password rules and ONLY those five, deterministic strength meter
+  (ضعیف/متوسط/خوب/قوی — «قوی» means 5/5 backend rules, nothing more), submit locked until
+  the form mirrors every backend rule, phone helper with the recommended E.164 shape.
+- Tests: LoginForm 5 → 10, new RegisterForm suite (7), new authErrors suite (10),
+  new passwordStrength suite (4). Full panel suite 50/340 → **53 suites / 366 tests green**.
+
+### Changed
+- `src/utils/passwordStrength.js` — refactored around `PASSWORD_RULES` (the exact
+  RegisterDto rules as single source of truth); `validatePassword` keeps its old shape.
+  «Strong» now requires 5/5 rules (was 4/5) so the UI never overclaims.
+- Backend (salamat_backend): login/register refusals now carry stable `error_code`s
+  (`AUTH.INVALID_CREDENTIALS`, `AUTH.ACCOUNT_SUSPENDED`, `AUTH.DUPLICATE_ACCOUNT`) next to
+  their UNCHANGED messages and HTTP statuses — clients switch on codes, not text.
+
+### Preserved
+- Token strategy, refresh flow, AuthContext, role-based redirect (`navigate("/")` →
+  HomeRedirect), register → auto-login → dialog → `/user-profile`, OPS-072 no-license rule,
+  every endpoint and DTO. No route, permission or unrelated page touched.
+
+### Documented, not faked
+- The backend has NO forgot-password/reset endpoint, so the login door shows no reset link
+  and no fake flow. Capability missing; documented instead of simulated.
+
 ## Unreleased — build recovery: five real defects found by running the panel (2026-09-17)
 
 The reported nine `Module not found: ../pages/Admin/…` errors do not exist at HEAD (all nine files

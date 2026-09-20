@@ -23,6 +23,7 @@ export const SEGMENT_LABELS = {
   prescriptions: "نسخه‌ها",
   create: "ثبت نسخه",
   "refill-requests": "درخواست‌های تمدید",
+  connections: "اتصال بیماران",
   "pharmacy-profile": "پروفایل داروخانه",
   "user-profile": "پروفایل کاربر",
   users: "کاربران",

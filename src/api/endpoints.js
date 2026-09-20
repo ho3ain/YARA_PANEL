@@ -49,6 +49,7 @@ export const ENDPOINTS = {
 
   pharmacy: {
     dashboard: { method: "GET", path: "/pharmacy/dashboard" },
+    connections: { method: "GET", path: "/pharmacy/connections" },
     customers: { method: "GET", path: "/pharmacy/customers" },
     customerDetail: { method: "GET", path: "/pharmacy/customers/{patientId}" },
     list: { method: "GET", path: "/pharmacy" },
@@ -56,6 +57,19 @@ export const ENDPOINTS = {
     update: { method: "PATCH", path: "/pharmacy/{pharmacy_id}" },
     createBranch: { method: "POST", path: "/pharmacy/branch" },
     listBranches: { method: "GET", path: "/pharmacy/branch/by-pharmacy/{pharmacy_id}" },
+  },
+
+  /**
+   * The ONE shared patient↔pharmacy connection contract (Pharmacy Phase-1).
+   * The panel only VALIDATES a patient-generated code and ACCEPTS/REJECTS the
+   * request — creation of codes stays in the Patient App on these same
+   * endpoints (no parallel system). Lookup is rate-limited server-side
+   * (5/min) — the UI must surface 429 honestly, never auto-retry.
+   */
+  connections: {
+    lookup: { method: "GET", path: "/connection-requests/lookup" },
+    accept: { method: "POST", path: "/connection-requests/{id}/accept" },
+    reject: { method: "POST", path: "/connection-requests/{id}/reject" },
   },
 
   doctorPatients: {

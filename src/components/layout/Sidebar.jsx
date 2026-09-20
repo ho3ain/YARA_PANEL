@@ -20,6 +20,7 @@ import FactCheckIcon from "@mui/icons-material/FactCheck";
 import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import VerifiedIcon from "@mui/icons-material/Verified";
 import RefreshIcon from "@mui/icons-material/Refresh";
+import ConnectWithoutContactIcon from "@mui/icons-material/ConnectWithoutContact";
 
 import { useAuth } from "../../context/AuthContext";
 import { workspacesForRole } from "../../auth/access";
@@ -46,6 +47,11 @@ const NAV_BY_WORKSPACE = {
       label: "درخواست‌های تمدید",
       path: "/pharmacy/refill-requests",
       icon: <RefreshIcon fontSize="small" />,
+    },
+    {
+      label: "اتصال بیماران",
+      path: "/pharmacy/connections",
+      icon: <ConnectWithoutContactIcon fontSize="small" />,
     },
     {
       label: "مشتریان داروخانه",

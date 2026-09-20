@@ -7,6 +7,7 @@ import PharmacistDashboard from "../pages/Dashboard/PharmacistDashboard";
 import PrescriptionsPage from "../pages/Prescriptions/PrescriptionsPage";
 import PrescriptionCreatePage from "../pages/PrescriptionCreate/PrescriptionCreatePage";
 import RefillRequestsPage from "../pages/Refill/RefillRequestsPage";
+import PharmacyConnectionsPage from "../pages/PharmacyConnections/PharmacyConnectionsPage";
 import PharmacyCustomersPage from "../pages/PharmacyCustomers/PharmacyCustomersPage";
 import PharmacyCustomerDetailPage from "../pages/PharmacyCustomers/PharmacyCustomerDetailPage";
 import PharmacyProfilePage from "../pages/PharmacyProfile/PharmacyProfilePage";
@@ -388,6 +389,14 @@ export default function AppRouter() {
             element={
               <RequireRole roles={WORKSPACE_BY_KEY.pharmacy.roles}>
                 <RefillRequestsPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/pharmacy/connections"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.pharmacy.roles}>
+                <PharmacyConnectionsPage />
               </RequireRole>
             }
           />

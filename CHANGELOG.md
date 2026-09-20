@@ -2,6 +2,49 @@
 
 No semantic versioning discipline; the manifest version is recorded verbatim.
 
+## Unreleased — Pharmacy Phase 1: patient↔pharmacy connection + operational dashboard (2026-09-20)
+
+The pharmacy workspace dashboard became a real operational surface and the
+patient↔pharmacy connection got a pharmacy-side page — on ONE shared backend
+contract with the Patient App, zero fake capability, zero patient PII.
+
+### Added
+- `src/pages/PharmacyConnections/PharmacyConnectionsPage.jsx` + route
+  `/pharmacy/connections` + sidebar entry «اتصال بیماران»: validate the
+  patient-generated 6-digit code (shared `GET /connection-requests/lookup`,
+  rate-limited server-side 5/min), then accept/reject the pending request
+  (`POST /connection-requests/{id}/accept|reject`), plus the pharmacy-scoped
+  connection list (`GET /pharmacy/connections`). The panel NEVER mints codes
+  (patient-side capability) and offers NO fake revoke (revocation belongs to
+  the patient — server-enforced).
+- `src/api/connectionApi.js` + endpoints registry entries + hooks
+  (`usePharmacyConnections`, `useConnectionLookupMutation`,
+  `useConnectionDecisionMutation` — authoritative refetch after decisions,
+  lookup is a mutation on purpose so it can never auto-replay).
+- `src/utils/connectionErrors.js` — central mapping for connection failures
+  (invalid 404 / expired-consumed 410 / rate-limited 429 / duplicate-or-
+  membership 403 / 5xx / network) with Persian labels for the server-enforced
+  permission vocabulary (`view_prescriptions`, `manage_refills`). Raw backend
+  strings never render; correlation ids thread through.
+- Dashboard (`PharmacistDashboard.jsx`, OPS-070 v2): header with the REAL
+  pharmacy name + server `generated_at` + refresh; ACTION CENTER (real
+  pending/approved refill counts → refill queue); prescription KPIs
+  (today/this week/total + the DB-pinned status distribution — no invented
+  statuses); REFILL CENTER (5 most recent actionable requests as safe
+  projections: opaque `بیمار ••••ref`, no PII); MEDICATION USAGE (simple
+  top-5 real aggregation with distinct `ok`/`empty`/`insufficient_data`
+  states); QUICK ACTIONS (4 real routes). fa-IR digits throughout.
+- OpenAPI snapshot refreshed from the backend (contract test green).
+- Tests: dashboard 6 → 14, new PharmacyConnectionsPage suite (12), new
+  connectionErrors suite (10). Full panel suite 53/366 → **55 suites / 396
+  tests green**; lint 0/0; production build exit 0.
+
+### Removed (product boundary — the pharmacy panel is not a CRM)
+- Dashboard customers card (total/new-in-range) and inventory low-stock card —
+  the backend projection dropped `customers`/`inventory`/`days` accordingly.
+  The customers PAGE (`/pharmacy/customers`, PHR-012) and its PII gate are
+  untouched; only the dashboard metrics moved out.
+
 ## Unreleased — production-grade Login & Register (2026-09-20)
 
 The two public doors became a real authentication experience — on the EXISTING contract,

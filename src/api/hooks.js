@@ -30,6 +30,12 @@ import {
 } from "./userProfileApi";
 import { getPharmacyDashboard, listPharmacies } from "./pharmacyApi";
 import {
+  acceptConnectionRequest,
+  listPharmacyConnections,
+  lookupConnectionRequest,
+  rejectConnectionRequest,
+} from "./connectionApi";
+import {
   getPharmacyCustomer,
   getPharmacyCustomers,
 } from "./pharmacyCustomerApi";
@@ -139,6 +145,13 @@ export const queryKeys = {
   myPharmacies: (userId) => ["pharmacy", "orgs", userId],
   // OPS-070 — the pharmacy workspace dashboard projection.
   pharmacyDashboard: (userId) => ["pharmacy", "dashboard", userId],
+  // Pharmacy Phase-1 — this pharmacy's patient connections (safe projection).
+  pharmacyConnections: (userId, status) => [
+    "pharmacy",
+    "connections",
+    userId,
+    status ?? "ALL",
+  ],
   // OPS-080 — the doctor profile (current actor; verification READ-ONLY).
   doctorProfile: (userId) => ["doctor", "profile", userId],
   // OPS-081 — relationship-scoped patient list + overview.
@@ -805,6 +818,62 @@ export function usePharmacyDashboard() {
       return res.data ?? res;
     },
     enabled: userId !== "anonymous",
+  });
+}
+
+/**
+ * Pharmacy Phase-1 — GET /pharmacy/connections.
+ *
+ * The backend returns `{ pharmacy_id, generated_at, data: [...] }` (the same
+ * envelope shape as the refill queue): the array lives at `res.data.data` and
+ * anything else is treated as "no rows" — never silently reshaped. The rows
+ * are a SAFE projection (opaque patient refs, status, timestamps; no PII).
+ */
+export function usePharmacyConnections(status) {
+  const userId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.pharmacyConnections(userId, status),
+    queryFn: async () => {
+      const res = await listPharmacyConnections(
+        status && status !== "ALL" ? { status } : {},
+      );
+      return Array.isArray(res?.data?.data) ? res.data.data : [];
+    },
+    enabled: userId !== "anonymous",
+  });
+}
+
+/**
+ * GET /connection-requests/lookup?code= — validate the patient's short code.
+ * A mutation (not a query) on purpose: it is an explicit pharmacist action
+ * with server-side rate limiting (5/min) and an audit trail — it must never
+ * re-fire on re-render or be cached/replayed by the query layer.
+ */
+export function useConnectionLookupMutation() {
+  return useMutation({
+    mutationFn: (code) => lookupConnectionRequest(code),
+  });
+}
+
+/**
+ * POST /connection-requests/{id}/accept|reject — the pharmacy-side decision.
+ * Accept is single-use and membership-gated server-side; on success the
+ * pharmacy connection list is refetched from the server (authoritative
+ * refetch, no optimistic updates on authz-adjacent state).
+ */
+export function useConnectionDecisionMutation() {
+  const userId = useSessionScope();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ action, id }) => {
+      if (action === "accept") return acceptConnectionRequest(id);
+      if (action === "reject") return rejectConnectionRequest(id);
+      return Promise.reject(new Error("unknown connection action"));
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["pharmacy", "connections", userId] });
+      qc.invalidateQueries({ queryKey: queryKeys.pharmacyDashboard(userId) });
+    },
   });
 }
 

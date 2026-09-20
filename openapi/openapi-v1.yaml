@@ -3316,25 +3316,24 @@ paths:
         - pharmacy
       summary: Pharmacy workspace dashboard (real aggregates only)
       description: |-
-        OPS-070. Every number is a live, pharmacy-scoped SQL aggregate for the
-        actor's pharmacy (resolved from ACTIVE membership, fail closed):
-        refill counts per OPS-060 status vocabulary, customers by the canonical
-        OPS-061 definition (total + first-prescription-in-range, default range
-        30 days, max 365), low-stock inventory rows (total_stock <=
-        low_stock_threshold). No consultations key (OPS-004 has not enabled
-        consultations). No PII.
+        OPS-070 v2 (Pharmacy Phase-1). Every number is a live, pharmacy-scoped
+        SQL aggregate for the actor's pharmacy (resolved from ACTIVE
+        membership, fail closed): refill counts per the OPS-060 status
+        vocabulary, an action center derived from the same aggregate,
+        prescription counts (today / this week / total + the status
+        distribution over the DB-pinned CHECK vocabulary — there is no
+        partially_filled status in this domain), the 5 most recent ACTIONABLE
+        refill requests as a safe projection (opaque short patient reference,
+        medication display name when available — never PII), and the top-5
+        medication usage aggregation with an explicit data-availability state
+        (ok | empty | insufficient_data). PRODUCT BOUNDARY: no customers
+        aggregate, no inventory aggregate, no consultations key — the pharmacy
+        dashboard is an operational surface, not a CRM or stock-intelligence
+        view. The former `days` query parameter existed only for the removed
+        customers aggregate and is gone with it.
       operationId: getPharmacyDashboard
       security:
         - bearer: []
-      parameters:
-        - in: query
-          name: days
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 365
-          description: Range in days for the new-customers aggregate (default 30).
       responses:
         '200':
           description: Pharmacy-scoped dashboard aggregates.
@@ -3344,17 +3343,36 @@ paths:
                 type: object
                 required:
                   - pharmacy_id
+                  - pharmacy_name
                   - generated_at
+                  - action_center
                   - refills
-                  - customers
-                  - inventory
+                  - prescriptions
+                  - refill_center
+                  - medication_usage
                 properties:
                   pharmacy_id:
                     type: string
                     format: uuid
+                  pharmacy_name:
+                    type: string
+                    nullable: true
+                    description: Real name of the membership pharmacy (header identity); null only if the row carries none.
                   generated_at:
                     type: string
                     format: date-time
+                  action_center:
+                    type: object
+                    description: What needs pharmacist action now — derived from the same refill aggregate (no invented alerts).
+                    required: [pending_refills, approved_refills]
+                    properties:
+                      pending_refills:
+                        type: integer
+                        description: Refill requests waiting for a decision (approve/reject).
+                      approved_refills:
+                        type: integer
+                        description: Approved refill requests waiting to be handed over (fulfill).
+                    additionalProperties: false
                   refills:
                     type: object
                     description: Query-derived counts per status; statuses with no rows are zeros.
@@ -3369,25 +3387,152 @@ paths:
                       FULFILLED:
                         type: integer
                     additionalProperties: false
-                  customers:
+                  prescriptions:
                     type: object
-                    required: [total, new_in_range, range_days]
+                    required: [today, this_week, total, by_status]
                     properties:
+                      today:
+                        type: integer
+                        description: Prescriptions with prescription_date = CURRENT_DATE at this pharmacy.
+                      this_week:
+                        type: integer
+                        description: Prescriptions with prescription_date >= date_trunc('week', CURRENT_DATE) (Monday-based, deterministic).
                       total:
                         type: integer
-                        description: Canonical OPS-061 customers (>=1 prescription at this pharmacy).
-                      new_in_range:
-                        type: integer
-                        description: Customers whose first prescription at this pharmacy is inside the range.
-                      range_days:
-                        type: integer
-                  inventory:
+                      by_status:
+                        type: object
+                        description: Distribution over the EXACT DB CHECK vocabulary (CHK_prescription_status_valid).
+                        required: [PENDING, ACCEPTED, REJECTED, CONVERTED, CANCELLED, EXPIRED, FILLED]
+                        properties:
+                          PENDING: { type: integer }
+                          ACCEPTED: { type: integer }
+                          REJECTED: { type: integer }
+                          CONVERTED: { type: integer }
+                          CANCELLED: { type: integer }
+                          EXPIRED: { type: integer }
+                          FILLED: { type: integer }
+                        additionalProperties: false
+                    additionalProperties: false
+                  refill_center:
                     type: object
-                    required: [low_stock]
+                    required: [state, items]
                     properties:
-                      low_stock:
-                        type: integer
-                        description: Inventory rows with total_stock <= low_stock_threshold.
+                      state:
+                        type: string
+                        enum: [ok, empty]
+                        description: "'empty' is a query-derived zero (no actionable requests) — never a stand-in for failure."
+                      items:
+                        type: array
+                        maxItems: 5
+                        description: The 5 most recent PENDING/APPROVED refill requests, safe projection only (no PII).
+                        items:
+                          type: object
+                          required: [id, patient_ref, medication_name, status, created_at]
+                          properties:
+                            id: { type: string, format: uuid }
+                            patient_ref:
+                              type: string
+                              description: Opaque short patient reference (last 8 hex chars of the patient UUID) — identifies the row without identity data.
+                            medication_name:
+                              type: string
+                              nullable: true
+                              description: Catalog name (or the patient-medication custom name) when resolvable; null otherwise.
+                            status:
+                              type: string
+                              enum: [PENDING, APPROVED]
+                            created_at: { type: string, format: date-time }
+                          additionalProperties: false
+                    additionalProperties: false
+                  medication_usage:
+                    type: object
+                    required: [state, items]
+                    properties:
+                      state:
+                        type: string
+                        enum: [ok, empty, insufficient_data]
+                        description: >-
+                          ok: real aggregation rows. empty: the pharmacy has 0
+                          prescriptions. insufficient_data: prescriptions exist
+                          but no medication name resolved.
+                      items:
+                        type: array
+                        maxItems: 5
+                        description: Top-5 medications by number of DISTINCT prescriptions containing them at this pharmacy. Simple aggregation — no trends, no predictions.
+                        items:
+                          type: object
+                          required: [name, prescriptions_count]
+                          properties:
+                            name: { type: string }
+                            prescriptions_count: { type: integer }
+                          additionalProperties: false
+                    additionalProperties: false
+                additionalProperties: false
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /pharmacy/connections:
+    get:
+      tags: [pharmacy]
+      summary: "Pharmacy-scoped patient↔pharmacy connections (safe projection, no PII)"
+      description: >-
+        Pharmacy Phase-1. Lists the PHARMACY-type connections pinned to the
+        actor's ACTIVE membership pharmacy (resolved server-side via the
+        canonical OPS-012 path, fail closed — a pharmacy can never see another
+        pharmacy's or another org's connections; the scope is never an input).
+        The projection carries connection metadata only: an opaque short
+        patient reference derived from the patient UUID, status, type, a
+        permission COUNT and timestamps — never identity data. Creating and
+        accepting connections stays on the ONE shared contract
+        (POST /connection-requests, GET /connection-requests/lookup,
+        POST /connection-requests/{id}/accept) so the Patient App and this
+        panel never diverge into two connection models.
+      operationId: listPharmacyConnections
+      security:
+        - bearer: []
+      parameters:
+        - in: query
+          name: status
+          required: false
+          schema:
+            type: string
+            enum: [active, revoked]
+          description: 'Filter by connection status (default: all).'
+      responses:
+        '200':
+          description: This pharmacy's connections, newest first (max 100).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pharmacy_id, generated_at, data]
+                properties:
+                  pharmacy_id: { type: string, format: uuid }
+                  generated_at: { type: string, format: date-time }
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, patient_ref, connection_type, status, permissions_count, created_at, revoked_at]
+                      properties:
+                        id: { type: string, format: uuid }
+                        patient_ref:
+                          type: string
+                          description: Opaque short patient reference (last 8 hex chars of the patient UUID).
+                        connection_type:
+                          type: string
+                          enum: [pharmacy]
+                        status:
+                          type: string
+                          enum: [active, revoked]
+                        permissions_count: { type: integer }
+                        created_at: { type: string, format: date-time }
+                        revoked_at:
+                          type: string
+                          format: date-time
+                          nullable: true
+                      additionalProperties: false
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -4331,6 +4476,15 @@ paths:
     post:
       tags: [connection]
       summary: Accept a connection request (creates Connection)
+      description: >-
+        Single-use accept under a pessimistic row lock (replay-safe). The
+        request's requested_permissions are persisted onto the Connection.
+        PHARMACY-type requests (Pharmacy Phase-1) are membership-gated: the
+        acceptor must have the pharmacist role (otherwise 403
+        CONNECTION_PHARMACY_ROLE_REQUIRED) and an ACTIVE pharmacy membership
+        resolved server-side (fail closed with 403); the resolved pharmacy id
+        is pinned onto the Connection row as the tenant-isolation anchor. All
+        other types keep the V1 behavior.
       parameters:
         - name: id
           in: path
@@ -8593,7 +8747,10 @@ components:
       properties:
         connection_type:
           type: string
-          enum: [caregiver]
+          # Mirrors V1_ENABLED_CONNECTION_TYPES (server-enforced):
+          # caregiver + doctor (V1), pharmacy (Pharmacy Phase-1 — the SAME
+          # code/QR/accept machinery, membership-scoped at accept time).
+          enum: [caregiver, doctor, pharmacy]
           default: caregiver
         target_type:
           type: string
@@ -8602,6 +8759,13 @@ components:
         requested_permissions:
           type: array
           minItems: 1
+          description: >-
+            Permission vocabulary is server-enforced per connection_type:
+            doctor connections are strictly read-only progress permissions;
+            pharmacy connections are strictly limited to
+            [view_prescriptions, manage_refills] (anything else → 403
+            CONNECTION_PERMISSION_NOT_ALLOWED — the pharmacy workspace is not
+            a CRM and never receives identity permissions).
           items: { type: string }
 
     ConnectionRequestResponse:
@@ -8684,6 +8848,14 @@ components:
         connection_type:
           type: string
           enum: [caregiver, doctor, pharmacy, family_member, clinic, treatment_team]
+        pharmacy_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: >-
+            PHARMACY-type connections only: the accepting pharmacist's
+            membership pharmacy (tenant-isolation anchor, set at accept time).
+            Null for all other connection types.
         permissions:
           type: array
           items: { type: string }

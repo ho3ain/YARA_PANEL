@@ -21,6 +21,17 @@ export const updateMedication = (medicationId, data) =>
 export const deleteMedication = (medicationId) =>
   request(ENDPOINTS.medications.catalogDelete, { params: { medicationId } });
 
-/** GET /medication/my/interactions/{medicationId} */
+/** GET /medication/my/interactions/{medicationId} (patient-app scoped) */
 export const checkDrugInteractions = (medicationId) =>
   request(ENDPOINTS.medications.interactions, { params: { medicationId } });
+
+/**
+ * GET /pharmacy/medication-interactions — Phase-2 pharmacy-side pre-check.
+ * Connection-gated on the server (the patient must hold an ACTIVE pharmacy
+ * connection; anything else is a uniform 404). Backed by the SAME interaction
+ * engine as the patient endpoint — real severities or an honest empty list.
+ */
+export const checkPatientMedicationInteraction = (patientId, medicationId) =>
+  request(ENDPOINTS.pharmacy.interactionCheck, {
+    query: { patient_id: patientId, medication_id: medicationId },
+  });

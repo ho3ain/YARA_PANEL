@@ -56,6 +56,16 @@ function AdminUserDetailRoute() {
   return <AdminUserDetailPage userId={userId} />;
 }
 
+/**
+ * Phase-2: `<Navigate to="/pharmacy/prescriptions/:id">` does NOT interpolate
+ * the path param — it navigated to the literal string ":id" and the detail
+ * page fetched that as an id. Read the real param instead.
+ */
+function PrescriptionDetailRedirect() {
+  const { id } = useParams();
+  return <Navigate to={`/pharmacy/prescriptions/${id}`} replace />;
+}
+
 const WORKSPACE_BY_KEY = Object.fromEntries(WORKSPACES.map((w) => [w.key, w]));
 
 /** Sends an authenticated user to their default workspace (role-derived). */
@@ -445,7 +455,11 @@ export default function AppRouter() {
           <Route path="dashboard" element={<Navigate to="/pharmacy" replace />} />
           <Route path="prescriptions" element={<Navigate to="/pharmacy/prescriptions" replace />} />
           <Route path="prescriptions/create" element={<Navigate to="/pharmacy/prescriptions/create" replace />} />
-          <Route path="prescriptions/:id" element={<Navigate to="/pharmacy/prescriptions/:id" replace />} />
+          {/* Phase-2 fix: <Navigate> cannot interpolate path params — the old
+              literal ":id" target navigated to /pharmacy/prescriptions/:id and
+              the detail page fetched the string ":id". The redirect now reads
+              the real param. */}
+          <Route path="prescriptions/:id" element={<PrescriptionDetailRedirect />} />
           <Route path="refill-requests" element={<Navigate to="/pharmacy/refill-requests" replace />} />
           <Route path="pharmacy-profile" element={<Navigate to="/pharmacy/pharmacy-profile" replace />} />
           <Route path="user-profile" element={<Navigate to="/pharmacy/user-profile" replace />} />

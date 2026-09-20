@@ -172,6 +172,7 @@ export default function RefillRequestsPage() {
             <RefillRequestCard
               key={r.id}
               refill={r}
+              busy={lifecycle.isPending}
               onApprove={runAction("approve")}
               onReject={openRejectDialog}
               onFulfill={runAction("fulfill")}

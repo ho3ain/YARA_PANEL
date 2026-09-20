@@ -2,6 +2,86 @@
 
 No semantic versioning discipline; the manifest version is recorded verbatim.
 
+## Unreleased — Pharmacy Phase 2: prescription list/detail/create + refill queue truth (2026-09-20)
+
+The three prescription surfaces (list, detail, create) were rebuilt on the
+REAL backend contract, and the refill queue — already OPS-071-compliant —
+gained the Phase-2 display enrichment. Zero fake capability: every deleted
+affordance was one the backend never supported.
+
+### Fixed (broken/fake before)
+- **Create Prescription** (`src/pages/PrescriptionCreate/PrescriptionCreatePage.jsx`,
+  rewrite): the old page had a free-text «Patient ID» UUID field (PII-space
+  violation), sent a camelCase payload the DTO whitelist stripped (every
+  submit was a guaranteed 400), had no `prescription_date`, navigated to a
+  route that did not exist, and silently swallowed interaction-check
+  failures. Now: patients come ONLY from ACTIVE connections
+  (`GET /pharmacy/connections`, safe `patient_ref` labels), the payload is
+  the real snake_case DTO with a client-generated `idempotency_key`,
+  field-level Persian validation (empty submit never reaches the API), the
+  domain duplicate-medication rule is enforced up front (backend refuses
+  duplicates with 400), schedule fields are limited to the PERSISTED columns
+  (dosage/quantity/duration/instructions — the dead DTO-only fields
+  frequency_per_day/suggested_times are not offered), `PATIENT_NOT_CONNECTABLE`
+  404 maps to the patient field + connections refresh, and the submit button
+  is disabled in flight.
+- **Interaction check truthfulness (P0, TRUTH-005)**
+  (`src/components/medications/DrugInteractionAlert.jsx`, rewrite): real
+  states — checking / REAL severities (خفیف/متوسط/شدید for LOW/MODERATE/HIGH)
+  / «تداخلی شناسایی نشد (بر پایهٔ داروهای فعال ثبت‌شدهٔ بیمار)» only on a
+  successful empty result / «بررسی تداخل در دسترس نیست» on failure (never a
+  disguised "no interaction"), plus an honest "select a patient first" hint.
+  Backed by the new connection-gated `GET /pharmacy/medication-interactions`
+  (the same engine the Patient App uses).
+- **MedicationSelector**: search now sends the REAL `q` catalog parameter
+  (the old `search` key was silently dropped server-side — every "search"
+  returned the same unfiltered page), emits `medication_id` identity (the old
+  `medication.id` never existed), Persian labels, race-safe debounce, and an
+  honest failure state.
+- **Prescription detail** (`src/pages/Prescriptions/PrescriptionDetailsPage.jsx`,
+  rewrite): called the PATIENT endpoint (`/patient/prescriptions/{id}`) which
+  always failed for pharmacists; now uses the scoped
+  `GET /pharmacist/prescriptions/{id}` (404 = honest not-found/no-access,
+  transport errors keep retry). Removed the Approve/Reject/Confirm buttons
+  that called REFILL APIs with a prescription id (§13: prescriptions have no
+  approve/reject — those live on the refill queue). Removed the status-history
+  timeline (no such data in the contract — a fabricated section).
+- **Prescription list**: rows now render the Phase-2 safe projection —
+  `patient_ref` (opaque connection identity), real medication-name summary
+  («…و N قلم دیگر»), fa-IR dates; the status filter carries ONLY the 7 real
+  DB statuses (removed invented APPROVED/CONFIRMED/DISPENSED options that
+  could never match a row); the search label is honest («کد نسخه یا یادداشت» —
+  there is no patient-name search on this contract); list-row approve/reject/
+  confirm icon buttons removed; navigation fixed to the real
+  `/pharmacy/prescriptions/:id` route (the legacy redirect could not
+  interpolate `:id` and fetched the literal string).
+- Deleted dead components that encoded fake capabilities:
+  `PrescriptionActions`, `PrescriptionActionButtons`, `PrescriptionInfoCard`,
+  `PrescriptionMedicationsTable`, `PrescriptionStatusTimeline` (all read
+  camelCase fields that exist in no contract).
+
+### Added
+- `src/utils/prescriptionStatus.js` — the ONE status vocabulary
+  (PENDING/ACCEPTED/REJECTED/CONVERTED/CANCELLED/EXPIRED/FILLED, DB CHECK
+  pinned) with Persian labels; unknown values render raw, never fabricated.
+  `partially_filled` (mission text) does NOT exist in the DB and is not
+  rendered anywhere.
+- Hooks: `usePharmacistPrescriptionDetail` (retry:false — a 404 is an
+  answer), `useCreatePrescriptionMutation` (invalidates list + dashboard),
+  `useMedicationInteractionCheck` (fires only with patient+medication).
+- Endpoints registry: `prescriptions.pharmacistDetail`,
+  `pharmacy.interactionCheck`; `prescriptionApi.getPharmacistPrescription`,
+  `medicationApi.checkPatientMedicationInteraction`.
+- Refill queue Phase-2 enrichment: rows show `patient_ref`, resolved
+  `medication_name`, and the persisted reject reason verbatim («دلیل رد: …»);
+  action buttons disable while a lifecycle mutation is in flight
+  (double-click protection); status badges are Persian. All existing OPS-071
+  pins (state machine, 409 handling, mandatory reason) untouched.
+- OpenAPI snapshot refreshed from the backend (V1.4.0).
+- Tests: +27 (create page 11, detail page 6, refill enrichment 4,
+  medication selector 4, list vocabulary/projection 2) — total 423 in 58
+  suites, all green.
+
 ## Unreleased — Pharmacy Phase 1: patient↔pharmacy connection + operational dashboard (2026-09-20)
 
 The pharmacy workspace dashboard became a real operational surface and the

@@ -39,7 +39,9 @@ export default function PrescriptionsPage() {
   const hasNextPage = prescriptionsList.length === rowsPerPage;
 
   const handleView = (row) => {
-    navigate(`/prescriptions/${row.prescription_id ?? row.id}`);
+    // Real router path (the bare /prescriptions/:id redirect could not
+    // interpolate the param — Phase-2 navigates directly).
+    navigate(`/pharmacy/prescriptions/${row.prescription_id ?? row.id}`);
   };
 
   return (
@@ -58,7 +60,7 @@ export default function PrescriptionsPage() {
         <Button
           variant="contained"
           startIcon={<AddIcon />}
-          onClick={() => navigate("/prescriptions/create")}
+          onClick={() => navigate("/pharmacy/prescriptions/create")}
           sx={{
             borderRadius: "12px",
             textTransform: "none",

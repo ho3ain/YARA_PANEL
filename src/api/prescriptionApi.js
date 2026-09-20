@@ -1,9 +1,17 @@
 import { request } from "./http";
 import { ENDPOINTS } from "./endpoints";
 
-/** POST /pharmacist/prescriptions */
+/**
+ * POST /pharmacist/prescriptions — Phase-2 contract: the patient must hold an
+ * ACTIVE pharmacy connection (otherwise 404 PATIENT_NOT_CONNECTABLE). The
+ * response is the safe pharmacy row (prescription_id, status PENDING, items…).
+ */
 export const createPrescription = (data) =>
   request(ENDPOINTS.prescriptions.pharmacistCreate, { data });
+
+/** GET /pharmacist/prescriptions/{id} — creator-scoped detail (404, no IDOR) */
+export const getPharmacistPrescription = (id) =>
+  request(ENDPOINTS.prescriptions.pharmacistDetail, { params: { id } });
 
 /** GET /pharmacist/prescriptions/search — {search, status, patientId, page, limit} */
 export const searchPharmacistPrescriptions = (query) =>

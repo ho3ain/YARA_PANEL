@@ -3154,6 +3154,17 @@ paths:
     post:
       tags: [prescription]
       summary: Create a prescription (pharmacist)
+      description: |-
+        Phase-2 (Pharmacy Panel): the patient MUST be reachable through the
+        Phase-1 Connection Architecture — an ACTIVE `pharmacy` connection
+        between the actor's membership pharmacy and the patient. Unknown
+        patients, unlinked accounts, missing/revoked connections and
+        other-org patients all answer the SAME `404 PATIENT_NOT_CONNECTABLE`
+        (existence hiding — the endpoint doubles as no PII probe). A
+        successful create is transactional, idempotent via
+        `idempotency_key`, starts at status PENDING and writes the audit row
+        `pharmacy.prescription.create` in the same transaction. The response
+        is the safe pharmacy-facing row (no idempotency_key echo).
       requestBody:
         required: true
         content:
@@ -3162,23 +3173,41 @@ paths:
               $ref: '#/components/schemas/CreatePrescriptionDto'
       responses:
         '201':
-          description: Prescription created
+          description: Prescription created (PENDING)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Prescription'
+                $ref: '#/components/schemas/PharmacyPrescriptionRow'
+        '404':
+          description: Patient not connectable (unknown / unlinked / no ACTIVE pharmacy connection / other org)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   /pharmacist/prescriptions/search:
     get:
       tags: [prescription]
       summary: Search prescriptions
+      description: |-
+        Phase-2 contract (runbook PHR-002): the response is a BARE ARRAY of
+        safe rows — 1-based `page`/`limit`, NO total (the client infers "has
+        next page" from the batch size; a total was never part of this
+        contract). Rows are creator-scoped (the acting pharmacist) and carry
+        the opaque `patient_ref` (same derivation as GET
+        /pharmacy/connections) plus resolved medication display names — no
+        patient PII, no idempotency_key. `search` matches the prescription
+        id and notes ONLY (never patient identity — no PII search exists).
       parameters:
         - name: search
           in: query
           schema: { type: string }
         - name: status
           in: query
-          schema: { type: string }
+          description: Exact status filter (DB vocabulary).
+          schema:
+            type: string
+            enum: [PENDING, ACCEPTED, REJECTED, CONVERTED, CANCELLED, EXPIRED, FILLED]
         - name: patientId
           in: query
           schema: { type: string, format: uuid }
@@ -3192,7 +3221,95 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Prescription'
+                  $ref: '#/components/schemas/PharmacyPrescriptionRow'
+
+  /pharmacist/prescriptions/{id}:
+    get:
+      tags: [prescription]
+      summary: Prescription detail (creator-scoped)
+      description: |-
+        Phase-2 scoped detail for the pharmacy panel. A prescription that is
+        not the acting pharmacist's (or does not exist) answers 404 — no
+        IDOR, no existence leakage across pharmacists/pharmacies. Same safe
+        row projection as the search list. There are deliberately NO
+        approve/reject actions on prescriptions; lifecycle decisions live on
+        the refill queue (OPS-060).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The prescription
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PharmacyPrescriptionRow'
+        '404':
+          description: Not found (or not this pharmacist's)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /pharmacy/medication-interactions:
+    get:
+      tags: [pharmacy]
+      summary: Connection-gated interaction pre-check (Create Prescription flow)
+      description: |-
+        Phase-2 (task §21/§22). Thin AUTHORIZATION wrapper around the ONE
+        existing interaction engine (DrugInteractionService, `drug_interactions`
+        table — the same engine behind GET /medication/my/interactions/:id).
+        The candidate medication is matched against the CONNECTED patient's
+        ACTIVE medications. Authorization: actor's membership pharmacy
+        (server-derived, fail closed) + an ACTIVE `pharmacy` connection to the
+        patient — otherwise the same uniform 404 as prescription creation, and
+        the engine is never consulted. An empty `interactions` list means
+        "nothing matched in the interaction table" — the engine claims no more
+        than it knows; it never asserts "safe".
+      parameters:
+        - name: patient_id
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+        - name: medication_id
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Interaction rows (possibly empty)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [state, patient_ref, medication_id, interactions]
+                properties:
+                  state: { type: string, enum: [ok] }
+                  patient_ref:
+                    type: string
+                    description: Opaque patient reference (Phase-1 derivation).
+                  medication_id: { type: string, format: uuid }
+                  interactions:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, severity, medication_a_id, medication_b_id]
+                      properties:
+                        id: { type: string, format: uuid }
+                        severity: { type: string, enum: [LOW, MODERATE, HIGH] }
+                        description: { type: string, nullable: true }
+                        medication_a_id: { type: string, format: uuid }
+                        medication_b_id: { type: string, format: uuid }
+                        medication_a_name: { type: string, nullable: true }
+                        medication_b_name: { type: string, nullable: true }
+        '404':
+          description: Patient not connectable (uniform — no existence leakage)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   /doctor/patients:
     get:
@@ -3520,6 +3637,16 @@ paths:
                         patient_ref:
                           type: string
                           description: Opaque short patient reference (last 8 hex chars of the patient UUID).
+                        patient_id:
+                          type: string
+                          format: uuid
+                          nullable: true
+                          description: |-
+                            Phase-2: the canonical patient subject id (patients.patient_id — the
+                            id space prescriptions/refills key on), bridged server-side from the
+                            connection target. Still pseudonymous (NOT identity data); lets the
+                            Create Prescription form select a CONNECTED patient without any PII
+                            search. Null only if the patient row cannot be bridged.
                         connection_type:
                           type: string
                           enum: [pharmacy]
@@ -3900,25 +4027,31 @@ paths:
                     description: The pharmacy the queue belongs to.
                   data:
                     type: array
-                    description: Refill requests for this pharmacy, newest first.
+                    description: |-
+                      Refill requests for this pharmacy, newest first. Phase-2
+                      SAFE projection (PII minimization): the raw patient UUID
+                      stays server-side; the patient appears as the opaque
+                      `patient_ref` (Phase-1 derivation) and the medication as
+                      a display name (patient's custom label first, catalog
+                      name second, null when neither exists). `note` carries
+                      the persisted reject reason.
                     items:
                       type: object
-                      required: [id, patient_id, patient_medication_id, status, created_at, updated_at]
+                      required: [id, patient_medication_id, status, created_at, updated_at]
                       properties:
                         id:
                           type: string
                           format: uuid
-                        patient_id:
+                        patient_ref:
                           type: string
-                          format: uuid
+                          nullable: true
+                          description: Opaque patient reference (null when the patient row cannot be bridged).
                         patient_medication_id:
                           type: string
                           format: uuid
-                        pharmacy_id:
+                        medication_name:
                           type: string
-                          format: uuid
                           nullable: true
-                          description: Null only for legacy rows (SET NULL on pharmacy deletion).
                         status:
                           type: string
                           enum: [PENDING, APPROVED, REJECTED, FULFILLED]
@@ -8476,6 +8609,61 @@ components:
           enum: [5, 10, 15, 20, 25, null]
 
     # ---------- Prescription ----------
+    PharmacyPrescriptionItemRow:
+      type: object
+      description: |-
+        Safe projection of a prescription item for pharmacy surfaces. Only
+        PERSISTED schedule fields are exposed (dosage, quantity, duration,
+        instructions) — the legacy DTO-only fields (frequency_per_day,
+        duration_days, suggested_times) have no columns and are deliberately
+        absent rather than faked.
+      required: [prescription_item_id, medication_id, quantity, is_filled, filled_quantity]
+      properties:
+        prescription_item_id: { type: string, format: uuid }
+        medication_id: { type: string, format: uuid }
+        medication_name:
+          type: string
+          nullable: true
+          description: Resolved catalog name (falls back to the item's custom_name, else null).
+        custom_name: { type: string, nullable: true }
+        quantity: { type: integer, minimum: 1 }
+        dosage: { type: string, nullable: true }
+        duration: { type: string, nullable: true }
+        instructions: { type: string, nullable: true }
+        is_filled: { type: boolean }
+        filled_quantity: { type: integer, minimum: 0 }
+
+    PharmacyPrescriptionRow:
+      type: object
+      description: |-
+        Phase-2 pharmacy-facing prescription row (list + detail + create
+        response). Real persisted fields only, plus the opaque `patient_ref`
+        (Phase-1 connection-architecture derivation — no patient PII). The
+        internal `idempotency_key` is never echoed back.
+      required: [prescription_id, patient_id, status, items, created_at, updated_at]
+      properties:
+        prescription_id: { type: string, format: uuid }
+        patient_id: { type: string, format: uuid }
+        patient_ref:
+          type: string
+          nullable: true
+          description: Opaque 8-hex patient reference (null when the patient row cannot be bridged to a user account).
+        pharmacist_id: { type: string, format: uuid, nullable: true }
+        pharmacy_id: { type: string, format: uuid, nullable: true }
+        prescription_date: { type: string, format: date }
+        doctor_name: { type: string, nullable: true }
+        doctor_license: { type: string, nullable: true }
+        notes: { type: string, nullable: true }
+        status:
+          type: string
+          enum: [PENDING, ACCEPTED, REJECTED, CONVERTED, CANCELLED, EXPIRED, FILLED]
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PharmacyPrescriptionItemRow'
+
     Prescription:
       type: object
       required: [prescription_id, patient_id, status, items]

@@ -1,25 +1,35 @@
 import Chip from "@mui/material/Chip";
 
-const statusMap = {
-  PENDING: { label: "Pending", color: "warning" },
-  APPROVED: { label: "Approved", color: "success" },
-  REJECTED: { label: "Rejected", color: "error" },
-  CONFIRMED: { label: "Confirmed", color: "primary" },
-  DISPENSED: { label: "Dispensed", color: "info" },
+import {
+  PRESCRIPTION_STATUS_LABELS,
+  prescriptionStatusLabel,
+} from "../../utils/prescriptionStatus";
+
+/**
+ * Status chip over the REAL DB-pinned vocabulary (CHK_prescription_status_valid).
+ * The previous map carried invented statuses (APPROVED/CONFIRMED/DISPENSED)
+ * that exist nowhere in the prescription contract — Phase-2 removed them.
+ * Unknown values render the raw token honestly (never a fabricated label).
+ */
+const STATUS_COLORS = {
+  PENDING: "warning",
+  ACCEPTED: "success",
+  REJECTED: "error",
+  CONVERTED: "primary",
+  CANCELLED: "default",
+  EXPIRED: "default",
+  FILLED: "success",
 };
 
 export default function PrescriptionStatusChip({ status }) {
-  const config = statusMap[status] || {
-    label: status || "Unknown",
-    color: "default",
-  };
+  const known = Boolean(PRESCRIPTION_STATUS_LABELS[status]);
 
   return (
     <Chip
-      label={config.label}
-      color={config.color}
+      label={prescriptionStatusLabel(status)}
+      color={STATUS_COLORS[status] ?? "default"}
+      variant={known ? "filled" : "outlined"}
       size="small"
-      variant="filled"
       sx={{ fontWeight: 600 }}
     />
   );

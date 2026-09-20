@@ -37,6 +37,8 @@ export const ENDPOINTS = {
       path: "/pharmacist/prescriptions/search",
     },
     pharmacistCreate: { method: "POST", path: "/pharmacist/prescriptions" },
+    // Phase-2: creator-scoped detail (404 for anything not this pharmacist's).
+    pharmacistDetail: { method: "GET", path: "/pharmacist/prescriptions/{id}" },
     refillDetect: { method: "POST", path: "/pharmacist/refills/detect" },
     refillList: { method: "GET", path: "/pharmacist/refills" },
     refillApprove: { method: "POST", path: "/pharmacist/refills/{id}/approve" },
@@ -50,6 +52,11 @@ export const ENDPOINTS = {
   pharmacy: {
     dashboard: { method: "GET", path: "/pharmacy/dashboard" },
     connections: { method: "GET", path: "/pharmacy/connections" },
+    // Phase-2: connection-gated interaction pre-check (Create Prescription).
+    interactionCheck: {
+      method: "GET",
+      path: "/pharmacy/medication-interactions",
+    },
     customers: { method: "GET", path: "/pharmacy/customers" },
     customerDetail: { method: "GET", path: "/pharmacy/customers/{patientId}" },
     list: { method: "GET", path: "/pharmacy" },

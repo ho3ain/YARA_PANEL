@@ -201,3 +201,85 @@ describe("RefillRequestsPage — OPS-071 (status-driven, truthful queue)", () =>
     expect(screen.queryByText(/#r-1/)).not.toBeInTheDocument();
   });
 });
+
+describe("RefillRequestsPage — Phase-2 display enrichment (safe identity, medication, reason, double-click)", () => {
+  afterEach(() => jest.resetAllMocks());
+
+  const ENRICHED = [
+    {
+      id: "r-9",
+      patient_ref: "abcd1234",
+      patient_medication_id: "pm-9",
+      medication_name: "متفورمین ۵۰۰",
+      status: "PENDING",
+      note: null,
+      created_at: "2026-09-05T00:00:00Z",
+      updated_at: "2026-09-05T00:00:00Z",
+    },
+    {
+      id: "r-10",
+      patient_ref: "ffff0000",
+      patient_medication_id: "pm-10",
+      medication_name: "وارفارین ۵",
+      status: "REJECTED",
+      note: "[QA-PHR-007] موجودی کافی نیست",
+      created_at: "2026-09-04T00:00:00Z",
+      updated_at: "2026-09-04T00:00:00Z",
+    },
+  ];
+
+  it("a queue row shows the opaque patient ref and the resolved medication name (no raw UUIDs, no invented identity)", () => {
+    mockQueue({ data: ENRICHED });
+    renderWithAuth(<RefillRequestsPage />, { user: aPharmacist() });
+
+    const pendingCard = screen.getByRole("group", {
+      name: /درخواست تمدید #r-9/,
+    });
+    expect(within(pendingCard).getByText("abcd1234")).toBeInTheDocument();
+    expect(within(pendingCard).getByText(/متفورمین ۵۰۰/)).toBeInTheDocument();
+    // the raw patient UUID is not in the payload anymore — nothing to leak
+    expect(pendingCard.textContent).not.toMatch(/patient_id/);
+  });
+
+  it("a REJECTED row shows its persisted reason verbatim (the WHY is visible, §38)", () => {
+    mockQueue({ data: ENRICHED });
+    renderWithAuth(<RefillRequestsPage />, { user: aPharmacist() });
+
+    const rejectedCard = screen.getByRole("group", {
+      name: /درخواست تمدید #r-10/,
+    });
+    expect(
+      within(rejectedCard).getByText(/دلیل رد: \[QA-PHR-007\] موجودی کافی نیست/),
+    ).toBeInTheDocument();
+  });
+
+  it("missing display fields fall back to an honest — never a fabricated name", () => {
+    mockQueue({
+      data: [{ id: "r-11", patient_medication_id: "pm-11", status: "PENDING", created_at: "2026-09-06T00:00:00Z" }],
+    });
+    renderWithAuth(<RefillRequestsPage />, { user: aPharmacist() });
+
+    const card = screen.getByRole("group", { name: /درخواست تمدید #r-11/ });
+    expect(within(card).getByText("دارو: —")).toBeInTheDocument();
+    expect(within(card).getByText(/بیمار: —/)).toBeInTheDocument();
+  });
+
+  it("while a lifecycle mutation is in flight, action buttons are disabled (double-click protection, §40)", () => {
+    mockQueue({ data: ENRICHED });
+    jest.spyOn(hooks, "useRefillLifecycleMutation").mockReturnValue({
+      mutateAsync: jest.fn().mockResolvedValue({}),
+      isPending: true,
+    });
+    renderWithAuth(<RefillRequestsPage />, { user: aPharmacist() });
+
+    const pendingCard = screen.getByRole("group", {
+      name: /درخواست تمدید #r-9/,
+    });
+    expect(
+      within(pendingCard).getByRole("button", { name: "تأیید" }),
+    ).toBeDisabled();
+    expect(
+      within(pendingCard).getByRole("button", { name: "رد" }),
+    ).toBeDisabled();
+  });
+});

@@ -9,7 +9,10 @@ import { useAuth } from "../context/AuthContext";
 import {
   searchPharmacistPrescriptions,
   detectRefillNeeds,
+  getPharmacistPrescription,
+  createPrescription,
 } from "./prescriptionApi";
+import { checkPatientMedicationInteraction } from "./medicationApi";
 import {
   getRefillRequests,
   approveRefill,
@@ -141,6 +144,22 @@ export const queryKeys = {
     filters,
   ],
   pharmacistRefills: (userId, status) => ["pharmacy", "refills", userId, status],
+  // Phase-2 — single prescription detail (server-authoritative).
+  pharmacistPrescriptionDetail: (userId, id) => [
+    "pharmacy",
+    "prescriptions",
+    "detail",
+    userId,
+    id,
+  ],
+  // Phase-2 — connection-gated interaction pre-check on the create form.
+  pharmacyInteractionCheck: (userId, patientId, medicationId) => [
+    "pharmacy",
+    "interaction-check",
+    userId,
+    patientId,
+    medicationId,
+  ],
   pharmacistProfile: (userId) => ["pharmacy", "profile", userId],
   myPharmacies: (userId) => ["pharmacy", "orgs", userId],
   // OPS-070 — the pharmacy workspace dashboard projection.
@@ -768,6 +787,74 @@ export function usePharmacistPrescriptions(filters = {}) {
     },
     enabled: userId !== "anonymous",
     placeholderData: (previous) => previous, // keep the previous page while paging
+  });
+}
+
+/**
+ * Phase-2 — GET /pharmacist/prescriptions/{id}: creator-scoped detail.
+ * The server answers 404 for anything that is not this pharmacist's
+ * prescription (no IDOR), so the error state is the honest "not found /
+ * no access" state — nothing is fabricated client-side.
+ */
+export function usePharmacistPrescriptionDetail(id) {
+  const userId = useSessionScope();
+
+  return useQuery({
+    queryKey: queryKeys.pharmacistPrescriptionDetail(userId, id),
+    queryFn: async () => {
+      const res = await getPharmacistPrescription(id);
+      return res.data ?? null;
+    },
+    enabled: Boolean(id) && userId !== "anonymous",
+    retry: false, // a 404 is an answer, not a transient failure
+  });
+}
+
+/**
+ * Phase-2 — POST /pharmacist/prescriptions. A plain mutation + authoritative
+ * invalidations (list + dashboard refetch from the server); no optimistic
+ * rows, no fabricated success. The caller supplies the idempotency_key so a
+ * double-submit can never create two prescriptions.
+ */
+export function useCreatePrescriptionMutation() {
+  const userId = useSessionScope();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload) => createPrescription(payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["pharmacy", "prescriptions", userId] });
+      qc.invalidateQueries({ queryKey: queryKeys.pharmacyDashboard(userId) });
+    },
+  });
+}
+
+/**
+ * Phase-2 — GET /pharmacy/medication-interactions: the connection-gated
+ * pre-check for one (patient, candidate medication) pair. Fires only when
+ * BOTH ids exist. `retry: false` so a failed check surfaces immediately as
+ * the honest «بررسی تداخل در دسترس نیست» state instead of silently spinning.
+ */
+export function useMedicationInteractionCheck(patientId, medicationId) {
+  const userId = useSessionScope();
+  const enabled =
+    Boolean(patientId) && Boolean(medicationId) && userId !== "anonymous";
+
+  return useQuery({
+    queryKey: queryKeys.pharmacyInteractionCheck(
+      userId,
+      patientId,
+      medicationId,
+    ),
+    queryFn: async () => {
+      const res = await checkPatientMedicationInteraction(
+        patientId,
+        medicationId,
+      );
+      return res.data ?? null;
+    },
+    enabled,
+    retry: false,
   });
 }
 

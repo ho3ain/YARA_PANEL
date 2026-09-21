@@ -38,10 +38,6 @@ import {
   lookupConnectionRequest,
   rejectConnectionRequest,
 } from "./connectionApi";
-import {
-  getPharmacyCustomer,
-  getPharmacyCustomers,
-} from "./pharmacyCustomerApi";
 import { getDoctorProfile, updateDoctorProfile } from "./doctorApi";
 import {
   getDoctorPatientOverview,
@@ -165,12 +161,16 @@ export const queryKeys = {
   myPharmacy: (userId) => ["pharmacy", "me", userId],
   // OPS-070 — the pharmacy workspace dashboard projection.
   pharmacyDashboard: (userId) => ["pharmacy", "dashboard", userId],
-  // Pharmacy Phase-1 — this pharmacy's patient connections (safe projection).
-  pharmacyConnections: (userId, status) => [
+  // Pharmacy Phase-1 / PHR Phase-4 — this pharmacy's Connected Patients
+  // (safe projection). page/limit joined the key when the list became truly
+  // paginated server-side.
+  pharmacyConnections: (userId, status, page, limit) => [
     "pharmacy",
     "connections",
     userId,
     status ?? "ALL",
+    page ?? 1,
+    limit ?? 50,
   ],
   // OPS-080 — the doctor profile (current actor; verification READ-ONLY).
   doctorProfile: (userId) => ["doctor", "profile", userId],
@@ -289,20 +289,9 @@ export const queryKeys = {
     "overview",
     patientId,
   ],
-  // OPS-072 — «my customers» list + detail, and the pharmacy branches.
-  pharmacyCustomers: (userId, params) => [
-    "pharmacy",
-    "customers",
-    userId,
-    params,
-  ],
-  pharmacyCustomer: (userId, patientId) => [
-    "pharmacy",
-    "customers",
-    userId,
-    "detail",
-    patientId,
-  ],
+  // PHR Phase-4 — the OPS-072 «customers» keys are gone: the pharmacy panel
+  // speaks Connected Patients (the connection domain), not CRM. The branch
+  // surface keeps its own key.
   pharmacyBranches: (userId, pharmacyId) => [
     "pharmacy",
     "branches",
@@ -920,14 +909,58 @@ export function usePharmacyDashboard() {
 export function usePharmacyConnections(status) {
   const userId = useSessionScope();
   return useQuery({
-    queryKey: queryKeys.pharmacyConnections(userId, status),
+    queryKey: queryKeys.pharmacyConnections(userId, status, 1, 100),
     queryFn: async () => {
-      const res = await listPharmacyConnections(
-        status && status !== "ALL" ? { status } : {},
-      );
+      // PHR Phase-4: the selector asks for the documented server maximum
+      // (limit=100) instead of relying on the silent default window — and the
+      // Connected Patients page owns real pagination (useConnectedPatients).
+      const res = await listPharmacyConnections({
+        ...(status && status !== "ALL" ? { status } : {}),
+        limit: 100,
+      });
       return Array.isArray(res?.data?.data) ? res.data.data : [];
     },
     enabled: userId !== "anonymous",
+  });
+}
+
+/**
+ * PHR Phase-4 — Connected Patients with REAL server-side pagination.
+ *
+ * The backend envelope is `{ pharmacy_id, generated_at, data: [...], total,
+ * page, limit }`: `data` is one page (never the whole dataset), `total` is
+ * the truthful size behind the active filter, and the page/limit echoed back
+ * are the server's own (never client-side invention). Anything unexpected is
+ * normalized to an empty page with total 0 — the UI then shows its honest
+ * empty/error state instead of fabricating rows.
+ */
+export function useConnectedPatients({ status, page = 1, limit = 10 } = {}) {
+  const userId = useSessionScope();
+  const normalizedStatus = status && status !== "ALL" ? status : undefined;
+  return useQuery({
+    queryKey: queryKeys.pharmacyConnections(
+      userId,
+      normalizedStatus,
+      page,
+      limit,
+    ),
+    queryFn: async () => {
+      const res = await listPharmacyConnections({
+        ...(normalizedStatus ? { status: normalizedStatus } : {}),
+        page,
+        limit,
+      });
+      const body = res?.data ?? res;
+      return {
+        items: Array.isArray(body?.data) ? body.data : [],
+        total: Number(body?.total ?? 0),
+        page: Number(body?.page ?? page),
+        limit: Number(body?.limit ?? limit),
+        generated_at: body?.generated_at ?? null,
+      };
+    },
+    enabled: userId !== "anonymous",
+    placeholderData: (previous) => previous,
   });
 }
 
@@ -965,12 +998,6 @@ export function useConnectionDecisionMutation() {
   });
 }
 
-/**
- * OPS-072 — the pharmacy's customer list (canonical OPS-061 definition).
- * Server-side pagination only: the params object IS the cache key, so every
- * page change is exactly one deterministic request. No client-side listing
- * remix; the backend decides who is a customer.
- */
 /**
  * OPS-080 — the signed-in doctor's professional profile (license +
  * verification state). Verification is READ-ONLY: the only mutation is the
@@ -1510,31 +1537,6 @@ export function useDoctorProfileMutation() {
     mutationFn: updateDoctorProfile,
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: queryKeys.doctorProfile(userId) }),
-  });
-}
-
-export function usePharmacyCustomers(params = { page: 1, limit: 10 }) {
-  const userId = useSessionScope();
-  return useQuery({
-    queryKey: queryKeys.pharmacyCustomers(userId, params),
-    queryFn: async () => {
-      const res = await getPharmacyCustomers(params);
-      return res.data ?? res;
-    },
-    enabled: userId !== "anonymous",
-  });
-}
-
-/** OPS-072 — one customer's L0 identity + L1 pharmacy-scoped activity. */
-export function usePharmacyCustomerDetail(patientId) {
-  const userId = useSessionScope();
-  return useQuery({
-    queryKey: queryKeys.pharmacyCustomer(userId, patientId),
-    queryFn: async () => {
-      const res = await getPharmacyCustomer(patientId);
-      return res.data ?? res;
-    },
-    enabled: userId !== "anonymous" && Boolean(patientId),
   });
 }
 

@@ -3653,17 +3653,42 @@ paths:
             type: string
             enum: [active, revoked]
           description: 'Filter by connection status (default: all).'
+        - in: query
+          name: page
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: 'PHR Phase-4 — 1-based page of the scoped result set (real server-side pagination).'
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+          description: 'Page size, hard-capped at 100 server-side.'
       responses:
         '200':
-          description: This pharmacy's connections, newest first (max 100).
+          description: >-
+            One page of this pharmacy's connections, newest first, plus the
+            REAL dataset size (total) so the client never has to guess whether
+            it saw everything.
           content:
             application/json:
               schema:
                 type: object
-                required: [pharmacy_id, generated_at, data]
+                required: [pharmacy_id, generated_at, data, total, page, limit]
                 properties:
                   pharmacy_id: { type: string, format: uuid }
                   generated_at: { type: string, format: date-time }
+                  total:
+                    type: integer
+                    description: PHR Phase-4 — total connections matching the filter (all pages).
+                  page: { type: integer }
+                  limit: { type: integer }
                   data:
                     type: array
                     items:

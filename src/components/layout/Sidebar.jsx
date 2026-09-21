@@ -49,14 +49,9 @@ const NAV_BY_WORKSPACE = {
       icon: <RefreshIcon fontSize="small" />,
     },
     {
-      label: "اتصال بیماران",
+      label: "بیماران متصل",
       path: "/pharmacy/connections",
       icon: <ConnectWithoutContactIcon fontSize="small" />,
-    },
-    {
-      label: "مشتریان داروخانه",
-      path: "/pharmacy/customers",
-      icon: <PeopleIcon fontSize="small" />,
     },
     {
       label: "کارکنان داروخانه",

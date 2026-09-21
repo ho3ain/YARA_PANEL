@@ -31,6 +31,8 @@ import { usePermission } from "../../auth/access";
  *                A denied view NEVER renders a clinical placeholder.
  */
 const faRole = {
+  // SUPER-ADMIN FOUNDATION — truthful label for the new real role.
+  super_admin: "مدیر ارشد",
   admin: "مدیر",
   support: "پشتیبان",
   pharmacist: "داروساز",

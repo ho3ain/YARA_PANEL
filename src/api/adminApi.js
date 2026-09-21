@@ -39,6 +39,24 @@ export const getAdminAnalyticsSummary = (params) =>
 export const listAdminUsers = (params = {}) =>
   request(ENDPOINTS.admin.usersList, { query: params });
 
+/**
+ * SUPER-ADMIN FOUNDATION §9 — provision a staff account (admin/support/
+ * pharmacist/doctor ONLY; super_admin is not staff-assignable — it exists
+ * solely through the audited seed bootstrap). The backend creates the account
+ * with must_change_password=true and sends the real invite mail; the response
+ * carries the truthful invite_mail state.
+ */
+export const createStaffUser = (dto) =>
+  request(ENDPOINTS.admin.userCreate, { data: dto });
+
+/** §10 — role change (self-lockout + last-admin/last-super-admin guarded, audited). */
+export const updateUserRole = (userId, role) =>
+  request(ENDPOINTS.admin.userRole, { params: { user_id: userId }, data: { role } });
+
+/** §11 — suspend/activate (server-side enforcement; suspended ⇒ login refused). */
+export const setUserStatus = (userId, status) =>
+  request(ENDPOINTS.admin.userStatus, { params: { user_id: userId }, data: { status } });
+
 /** OPS-032 — Admin User 360: identity/account/profile facts (users.read). */
 export const getAdminUser = (userId) =>
   request(ENDPOINTS.admin.userDetail, { params: { user_id: userId } });

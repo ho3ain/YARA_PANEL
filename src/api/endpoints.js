@@ -257,6 +257,12 @@ export const ENDPOINTS = {
       path: "/admin/organizations/{org_id}/members/{member_id}/status",
     },
     usersList: { method: "GET", path: "/admin/users" },
+    // SUPER-ADMIN FOUNDATION §9-§11 — the REAL provisioning surface
+    // (OPS-010): invite-create, role change and suspend/activate, all behind
+    // users.manage with service-side lockout rules and audit.
+    userCreate: { method: "POST", path: "/admin/users" },
+    userRole: { method: "PATCH", path: "/admin/users/{user_id}/role" },
+    userStatus: { method: "PATCH", path: "/admin/users/{user_id}/status" },
     userDetail: { method: "GET", path: "/admin/users/{user_id}" },
     userHealth: { method: "GET", path: "/admin/users/{user_id}/health" },
     auditList: { method: "GET", path: "/admin/audit" },

@@ -224,6 +224,14 @@ describe("API layer: path params vs query params (no silently dropped values)", 
       for (const dotted of site.endpoints) {
         const endpoint = resolveEndpoint(dotted);
         if (!endpoint || !adminPaths.includes(endpoint.path)) continue;
+        // SUPER-ADMIN FOUNDATION: this guard protects QUERY FILTERS, which only
+        // exist on READS. POST /admin/users (staff provisioning) shares the
+        // list path but legitimately travels as a body. /admin/audit/export is
+        // a POST yet IS a read (it downloads filtered rows), so it stays under
+        // the guard — the original regression protection remains fully intact.
+        const isRead =
+          endpoint.method === "GET" || endpoint.path === "/admin/audit/export";
+        if (!isRead) continue;
         if (!site.carriesQuery) {
           throw new Error(
             `${site.file}:${site.line} → ${endpoint.method} ${endpoint.path} is not sending \`query\`; ` +

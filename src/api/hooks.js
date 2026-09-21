@@ -108,7 +108,10 @@ import {
 } from "./supportApi";
 import {
   getAdminOverview,
+  createStaffUser,
   listAdminUsers,
+  setUserStatus,
+  updateUserRole,
   getAdminUser,
   getAdminUserHealth,
   listAdminAudit,
@@ -411,6 +414,52 @@ export function useAdminUsers(params = {}) {
     queryFn: async () => (await listAdminUsers(params)).data,
     enabled: userId !== "anonymous",
     placeholderData: (previous) => previous, // keep the previous page while paging
+  });
+}
+
+/**
+ * SUPER-ADMIN FOUNDATION §9-§11 — the real user-management mutations.
+ *
+ * All three hit the OPS-010 provisioning surface behind `users.manage`; the
+ * service owns every rule (staff-roles-only, self-lockout, last-active-admin
+ * and last-active-super-admin guards, audit with the real actor). Nothing here
+ * is optimistic: on success the authoritative list/detail are invalidated and
+ * re-read from the server, and on failure the raw error is handed to the page
+ * so it can map the status to an honest Persian message — a refusal is never
+ * presented as a success.
+ */
+export function useCreateStaffUser() {
+  const viewerId = useSessionScope();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (dto) => createStaffUser(dto),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin", "users", viewerId] });
+    },
+  });
+}
+
+export function useUpdateUserRole() {
+  const viewerId = useSessionScope();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ userId, role }) => updateUserRole(userId, role),
+    onSuccess: (_data, variables) => {
+      qc.invalidateQueries({ queryKey: ["admin", "users", viewerId] });
+      qc.invalidateQueries({ queryKey: ["admin", "user", viewerId, variables.userId] });
+    },
+  });
+}
+
+export function useSetUserStatus() {
+  const viewerId = useSessionScope();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ userId, status }) => setUserStatus(userId, status),
+    onSuccess: (_data, variables) => {
+      qc.invalidateQueries({ queryKey: ["admin", "users", viewerId] });
+      qc.invalidateQueries({ queryKey: ["admin", "user", viewerId, variables.userId] });
+    },
   });
 }
 

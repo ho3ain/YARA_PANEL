@@ -13,31 +13,51 @@ export const WORKSPACES = [
   {
     key: "admin",
     path: "/admin",
-    roles: ["admin"],
+    // SUPER-ADMIN FOUNDATION: super_admin is a REAL role that reaches every
+    // staff workspace here (UX/routing only — the backend stays the sole
+    // authority and re-checks every request, including org memberships).
+    roles: ["admin", "super_admin"],
     label: "مدیریت پلتفرم",
   },
   {
     key: "support",
     path: "/support",
-    roles: ["support"],
+    roles: ["support", "super_admin"],
     label: "پشتیبانی",
   },
   {
     key: "pharmacy",
     path: "/pharmacy",
-    roles: ["pharmacist"],
+    roles: ["pharmacist", "super_admin"],
     label: "داروخانه",
   },
   {
     key: "doctor",
     path: "/doctor",
-    roles: ["doctor"],
+    roles: ["doctor", "super_admin"],
     label: "پزشک",
   },
 ];
 
 export function workspacesForRole(role) {
   return WORKSPACES.filter((w) => w.roles.includes(role));
+}
+
+/**
+ * SUPER-ADMIN FOUNDATION §3 — the switcher list is SERVER-owned: GET /auth/me
+ * returns `workspaces` derived from the verified role, and this prefers that
+ * list (mapped onto the known workspace metadata). The role-based derivation
+ * remains only as a fallback for a session object that predates the field —
+ * never as a way to widen access: unknown keys from the server are dropped,
+ * and every workspace request is authorized by the backend regardless.
+ */
+export function workspacesForUser(user) {
+  if (Array.isArray(user?.workspaces)) {
+    return user.workspaces
+      .map((key) => WORKSPACES.find((w) => w.key === key))
+      .filter(Boolean);
+  }
+  return workspacesForRole(user?.role);
 }
 
 export function defaultWorkspacePath(role) {

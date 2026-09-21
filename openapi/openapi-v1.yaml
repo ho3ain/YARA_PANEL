@@ -1081,7 +1081,7 @@ paths:
         - { in: query, name: page, required: false, schema: { type: integer, minimum: 1, default: 1 } }
         - { in: query, name: limit, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
         - { in: query, name: q, required: false, schema: { type: string, maxLength: 64 }, description: 'Bounded search over email/phone (% and _ are escaped server-side)' }
-        - { in: query, name: role, required: false, schema: { type: string, enum: [admin, caregiver, doctor, patient, pharmacist, support] } }
+        - { in: query, name: role, required: false, schema: { type: string, enum: [admin, caregiver, doctor, patient, pharmacist, super_admin, support] } }
         - { in: query, name: status, required: false, schema: { type: string, enum: [active, suspended] } }
         - { in: query, name: created_from, required: false, schema: { type: string, format: date-time }, description: 'created_at >= created_from (inclusive, ISO-8601)' }
         - { in: query, name: created_to, required: false, schema: { type: string, format: date-time }, description: 'created_at <= created_to (inclusive, ISO-8601)' }
@@ -7902,11 +7902,21 @@ components:
         email: { type: string, format: email }
         role:
           type: string
-          enum: [patient, caregiver, pharmacist, doctor, admin, support]
+          enum: [patient, caregiver, pharmacist, doctor, admin, super_admin, support]
         permissions:
           type: array
           description: Live permission codes for the caller (same fail-closed resolver the PermissionGuard enforces per request).
           items: { type: string }
+        workspaces:
+          type: array
+          description: >-
+            SUPER-ADMIN FOUNDATION — the SERVER-derived list of panel workspaces this
+            role may reach (reachability only; every request inside a workspace stays
+            authorized per-request by the real guards and membership-scoped services).
+            super_admin reaches all four; patient/caregiver reach none.
+          items:
+            type: string
+            enum: [admin, support, pharmacy, doctor]
         onboarding_completed: { type: boolean }
         preferred_language: { type: string }
 

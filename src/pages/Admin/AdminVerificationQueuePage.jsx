@@ -33,16 +33,23 @@ import { decideAdminVerification } from "../../api/adminApi";
 const faStatus = { PENDING: "در انتظار", APPROVED: "تأییدشده", REJECTED: "ردشده" };
 const faEntity = { doctor: "پزشک", pharmacy: "داروخانه" };
 const STATUSES = ["PENDING", "APPROVED", "REJECTED"];
+/** ADM-017 — the runbook's Type filter (نوع): همه / پزشک / داروخانه. */
+const TYPES = [
+  { value: "", label: "همه" },
+  { value: "doctor", label: "پزشک" },
+  { value: "pharmacy", label: "داروخانه" },
+];
 
 export default function AdminVerificationQueuePage() {
   const [status, setStatus] = useState("PENDING");
+  const [type, setType] = useState("");
   const [decide, setDecide] = useState(null); // { row, decision }
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [done, setDone] = useState(null);
 
-  const { data, isPending, isError, isFetching, refetch } = useAdminVerificationQueue(status);
+  const { data, isPending, isError, isFetching, refetch } = useAdminVerificationQueue(status, type || undefined);
   const items = Array.isArray(data?.items) ? data.items : [];
 
   const openDialog = (row, decision) => {
@@ -94,6 +101,21 @@ export default function AdminVerificationQueuePage() {
         {STATUSES.map((s) => (
           <MenuItem key={s} value={s}>
             {faStatus[s]}
+          </MenuItem>
+        ))}
+      </TextField>
+
+      <TextField
+        select
+        size="small"
+        label="نوع"
+        value={type}
+        onChange={(e) => setType(e.target.value)}
+        sx={{ minWidth: 160, mb: 2, ml: { xs: 0, sm: 2 } }}
+      >
+        {TYPES.map((t) => (
+          <MenuItem key={t.value} value={t.value}>
+            {t.label}
           </MenuItem>
         ))}
       </TextField>

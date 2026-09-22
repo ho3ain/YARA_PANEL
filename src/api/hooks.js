@@ -365,11 +365,12 @@ export const queryKeys = {
     viewerId,
     filters,
   ],
-  adminVerifications: (viewerId, status) => [
+  adminVerifications: (viewerId, status, entityType) => [
     "admin",
     "verifications",
     viewerId,
     status,
+    entityType ?? "all",
   ],
 };
 
@@ -788,14 +789,24 @@ export function useAdminRoster(kind, filters = {}) {
   });
 }
 
-/** OPS-034 — GET /admin/verifications?status=… (default PENDING). */
-export function useAdminVerificationQueue(status = "PENDING") {
+/**
+ * OPS-034 — GET /admin/verifications?status=… (default PENDING).
+ * ADM-017: entityType ('doctor' | 'pharmacy') is the runbook's Type filter —
+ * a REAL server-side query param (the backend only queries the requested
+ * kind), never a client-side re-filter of the server list.
+ */
+export function useAdminVerificationQueue(status = "PENDING", entityType) {
   const viewerId = useSessionScope();
 
   return useQuery({
-    queryKey: queryKeys.adminVerifications(viewerId, status),
+    queryKey: queryKeys.adminVerifications(viewerId, status, entityType),
     queryFn: async () =>
-      (await getAdminVerificationQueue({ status: status || undefined })).data,
+      (
+        await getAdminVerificationQueue({
+          status: status || undefined,
+          entity_type: entityType || undefined,
+        })
+      ).data,
     enabled: viewerId !== "anonymous",
     placeholderData: (previous) => previous,
   });

@@ -41,6 +41,30 @@ describe("AdminVerificationQueuePage (OPS-034 — audited decisions)", () => {
     useAdminVerificationQueue.mockReturnValue(queueReturn());
   });
 
+  it("ADM-017: renders the Type filter (همه / پزشک / داروخانه) and passes it to the real query hook", async () => {
+    renderWithAuth(<AdminVerificationQueuePage />, { user: anAdmin() });
+
+    // Default: the hook is called without a type (all kinds).
+    expect(useAdminVerificationQueue).toHaveBeenLastCalledWith("PENDING", undefined);
+
+    // Open the Type select and choose داروخانه (pharmacy).
+    const typeSelect = await screen.findByLabelText("نوع");
+    await userEvent.click(typeSelect);
+    await userEvent.click(await screen.findByRole("option", { name: "داروخانه" }));
+
+    // The REAL hook is re-invoked with the server-side entity_type param.
+    await waitFor(() =>
+      expect(useAdminVerificationQueue).toHaveBeenLastCalledWith("PENDING", "pharmacy"),
+    );
+
+    // And پزشک narrows to doctor the same way.
+    await userEvent.click(typeSelect);
+    await userEvent.click(await screen.findByRole("option", { name: "پزشک" }));
+    await waitFor(() =>
+      expect(useAdminVerificationQueue).toHaveBeenLastCalledWith("PENDING", "doctor"),
+    );
+  });
+
   it("lists real PENDING cases with approve/reject actions", async () => {
     renderWithAuth(<AdminVerificationQueuePage />, { user: anAdmin() });
 

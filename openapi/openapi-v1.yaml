@@ -115,10 +115,11 @@ paths:
     get:
       tags: [admin-verification]
       operationId: adminListVerifications
-      summary: 'The verification queue (default PENDING) — the real rows behind the dashboard alert'
+      summary: 'The verification queue (default PENDING) — the real rows behind the dashboard alert; optional entity_type filter (doctor | pharmacy, ADM-017)'
       security: [{ bearer: [] }]
       parameters:
         - { in: query, name: status, required: false, schema: { type: string, enum: [PENDING, APPROVED, REJECTED], default: PENDING } }
+        - { in: query, name: entity_type, required: false, schema: { type: string, enum: [pharmacy, doctor] }, description: 'ADM-017 Type filter — narrow the queue to one professional kind (server-side)' }
       responses:
         '200': { description: 'The verification queue (default PENDING) — the real rows behind the dashboard alert' }
         '401': { description: UnauthorizedException }
@@ -2720,7 +2721,8 @@ paths:
       summary: >-
         Get unread notification count (type-agnostic — SUPPORT lifecycle
         notifications of OPS-044 participate; accessible to patient,
-        support-staff and admin actors for their OWN notifications)
+        support-staff and platform-admin actors — admin and super_admin —
+        for their OWN notifications)
       responses:
         '200':
           description: Unread count

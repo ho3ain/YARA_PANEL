@@ -22,6 +22,29 @@ export const getAdminOverview = (params = {}) =>
   request(ENDPOINTS.admin.overview, { query: params });
 
 /**
+ * DASHBOARD UPGRADE — GET /admin/overview/trend. Six REAL daily series
+ * (user_registrations, prescriptions, refills, support_tickets,
+ * content_interactions, connections), each one server-side GROUP BY bucketed
+ * by UTC day and completed to a dense series (a 0 day = a day with zero
+ * events). The panel renders the days exactly as returned — it never
+ * recomputes, invents or samples a point. `params`: { from?, to? } — the
+ * same inclusive ISO-8601 semantics as the overview.
+ */
+export const getAdminOverviewTrend = (params = {}) =>
+  request(ENDPOINTS.admin.overviewTrend, { query: params });
+
+/**
+ * DASHBOARD UPGRADE — GET /admin/overview/health. Measured checks only
+ * (API self-report, live database SELECT 1, Redis PING when the deployment
+ * configures REDIS_HOST — otherwise an honest NOT_AVAILABLE —, BullMQ job
+ * counts for the registered queues, real notification-attempt aggregates of
+ * the last 24h). The panel renders the statuses as returned; it NEVER
+ * guesses health from the frontend side.
+ */
+export const getAdminOverviewHealth = () =>
+  request(ENDPOINTS.admin.overviewHealth);
+
+/**
  * OPS-102 — per-workspace operations analytics. `params`:
  * { workspace, from?, to? } — the backend answers with by_status (real
  * status/kind values only) + a dense UTC-day trend. The panel renders the

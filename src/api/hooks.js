@@ -108,6 +108,8 @@ import {
 } from "./supportApi";
 import {
   getAdminOverview,
+  getAdminOverviewTrend,
+  getAdminOverviewHealth,
   createStaffUser,
   listAdminUsers,
   setUserStatus,
@@ -302,6 +304,13 @@ export const queryKeys = {
     pharmacyId,
   ],
   adminOverview: (userId, range) => ["admin", "overview", userId, range],
+  adminOverviewTrend: (userId, range) => [
+    "admin",
+    "overview-trend",
+    userId,
+    range,
+  ],
+  adminOverviewHealth: (userId) => ["admin", "overview-health", userId],
   adminUsers: (userId, params) => ["admin", "users", userId, params],
   adminUserDetail: (viewerId, targetId) => ["admin", "user", viewerId, targetId],
   adminUserHealth: (viewerId, targetId, reason) => [
@@ -399,6 +408,40 @@ export function useAdminOverview(range = {}) {
     queryFn: async () => (await getAdminOverview(range)).data,
     enabled: userId !== "anonymous",
     staleTime: 60_000,
+  });
+}
+
+/**
+ * DASHBOARD UPGRADE — GET /admin/overview/trend: the daily series behind the
+ * dashboard trend chart. The `range` object must have a stable identity
+ * (callers memoize); the key is session-scoped so a cached chart never leaks
+ * across accounts. The panel renders the server's dense days verbatim.
+ */
+export function useAdminOverviewTrend(range = {}) {
+  const userId = useSessionScope();
+
+  return useQuery({
+    queryKey: queryKeys.adminOverviewTrend(userId, range),
+    queryFn: async () => (await getAdminOverviewTrend(range)).data,
+    enabled: userId !== "anonymous",
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * DASHBOARD UPGRADE — GET /admin/overview/health: measured platform checks.
+ * No auto-refetch loop: a health widget that silently re-polls could flap
+ * between statuses without the operator noticing; the refresh is explicit
+ * (retry/section reload), keeping every displayed status deliberate.
+ */
+export function useAdminOverviewHealth() {
+  const userId = useSessionScope();
+
+  return useQuery({
+    queryKey: queryKeys.adminOverviewHealth(userId),
+    queryFn: async () => (await getAdminOverviewHealth()).data,
+    enabled: userId !== "anonymous",
+    staleTime: 30_000,
   });
 }
 

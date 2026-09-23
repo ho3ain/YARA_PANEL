@@ -231,6 +231,11 @@ export const ENDPOINTS = {
 
   admin: {
     overview: { method: "GET", path: "/admin/overview" },
+    // DASHBOARD UPGRADE — the overview's siblings (same admin.overview.read
+    // permission; aggregate-only, no PII). Trend = six real daily series
+    // (dense UTC days); health = measured platform checks only.
+    overviewTrend: { method: "GET", path: "/admin/overview/trend" },
+    overviewHealth: { method: "GET", path: "/admin/overview/health" },
     // OPS-102 — per-workspace operations analytics (aggregate GROUP BY only).
     analyticsSummary: { method: "GET", path: "/admin/analytics/summary" },
     // OPS-054 — Admin support management. Categories ride the canonical

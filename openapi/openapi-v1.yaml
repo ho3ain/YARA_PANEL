@@ -313,10 +313,16 @@ paths:
         Every value is a live aggregate over real tables. Date range is
         inclusive on both ends; full ISO-8601 timestamps (absolute time — no
         local-timezone interpretation); defaults: from = now - 30 days,
-        to = now. Requires the `admin.overview.read` permission (seeded to
-        `admin`). Read-only aggregate without PII — deliberately not audited
-        per-subject. No cache: responses are always the current truth
-        (`stale` semantics intentionally absent).
+        to = now. DASHBOARD UPGRADE (backward-compatible additions):
+        new_in_range is compared against the previous equivalent window
+        (change.delta/direction, percent only when the previous window is
+        non-empty), an Attention Center block counts the real pending rows
+        (doctor/pharmacy verifications, refills, support tickets), and the
+        response carries generated_at. Requires the `admin.overview.read`
+        permission (seeded to `admin`, mirrored to super_admin). Read-only
+        aggregate without PII — deliberately not audited per-subject. No
+        cache: responses are always the current truth (`stale` semantics
+        intentionally absent).
       security: [{ bearer: [] }]
       parameters:
         - { in: query, name: from, required: false, schema: { type: string, format: date-time }, description: 'Range start (inclusive). Default: now - 30 days.' }
@@ -329,6 +335,72 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminOverviewResponse'
         '400': { description: BadRequestException }
+        '401': { description: UnauthorizedException }
+        '403': { description: ForbiddenException }
+
+  /admin/overview/trend:
+    get:
+      tags: [admin-overview]
+      operationId: adminGetOverviewTrend
+      summary: 'Daily trend series for the admin dashboard (six real aggregates, dense UTC days)'
+      description: >-
+        DASHBOARD UPGRADE — server-authoritative daily trend. Six series
+        (user_registrations, prescriptions, refills, support_tickets,
+        content_interactions, connections), each ONE aggregate GROUP BY over a
+        real table bucketed by UTC calendar day; `days` is completed to a
+        dense series server-side (count 0 = a day with zero events —
+        completion of the aggregate, not fabrication). content_interactions
+        SUMs the deduped count column (the same unit the per-article summary
+        reports); support_tickets counts only type='support_ticket'
+        conversations that are not soft-deleted. Date semantics match
+        /admin/overview: ISO-8601, inclusive both ends, from <= to, defaults
+        to = now / from = now - 30 days, plus a hard 366-day maximum
+        (OVERVIEW.TREND_RANGE_TOO_LONG). Aggregate-only: no identifying
+        column is ever selected. Requires the `admin.overview.read`
+        permission (same audience as /admin/overview — the documented
+        OPS-102 reuse precedent; no new permission row). No cache: responses
+        are always the current truth.
+      security: [{ bearer: [] }]
+      parameters:
+        - { in: query, name: from, required: false, schema: { type: string, format: date-time }, description: 'Range start (inclusive). Default: now - 30 days.' }
+        - { in: query, name: to, required: false, schema: { type: string, format: date-time }, description: 'Range end (inclusive). Default: now.' }
+      responses:
+        '200':
+          description: 'Daily trend series (dense UTC days, real aggregates)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOverviewTrendResponse'
+        '400': { description: 'BadRequestException (OVERVIEW.TREND_RANGE_ORDER_INVALID / OVERVIEW.TREND_RANGE_TOO_LONG)' }
+        '401': { description: UnauthorizedException }
+        '403': { description: ForbiddenException }
+
+  /admin/overview/health:
+    get:
+      tags: [admin-overview]
+      operationId: adminGetOverviewHealth
+      summary: 'Real platform health for the admin dashboard (measured, never guessed)'
+      description: >-
+        DASHBOARD UPGRADE — every check measures the live deployment:
+        api = self-report (this response being served proves the process is
+        up); database = a real SELECT 1 through the app DataSource with the
+        measured latency; redis = a real PING on a dedicated ioredis client
+        when REDIS_HOST is configured (Redis is OPTIONAL in this deployment —
+        unconfigured is reported as NOT_AVAILABLE, never a guessed HEALTHY);
+        background_jobs = real BullMQ getJobCounts for the registered queues
+        (notification-queue) — failed > 0 escalates to ATTENTION;
+        notifications = real counts of notification_attempts in the last 24h
+        (FAILED / DEAD_LETTERED escalate to ATTENTION). Failures surface as
+        UNHEALTHY with the error reason. Read-only, no PII. Requires the
+        `admin.overview.read` permission.
+      security: [{ bearer: [] }]
+      responses:
+        '200':
+          description: 'Measured platform health (per-check status + evidence)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOverviewHealthResponse'
         '401': { description: UnauthorizedException }
         '403': { description: ForbiddenException }
 
@@ -7590,11 +7662,11 @@ components:
 
     AdminOverviewResponse:
       type: object
-      required: [users, content, refills, pharmacies, doctors, alerts]
+      required: [users, content, refills, pharmacies, doctors, alerts, attention, generated_at]
       properties:
         users:
           type: object
-          required: [total, active, new_in_range, range]
+          required: [total, active, new_in_range, new_in_previous_range, change, range]
           properties:
             total:
               type: integer
@@ -7605,6 +7677,17 @@ components:
             new_in_range:
               type: integer
               description: COUNT(*) WHERE created_at in [from, to] (inclusive)
+            new_in_previous_range:
+              type: integer
+              description: COUNT(*) WHERE created_at in [from - (to - from), from) — the previous equivalent window, half-open so no timestamp is counted twice
+            change:
+              type: object
+              required: [delta, direction]
+              description: Honest comparison of the two windows; percent only when the previous window is non-empty (no fabricated +infinity).
+              properties:
+                delta: { type: integer, description: 'new_in_range - new_in_previous_range' }
+                direction: { type: string, enum: [up, down, flat] }
+                percent: { type: number, description: 'delta / new_in_previous_range * 100, rounded to 0.1; present only when new_in_previous_range > 0' }
             range:
               type: object
               required: [from, to]
@@ -7641,6 +7724,121 @@ components:
             pending_verifications:
               type: integer
               description: 'Verification cases (doctors + pharmacies) sitting in PENDING — the real OPS-014 queue length'
+        attention:
+          type: object
+          required: [pending_doctor_verifications, pending_pharmacy_verifications, pending_refills, pending_support_tickets]
+          description: 'DASHBOARD UPGRADE — Attention Center: real counts of rows waiting for an operator action, each backed by the same table its target page reads.'
+          properties:
+            pending_doctor_verifications: { type: integer, description: "COUNT(*) user_profiles.doctors WHERE verification_status='PENDING'" }
+            pending_pharmacy_verifications: { type: integer, description: "COUNT(*) pharmacies WHERE verification_status='PENDING'" }
+            pending_refills: { type: integer, description: "COUNT(*) refill_requests WHERE status='PENDING'" }
+            pending_support_tickets:
+              type: integer
+              description: "COUNT(*) chat_conversations WHERE type='support_ticket' AND status IN ('NEW','OPEN','IN_PROGRESS','WAITING_USER') AND deleted_at IS NULL — the entity's own open vocabulary"
+        generated_at: { type: string, format: date-time, description: 'Server clock at response build time (the dashboard last-updated stamp).' }
+
+    AdminOverviewTrendResponse:
+      type: object
+      required: [range, series, generated_at]
+      properties:
+        range:
+          type: object
+          required: [from, to]
+          properties:
+            from: { type: string, format: date-time }
+            to: { type: string, format: date-time }
+        series:
+          type: object
+          required: [user_registrations, prescriptions, refills, support_tickets, content_interactions, connections]
+          description: The six REAL daily series; each is one aggregate GROUP BY over a real table.
+          additionalProperties: false
+          properties:
+            user_registrations: { $ref: '#/components/schemas/AdminOverviewTrendSeries' }
+            prescriptions: { $ref: '#/components/schemas/AdminOverviewTrendSeries' }
+            refills: { $ref: '#/components/schemas/AdminOverviewTrendSeries' }
+            support_tickets: { $ref: '#/components/schemas/AdminOverviewTrendSeries' }
+            content_interactions: { $ref: '#/components/schemas/AdminOverviewTrendSeries' }
+            connections: { $ref: '#/components/schemas/AdminOverviewTrendSeries' }
+        generated_at: { type: string, format: date-time }
+
+    AdminOverviewTrendSeries:
+      type: object
+      required: [total, days]
+      properties:
+        total: { type: integer, description: 'SUM of the daily counts (rows/events created inside the range).' }
+        days:
+          type: array
+          description: Dense UTC-day series over [from..to]; count 0 = a day with zero events (completion of the aggregate, not fabrication).
+          items:
+            type: object
+            required: [day, count]
+            properties:
+              day: { type: string, format: date, description: 'UTC calendar day (YYYY-MM-DD).' }
+              count: { type: integer }
+
+    AdminOverviewHealthResponse:
+      type: object
+      required: [generated_at, checks]
+      properties:
+        generated_at: { type: string, format: date-time }
+        checks:
+          type: object
+          required: [api, database, redis, background_jobs, notifications]
+          properties:
+            api:
+              type: object
+              required: [status, note]
+              description: Self-report — this response being served proves the API process, router and auth pipeline are alive.
+              properties:
+                status: { type: string, enum: [HEALTHY] }
+                note: { type: string }
+            database:
+              type: object
+              required: [status]
+              description: A live SELECT 1 through the app DataSource.
+              properties:
+                status: { type: string, enum: [HEALTHY, UNHEALTHY] }
+                latency_ms: { type: integer }
+                error: { type: string }
+            redis:
+              type: object
+              required: [status]
+              description: A real PING when REDIS_HOST is configured; unconfigured is NOT_AVAILABLE, never a guessed HEALTHY.
+              properties:
+                status: { type: string, enum: [HEALTHY, UNHEALTHY, NOT_AVAILABLE] }
+                latency_ms: { type: integer }
+                reason: { type: string, description: 'Why the check is not applicable (e.g. REDIS_HOST unset).' }
+                error: { type: string }
+            background_jobs:
+              type: object
+              required: [status]
+              description: Real BullMQ getJobCounts for the registered queues; failed > 0 escalates to ATTENTION.
+              properties:
+                status: { type: string, enum: [HEALTHY, ATTENTION, UNHEALTHY, NOT_AVAILABLE] }
+                queues:
+                  type: array
+                  items:
+                    type: object
+                    required: [name, failed, waiting, delayed, active]
+                    properties:
+                      name: { type: string }
+                      failed: { type: integer }
+                      waiting: { type: integer }
+                      delayed: { type: integer }
+                      active: { type: integer }
+                reason: { type: string }
+                error: { type: string }
+            notifications:
+              type: object
+              required: [status, window_hours, total, failed, dead_lettered]
+              description: Real aggregates over notification_attempts in the last 24h; FAILED / DEAD_LETTERED escalate to ATTENTION.
+              properties:
+                status: { type: string, enum: [HEALTHY, ATTENTION, UNHEALTHY] }
+                window_hours: { type: integer }
+                total: { type: integer }
+                failed: { type: integer }
+                dead_lettered: { type: integer }
+                error: { type: string }
 
     RequestOtpDto:
       type: object

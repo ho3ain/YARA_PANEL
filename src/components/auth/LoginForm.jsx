@@ -100,14 +100,13 @@ export default function LoginForm() {
       loginUser(res.data);
 
       // دریافت اطلاعات کاربر
-      await loadUser();
+      const me = await loadUser();
+      const mustChange =
+        res.data?.must_change_password === true || me?.must_change_password === true;
 
-      // رفتن به فضای کاری خودِ کاربر. «/» همان HomeRedirect روتر است که با
-      // defaultWorkspacePath(user.role) مقصد را انتخاب می‌کند؛ پیش از این اینجا
-      // "/dashboard" سخت‌نویسی شده بود که یک alias قدیمی و ثابت به «/pharmacy»
-      // است، در نتیجه admin/support/doctor بعد از ورود موفق روی صفحهٔ
-      // «۴۰۳ دسترسی مجاز نیست» فرود می‌آمدند (فقط داروخانه‌دار درست می‌رسید).
-      navigate("/");
+      // رفتن به فضای کاری خودِ کاربر، مگر اینکه سرور اجبار تغییر رمز را
+      // برگردانده باشد. بدون آن پرچم، مقصد همان «/» است.
+      navigate(mustChange ? "/account/password" : "/");
     } catch (err) {
       // Central mapping: envelope code/status → Persian message. A 401 is the
       // ONE secure message (no account-existence oracle); the raw server

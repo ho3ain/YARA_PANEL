@@ -2,6 +2,8 @@ import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-
 
 import LoginPage from "../pages/Login/LoginPage";
 import RegisterPage from "../pages/Register/RegisterPage";
+import ChangePasswordPage from "../pages/Account/ChangePasswordPage";
+import ResetPasswordPage from "../pages/Account/ResetPasswordPage";
 
 import PharmacistDashboard from "../pages/Dashboard/PharmacistDashboard";
 import PrescriptionsPage from "../pages/Prescriptions/PrescriptionsPage";
@@ -82,10 +84,12 @@ export default function AppRouter() {
         {/* Public routes */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         {/* The ONE authenticated shell with four guarded workspaces */}
         <Route element={<RequireAuth><OperationsShell /></RequireAuth>}>
           <Route path="/help" element={<HelpPage />} />
+          <Route path="/account/password" element={<ChangePasswordPage />} />
           <Route path="/" element={<HomeRedirect />} />
 
           <Route

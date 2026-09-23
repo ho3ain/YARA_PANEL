@@ -93,6 +93,10 @@ const VALIDATION_MESSAGES = {
   "AUTH.PASSWORD_DIGIT_REQUIRED": "رمز عبور باید حداقل یک رقم داشته باشد.",
   "AUTH.PASSWORD_SPECIAL_REQUIRED": "رمز عبور باید حداقل یک نویسهٔ خاص داشته باشد.",
   "AUTH.ROLE_NOT_ALLOWED": "نقش انتخابی برای ساخت حساب مجاز نیست.",
+  "AUTH.NAME_REQUIRED": "نام و نام خانوادگی الزامی است.",
+  "AUTH.PASSWORD_CONFIRM_REQUIRED": "تکرار رمز عبور الزامی است.",
+  "AUTH.PASSWORD_CONFIRM_MISMATCH": "تکرار رمز عبور با رمز عبور یکسان نیست.",
+  "AUTH.STATUS_REASON_REQUIRED": "برای تعلیق، دلیل حداقل ۳ نویسه الزامی است.",
 };
 
 const STATUS_MESSAGES = {
@@ -140,10 +144,20 @@ function describeUserAdminError(error, fallback) {
 }
 
 const EMPTY_FORM = {
+  first_name: "",
+  last_name: "",
   email: "",
   phone_number: "",
   password: "",
+  password_confirmation: "",
   role: "support",
+};
+
+const ROLE_HELP = {
+  admin: "مدیر: مجوزهای نقش admin روی سرور اعمال می‌شود. این فرم عضویت سازمانی نمی‌سازد.",
+  support: "پشتیبان: مجوزهای نقش support روی سرور اعمال می‌شود.",
+  pharmacist: "داروساز: نقش حساب ساخته می‌شود. پروفایل حرفه‌ای و عضویت داروخانه از این فرم ساخته نمی‌شود.",
+  doctor: "پزشک: نقش حساب ساخته می‌شود. تأیید پزشک از صف تأیید است، نه از این فرم.",
 };
 
 export default function AdminUsersPage() {
@@ -164,6 +178,9 @@ export default function AdminUsersPage() {
   const [notice, setNotice] = useState(null);
   const [roleTarget, setRoleTarget] = useState(null);
   const [roleDraft, setRoleDraft] = useState("");
+  const [statusTarget, setStatusTarget] = useState(null);
+  const [statusReason, setStatusReason] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const createUser = useCreateStaffUser();
   const changeRole = useUpdateUserRole();
@@ -190,9 +207,12 @@ export default function AdminUsersPage() {
   };
 
   const formValid =
+    form.first_name.trim().length > 0 &&
+    form.last_name.trim().length > 0 &&
     EMAIL_RE.test(form.email.trim()) &&
     E164_RE.test(form.phone_number.trim()) &&
     PASSWORD_RULES.every((rule) => rule.re.test(form.password)) &&
+    form.password_confirmation === form.password &&
     CREATABLE_ROLES.includes(form.role);
 
   const openCreate = () => {
@@ -206,16 +226,23 @@ export default function AdminUsersPage() {
     if (!formValid || createUser.isPending) return; // no doomed or duplicate submits
     setFormError(null);
     try {
-      await createUser.mutateAsync({
+      const result = await createUser.mutateAsync({
+        first_name: form.first_name.trim(),
+        last_name: form.last_name.trim(),
         email: form.email.trim(),
         phone_number: form.phone_number.trim(),
         password: form.password,
+        password_confirmation: form.password_confirmation,
         role: form.role,
       });
       setCreateOpen(false);
       setForm(EMPTY_FORM);
+      const mail = result?.data?.invite_mail;
+      const smtpAccepted = mail?.accepted === true && mail?.transport === "smtp";
       setNotice(
-        "حساب ساخته شد و ایمیل دعوت از سمت سرور ارسال/ثبت شد. ورود نخست نیازمند تغییر رمز عبور است.",
+        smtpAccepted
+          ? "حساب ساخته شد. سرور ایمیل دعوت را برای ارسال SMTP پذیرفت؛ این به معنی رسیدن به صندوق ورودی نیست. ورود نخست نیازمند تغییر رمز است."
+          : "حساب ساخته شد. ایمیل دعوت تحویل داده نشد. ورود نخست نیازمند تغییر رمز است.",
       );
     } catch (error) {
       setFormError(describeUserAdminError(error, "ساخت حساب ناموفق بود."));
@@ -239,16 +266,29 @@ export default function AdminUsersPage() {
     }
   };
 
-  const submitStatus = async (target, nextStatus) => {
-    if (changeStatus.isPending) return;
+  const openStatus = (target, nextStatus) => {
+    setFormError(null);
+    setStatusReason("");
+    setStatusTarget({ ...target, nextStatus });
+  };
+
+  const submitStatus = async () => {
+    if (!statusTarget || changeStatus.isPending) return;
+    if (statusTarget.nextStatus === "suspended" && statusReason.trim().length < 3) return;
     setFormError(null);
     try {
-      await changeStatus.mutateAsync({ userId: target.user_id, status: nextStatus });
+      await changeStatus.mutateAsync({
+        userId: statusTarget.user_id,
+        status: statusTarget.nextStatus,
+        reason:
+          statusTarget.nextStatus === "suspended" ? statusReason.trim() : undefined,
+      });
       setNotice(
-        nextStatus === "suspended"
-          ? `حساب ${target.email ?? "کاربر"} معلق شد؛ دسترسی او سمت سرور قطع شده است.`
-          : `حساب ${target.email ?? "کاربر"} دوباره فعال شد.`,
+        statusTarget.nextStatus === "suspended"
+          ? `حساب ${statusTarget.email ?? "کاربر"} معلق شد؛ دسترسی او سمت سرور قطع شده است.`
+          : `حساب ${statusTarget.email ?? "کاربر"} دوباره فعال شد.`,
       );
+      setStatusTarget(null);
     } catch (error) {
       setNotice(null);
       setFormError(describeUserAdminError(error, "تغییر وضعیت ناموفق بود."));
@@ -315,7 +355,7 @@ export default function AdminUsersPage() {
       >
         <TextField
           size="small"
-          label="جست‌وجو (ایمیل یا شماره)"
+          label="جست‌وجو (نام، ایمیل یا شماره)"
           value={qInput}
           onChange={(e) => setQInput(e.target.value)}
           sx={{ minWidth: 240 }}
@@ -365,7 +405,7 @@ export default function AdminUsersPage() {
             </Button>
           }
         >
-          دریافت فهرست کاربران ناموفق بود؛ لطفاً دوباره تلاش کنید.
+          دریافت فهرست کاربران از سرور ناموفق بود. ردیف ساختگی نشان داده نمی‌شود.
         </Alert>
       )}
 
@@ -394,7 +434,7 @@ export default function AdminUsersPage() {
               <TableRow>
                 <TableCell colSpan={5} align="center">
                   <Typography variant="body2" color="text.secondary" sx={{ py: 3 }}>
-                    کاربری با این معیارها یافت نشد.
+                    کاربری با این معیارها در سرور یافت نشد.
                   </Typography>
                 </TableCell>
               </TableRow>
@@ -449,7 +489,7 @@ export default function AdminUsersPage() {
                             disabled={busy || Boolean(locked)}
                             title={locked ?? undefined}
                             onClick={() =>
-                              submitStatus(
+                              openStatus(
                                 u,
                                 u.status === "active" ? "suspended" : "active",
                               )
@@ -481,13 +521,26 @@ export default function AdminUsersPage() {
         labelRowsPerPage="تعداد در صفحه"
       />
 
-      {/* §9 — create staff user: only fields the backend ACTUALLY supports
-          (email, phone_number, password, role). No first/last name field:
-          auth.users has no such columns and a fake field would be a lie. */}
       <Dialog open={createOpen} onClose={() => !createUser.isPending && setCreateOpen(false)} maxWidth="xs" fullWidth>
         <DialogTitle>ایجاد حساب کارکنان</DialogTitle>
         <Box component="form" onSubmit={submitCreate} noValidate>
           <DialogContent sx={{ display: "grid", gap: 2, pt: 1 }}>
+            <TextField
+              label="نام"
+              required
+              value={form.first_name}
+              onChange={(e) => setForm({ ...form, first_name: e.target.value })}
+              inputProps={{ "aria-label": "نام کاربر جدید" }}
+              disabled={createUser.isPending}
+            />
+            <TextField
+              label="نام خانوادگی"
+              required
+              value={form.last_name}
+              onChange={(e) => setForm({ ...form, last_name: e.target.value })}
+              inputProps={{ "aria-label": "نام خانوادگی کاربر جدید" }}
+              disabled={createUser.isPending}
+            />
             <TextField
               label="ایمیل"
               type="email"
@@ -509,7 +562,7 @@ export default function AdminUsersPage() {
             />
             <TextField
               label="رمز عبور اولیه"
-              type="password"
+              type={showPassword ? "text" : "password"}
               required
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
@@ -523,6 +576,27 @@ export default function AdminUsersPage() {
               }
               disabled={createUser.isPending}
             />
+            <Button type="button" size="small" onClick={() => setShowPassword((v) => !v)}>
+              {showPassword ? "پنهان کردن رمز عبور" : "نمایش رمز عبور"}
+            </Button>
+            <TextField
+              label="تکرار رمز عبور"
+              type={showPassword ? "text" : "password"}
+              required
+              value={form.password_confirmation}
+              onChange={(e) => setForm({ ...form, password_confirmation: e.target.value })}
+              inputProps={{ "aria-label": "تکرار رمز عبور کاربر جدید" }}
+              error={
+                form.password_confirmation.length > 0 &&
+                form.password_confirmation !== form.password
+              }
+              helperText={
+                form.password_confirmation && form.password_confirmation !== form.password
+                  ? "تکرار رمز عبور یکسان نیست."
+                  : "تکرار رمز ذخیره نمی‌شود."
+              }
+              disabled={createUser.isPending}
+            />
             <TextField
               select
               label="نقش"
@@ -530,7 +604,7 @@ export default function AdminUsersPage() {
               value={form.role}
               onChange={(e) => setForm({ ...form, role: e.target.value })}
               inputProps={{ "aria-label": "نقش کاربر جدید" }}
-              helperText="نقش «مدیر ارشد» از این فرم قابل تخصیص نیست (فقط seed رسمی و audit‌شده)."
+              helperText={ROLE_HELP[form.role] ?? "نقش «مدیر ارشد» از این فرم قابل تخصیص نیست."}
               disabled={createUser.isPending}
             >
               {CREATABLE_ROLES.map((r) => (
@@ -540,9 +614,9 @@ export default function AdminUsersPage() {
               ))}
             </TextField>
             <Typography variant="caption" color="text.secondary">
-              حساب با «ورود نخست نیازمند تغییر رمز» ساخته می‌شود و ایمیل دعوت
-              از طریق transport واقعی سرور ارسال (یا صادقانه به‌عنوان ناموفق
-              ثبت) می‌شود.
+              حساب با «ورود نخست نیازمند تغییر رمز» ساخته می‌شود. ایمیل دعوت
+              فقط وقتی «پذیرفته‌شده» اعلام می‌شود که transport سرور accepted
+              برگرداند؛ پذیرفته‌شدن SMTP به معنی رسیدن به صندوق ورودی نیست.
             </Typography>
             {formError && <Alert severity="error">{formError}</Alert>}
           </DialogContent>
@@ -604,6 +678,52 @@ export default function AdminUsersPage() {
             }
           >
             {changeRole.isPending ? "در حال ثبت…" : "ثبت تغییر نقش"}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(statusTarget)}
+        onClose={() => !changeStatus.isPending && setStatusTarget(null)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle>
+          {statusTarget?.nextStatus === "suspended" ? "تعلیق حساب" : "فعال‌سازی حساب"}
+        </DialogTitle>
+        <DialogContent sx={{ display: "grid", gap: 2, pt: 1 }}>
+          <Typography variant="body2">
+            {statusTarget?.nextStatus === "suspended"
+              ? "تعلیق، ورود و توکن‌های فعال را سمت سرور قطع می‌کند. دلیل در audit ثبت می‌شود و از این صفحه قابل ویرایش نیست."
+              : "فعال‌سازی دسترسی را برمی‌گرداند. این کار audit می‌شود."}
+          </Typography>
+          {statusTarget?.nextStatus === "suspended" && (
+            <TextField
+              label="دلیل تعلیق"
+              required
+              value={statusReason}
+              onChange={(e) => setStatusReason(e.target.value)}
+              inputProps={{ "aria-label": "دلیل تعلیق" }}
+              helperText="حداقل ۳ نویسه. بدون دلیل، سرور درخواست را رد می‌کند."
+              disabled={changeStatus.isPending}
+            />
+          )}
+          {formError && <Alert severity="error">{formError}</Alert>}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setStatusTarget(null)} disabled={changeStatus.isPending}>
+            انصراف
+          </Button>
+          <Button
+            variant="contained"
+            color={statusTarget?.nextStatus === "suspended" ? "warning" : "success"}
+            onClick={submitStatus}
+            disabled={
+              changeStatus.isPending ||
+              (statusTarget?.nextStatus === "suspended" && statusReason.trim().length < 3)
+            }
+          >
+            {statusTarget?.nextStatus === "suspended" ? "تأیید تعلیق" : "تأیید فعال‌سازی"}
           </Button>
         </DialogActions>
       </Dialog>

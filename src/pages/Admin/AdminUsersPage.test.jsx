@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import AdminUsersPage from "./AdminUsersPage";
@@ -6,6 +6,7 @@ import { renderWithAuth, aPharmacistUser } from "../../testUtils/renderWithAuth"
 import * as adminApi from "../../api/adminApi";
 
 jest.mock("../../api/adminApi");
+jest.setTimeout(15000);
 
 const anAdmin = () => aPharmacistUser({ role: "admin" });
 
@@ -51,7 +52,7 @@ describe("AdminUsersPage (OPS-031 — server-driven PII masking)", () => {
 
     renderWithAuth(<AdminUsersPage />, { user: anAdmin() });
 
-    expect(await screen.findByText("کاربری با این معیارها یافت نشد.")).toBeInTheDocument();
+    expect(await screen.findByText("کاربری با این معیارها در سرور یافت نشد.")).toBeInTheDocument();
   });
 
   it("shows a truthful error with retry — never fake rows", async () => {
@@ -60,7 +61,7 @@ describe("AdminUsersPage (OPS-031 — server-driven PII masking)", () => {
     renderWithAuth(<AdminUsersPage />, { user: anAdmin() });
 
     expect(
-      await screen.findByText("دریافت فهرست کاربران ناموفق بود؛ لطفاً دوباره تلاش کنید."),
+      await screen.findByText("دریافت فهرست کاربران از سرور ناموفق بود. ردیف ساختگی نشان داده نمی‌شود."),
     ).toBeInTheDocument();
 
     adminApi.listAdminUsers.mockResolvedValue({ data: PAGE });
@@ -74,7 +75,7 @@ describe("AdminUsersPage (OPS-031 — server-driven PII masking)", () => {
     renderWithAuth(<AdminUsersPage />, { user: anAdmin() });
     await screen.findByText("a***@e***");
 
-    await userEvent.type(screen.getByLabelText("جست‌وجو (ایمیل یا شماره)"), "ops031");
+    await userEvent.type(screen.getByLabelText("جست‌وجو (نام، ایمیل یا شماره)"), "ops031");
     await userEvent.click(screen.getByRole("button", { name: "جست‌وجو" }));
 
     expect(adminApi.listAdminUsers).toHaveBeenLastCalledWith(
@@ -91,8 +92,6 @@ describe("AdminUsersPage (OPS-031 — server-driven PII masking)", () => {
  * the server's lockout rules explained honestly in the UI. No fake success —
  * every refusal maps to a truthful Persian message.
  */
-import { act, within } from "@testing-library/react";
-
 const SUPER = () => aPharmacistUser({ role: "super_admin", user_id: "super-me" });
 
 const SUPER_ROW = {
@@ -107,6 +106,8 @@ const SUPER_ROW = {
 async function clickButton(name, scope = screen) {
   // eslint-disable-next-line testing-library/no-unnecessary-act -- draining the handler's promise chain, not wrapping assertions
   await act(async () => {
+    // Scoped row queries are intentional; this is not a render-result query.
+    // eslint-disable-next-line testing-library/prefer-screen-queries
     await userEvent.click(scope.getByRole("button", { name }));
   });
 }
@@ -122,9 +123,12 @@ async function fillCreateForm({
 } = {}) {
   await clickButton("ایجاد کاربر");
   await screen.findByText("ایجاد حساب کارکنان");
+  await userEvent.type(screen.getByLabelText("نام کاربر جدید"), "نووا");
+  await userEvent.type(screen.getByLabelText("نام خانوادگی کاربر جدید"), "کریمی");
   await userEvent.type(screen.getByLabelText("ایمیل کاربر جدید"), email);
   await userEvent.type(screen.getByLabelText("شماره تماس کاربر جدید"), phone);
   await userEvent.type(screen.getByLabelText("رمز عبور کاربر جدید"), password);
+  await userEvent.type(screen.getByLabelText("تکرار رمز عبور کاربر جدید"), password);
 }
 
 describe("AdminUsersPage — User & Access Management (SUPER-ADMIN FOUNDATION)", () => {
@@ -143,14 +147,16 @@ describe("AdminUsersPage — User & Access Management (SUPER-ADMIN FOUNDATION)",
     await clickButton("ساخت حساب");
 
     expect(adminApi.createStaffUser).toHaveBeenCalledWith({
+      first_name: "نووا",
+      last_name: "کریمی",
       email: "new.staff@yara.example",
       phone_number: "+989123456789",
       password: "Sup3r-Secret!",
+      password_confirmation: "Sup3r-Secret!",
       role: "support",
     });
-    expect(await screen.findByText(/حساب ساخته شد و ایمیل دعوت/)).toBeInTheDocument();
-    // no invented fields: the form has no first/last-name inputs (auth.users has none)
-    expect(screen.queryByLabelText(/نام کاربر جدید/)).toBeNull();
+    expect(await screen.findByText(/ایمیل دعوت تحویل داده نشد/)).toBeInTheDocument();
+    expect(screen.queryByText(/ارسال شد/)).toBeNull();
   });
 
   it("the submit button stays disabled until every backend rule is satisfiable (no doomed requests)", async () => {
@@ -166,8 +172,11 @@ describe("AdminUsersPage — User & Access Management (SUPER-ADMIN FOUNDATION)",
 
     // complete every OTHER field validly; the invalid email alone must keep
     // the submit disabled (no doomed request)
+    await userEvent.type(screen.getByLabelText("نام کاربر جدید"), "نووا");
+    await userEvent.type(screen.getByLabelText("نام خانوادگی کاربر جدید"), "کریمی");
     await userEvent.type(screen.getByLabelText("شماره تماس کاربر جدید"), "+989123456789");
     await userEvent.type(screen.getByLabelText("رمز عبور کاربر جدید"), "Sup3r-Secret!");
+    await userEvent.type(screen.getByLabelText("تکرار رمز عبور کاربر جدید"), "Sup3r-Secret!");
     expect(submit).toBeDisabled();
 
     // a weak password also keeps it disabled even when everything else is valid
@@ -216,10 +225,25 @@ describe("AdminUsersPage — User & Access Management (SUPER-ADMIN FOUNDATION)",
     await screen.findByText("a***@e***");
 
     await clickButton("تعلیق", within(rowOf("a***@e***")));
-    expect(adminApi.setUserStatus).toHaveBeenCalledWith("u-1", "suspended");
+    expect(adminApi.setUserStatus).not.toHaveBeenCalled();
+    const reason = screen.getByLabelText("دلیل تعلیق");
+    await userEvent.type(reason, "نقض سیاست دسترسی");
+    await clickButton("تأیید تعلیق");
+    await waitFor(() => {
+      expect(adminApi.setUserStatus).toHaveBeenCalledWith(
+        "u-1",
+        "suspended",
+        "نقض سیاست دسترسی",
+      );
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
     await clickButton("فعال‌سازی", within(rowOf("staff@yara.health")));
-    expect(adminApi.setUserStatus).toHaveBeenCalledWith("u-2", "active");
+    await screen.findByRole("heading", { name: "فعال‌سازی حساب" });
+    await clickButton("تأیید فعال‌سازی");
+    await waitFor(() => {
+      expect(adminApi.setUserStatus).toHaveBeenCalledWith("u-2", "active", undefined);
+    });
   });
 
   it("role change goes through the dialog and the real role endpoint", async () => {

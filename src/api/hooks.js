@@ -114,6 +114,8 @@ import {
   listAdminUsers,
   setUserStatus,
   updateUserRole,
+  requestUserPasswordReset,
+  issueTemporaryPassword,
   getAdminUser,
   getAdminUserHealth,
   listAdminAudit,
@@ -495,11 +497,35 @@ export function useUpdateUserRole() {
   });
 }
 
+export function useRequestUserPasswordReset() {
+  const viewerId = useSessionScope();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (userId) => requestUserPasswordReset(userId),
+    onSuccess: (_data, userId) => {
+      qc.invalidateQueries({ queryKey: ["admin", "users", viewerId] });
+      qc.invalidateQueries({ queryKey: ["admin", "user", viewerId, userId] });
+    },
+  });
+}
+
+export function useIssueTemporaryPassword() {
+  const viewerId = useSessionScope();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (userId) => issueTemporaryPassword(userId),
+    onSuccess: (_data, userId) => {
+      qc.invalidateQueries({ queryKey: ["admin", "users", viewerId] });
+      qc.invalidateQueries({ queryKey: ["admin", "user", viewerId, userId] });
+    },
+  });
+}
+
 export function useSetUserStatus() {
   const viewerId = useSessionScope();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ userId, status }) => setUserStatus(userId, status),
+    mutationFn: ({ userId, status, reason }) => setUserStatus(userId, status, reason),
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: ["admin", "users", viewerId] });
       qc.invalidateQueries({ queryKey: ["admin", "user", viewerId, variables.userId] });
@@ -508,6 +534,16 @@ export function useSetUserStatus() {
 }
 
 /** OPS-032 — GET /admin/users/{id}: L0/L1 detail (no clinical fields at all). */
+export function useAdminUserAudit(userId, enabled) {
+  const viewerId = useSessionScope();
+  return useQuery({
+    queryKey: ["admin", "user-audit", viewerId, userId],
+    queryFn: async () =>
+      (await listAdminAudit({ entity_id: userId, page: 1, limit: 20 })).data,
+    enabled: Boolean(enabled && userId && viewerId !== "anonymous"),
+  });
+}
+
 export function useAdminUser(userId) {
   const viewerId = useSessionScope();
 

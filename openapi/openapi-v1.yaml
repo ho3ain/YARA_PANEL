@@ -1153,7 +1153,9 @@ paths:
       parameters:
         - { in: query, name: page, required: false, schema: { type: integer, minimum: 1, default: 1 } }
         - { in: query, name: limit, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
-        - { in: query, name: q, required: false, schema: { type: string, maxLength: 64 }, description: 'Bounded search over email/phone (% and _ are escaped server-side)' }
+        - { in: query, name: q, required: false, schema: { type: string, maxLength: 64 }, description: 'Bounded search over email, phone, account name, and profile name (% and _ are escaped server-side)' }
+        - { in: query, name: sort, required: false, schema: { type: string, enum: [created_at, email, last_login, role, status], default: created_at } }
+        - { in: query, name: order, required: false, schema: { type: string, enum: [asc, desc], default: desc } }
         - { in: query, name: role, required: false, schema: { type: string, enum: [admin, caregiver, doctor, patient, pharmacist, super_admin, support] } }
         - { in: query, name: status, required: false, schema: { type: string, enum: [active, suspended] } }
         - { in: query, name: created_from, required: false, schema: { type: string, format: date-time }, description: 'created_at >= created_from (inclusive, ISO-8601)' }
@@ -1263,6 +1265,100 @@ paths:
         '403': { description: ForbiddenException }
         '404': { description: NotFoundException }
         '409': { description: ConflictException }
+
+  /admin/users/{user_id}/password-reset:
+    post:
+      tags: [admin-users]
+      operationId: adminRequestPasswordReset
+      summary: >-
+        Issue a single-use password reset (users.manage). The raw token is
+        never returned. Email accepted=true means the transport accepted the
+        message, not that an inbox received it. Sessions are revoked and
+        must_change_password is set.
+      security: [{ bearer: [] }]
+      parameters:
+        - { in: path, name: user_id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Reset issued. No token, password, or hash in the body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPasswordResetResponse'
+        '400': { description: BadRequestException }
+        '401': { description: UnauthorizedException }
+        '403': { description: ForbiddenException }
+        '404': { description: NotFoundException }
+
+  /admin/users/{user_id}/temporary-password:
+    post:
+      tags: [admin-users]
+      operationId: adminIssueTemporaryPassword
+      summary: >-
+        Replace the digest with a generated temporary password (users.manage),
+        force a change, and revoke sessions. The password is returned once
+        and is not written to the audit payload.
+      security: [{ bearer: [] }]
+      parameters:
+        - { in: path, name: user_id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Temporary password issued once. No hash is returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTemporaryPasswordResponse'
+        '401': { description: UnauthorizedException }
+        '403': { description: ForbiddenException }
+        '404': { description: NotFoundException }
+
+  /auth/password/change:
+    post:
+      tags: [auth]
+      operationId: authChangePassword
+      summary: >-
+        Change the signed-in account password. Requires the current password.
+        Revokes sessions. Does not return the password or hash.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordDto'
+      responses:
+        '200':
+          description: Password changed and sessions revoked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordChangeResponse'
+        '400': { description: BadRequestException }
+        '401': { description: UnauthorizedException }
+
+  /auth/password/reset:
+    post:
+      tags: [auth]
+      operationId: authCompletePasswordReset
+      summary: >-
+        Complete a password reset with the single-use token. Public and
+        throttled. Does not return the token, password, or hash.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompletePasswordResetDto'
+      responses:
+        '200':
+          description: Password replaced and sessions revoked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordChangeResponse'
+        '400': { description: 'Invalid or expired token, or password policy failure' }
+        '429': { description: TooManyRequests }
 
   # ======================================================================
   # Auth (hand-curated subset)
@@ -7591,6 +7687,8 @@ components:
         user_id: { type: string, format: uuid }
         email: { type: [string, 'null'], description: 'masked l***@d*** without users.pii.read' }
         phone_number: { type: [string, 'null'], description: 'masked +98X***XX without users.pii.read' }
+        first_name: { type: [string, 'null'], description: 'Masked without users.pii.read. Null when no name is stored. Object state NOT_AVAILABLE when the column was not loaded.' }
+        last_name: { type: [string, 'null'] }
         role: { type: string }
         status: { type: string }
         invited_by: { type: [string, 'null'], format: uuid }
@@ -7599,11 +7697,26 @@ components:
         preferred_language: { type: [string, 'null'] }
         last_login: { type: [string, 'null'], format: date-time }
         created_at: { type: string, format: date-time }
+        password_changed_at:
+          description: 'Null when no digest replacement has been recorded. Object state NOT_AVAILABLE when the column was not loaded.'
+        failed_login_count:
+          description: 'Integer only when the column was incremented on real failures. Otherwise an object with state NOT_AVAILABLE.'
         profile:
           type: object
           description: 'Role-profile facts only (names/license/verification state). NEVER clinical content.'
           properties:
-            profile_type: { type: string, enum: [patient, pharmacist, doctor, none] }
+            profile_type: { type: string, enum: [patient, pharmacist, doctor, caregiver, none] }
+        sessions:
+          description: 'Real session sample, or state NOT_AVAILABLE when the query was not run. Never a fabricated zero.'
+        app_lock:
+          description: 'Real user_security_settings row, configured false when no row exists, or state NOT_AVAILABLE.'
+        organizations:
+          description: 'Real organization memberships, or state NOT_AVAILABLE when the query was not run.'
+        capabilities:
+          type: object
+          properties:
+            mfa: { type: string, enum: [NOT_AVAILABLE] }
+            national_id: { type: string, enum: [NOT_AVAILABLE] }
         viewer:
           type: object
           properties:
@@ -7657,6 +7770,8 @@ components:
               invited_by: { type: [string, 'null'], format: uuid }
               must_change_password: { type: boolean }
               preferred_language: { type: [string, 'null'] }
+              first_name: { type: [string, 'null'], description: 'Masked without users.pii.read. Null when the account has no stored name.' }
+              last_name: { type: [string, 'null'] }
               last_login: { type: [string, 'null'], format: date-time }
               created_at: { type: string, format: date-time }
 
@@ -7839,6 +7954,59 @@ components:
                 failed: { type: integer }
                 dead_lettered: { type: integer }
                 error: { type: string }
+
+
+    AdminPasswordResetResponse:
+      type: object
+      description: 'Reset issued. Never includes the raw token, a password, or a hash.'
+      properties:
+        must_change_password: { type: boolean }
+        password_reset:
+          type: object
+          properties:
+            token_issued: { type: boolean }
+            email:
+              type: object
+              properties:
+                accepted: { type: boolean, description: 'Transport acceptance, not inbox delivery.' }
+                transport: { type: [string, 'null'] }
+                error: { type: [string, 'null'] }
+            notification:
+              type: object
+              properties:
+                created: { type: boolean }
+
+    AdminTemporaryPasswordResponse:
+      type: object
+      description: 'temporary_password is returned once and must not be logged by clients.'
+      properties:
+        temporary_password: { type: string, format: password }
+        must_change_password: { type: boolean }
+        sessions_revoked:
+          description: 'Integer when sessions were deleted. Object state NOT_AVAILABLE when the delete was not run.'
+
+    ChangePasswordDto:
+      type: object
+      required: [current_password, password, password_confirmation]
+      properties:
+        current_password: { type: string, format: password }
+        password: { type: string, format: password, minLength: 8 }
+        password_confirmation: { type: string, format: password }
+
+    CompletePasswordResetDto:
+      type: object
+      required: [token, password, password_confirmation]
+      properties:
+        token: { type: string }
+        password: { type: string, format: password, minLength: 8 }
+        password_confirmation: { type: string, format: password }
+
+    PasswordChangeResponse:
+      type: object
+      required: [changed, sessions_revoked]
+      properties:
+        changed: { type: boolean }
+        sessions_revoked: { type: integer, minimum: 0 }
 
     RequestOtpDto:
       type: object
@@ -8092,6 +8260,7 @@ components:
       properties:
         access_token: { type: string, description: 'JWT access token (15m)' }
         refresh_token: { type: string, description: 'JWT refresh token (30d)' }
+        must_change_password: { type: boolean, description: 'Present on the live login/refresh payload when the account must change its password.' }
         user: { $ref: '#/components/schemas/AuthUser' }
 
     AuthUser:
@@ -8119,6 +8288,7 @@ components:
             enum: [admin, support, pharmacy, doctor]
         onboarding_completed: { type: boolean }
         preferred_language: { type: string }
+        must_change_password: { type: boolean, description: 'True when the account must set a new password before using the panel.' }
 
     # ---------- Error Response ----------
     ErrorResponse:

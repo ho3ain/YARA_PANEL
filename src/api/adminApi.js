@@ -77,8 +77,19 @@ export const updateUserRole = (userId, role) =>
   request(ENDPOINTS.admin.userRole, { params: { user_id: userId }, data: { role } });
 
 /** §11 — suspend/activate (server-side enforcement; suspended ⇒ login refused). */
-export const setUserStatus = (userId, status) =>
-  request(ENDPOINTS.admin.userStatus, { params: { user_id: userId }, data: { status } });
+export const setUserStatus = (userId, status, reason) =>
+  request(ENDPOINTS.admin.userStatus, {
+    params: { user_id: userId },
+    data: reason ? { status, reason } : { status },
+  });
+
+/** Secure reset. The response never contains the token. accepted is not inbox delivery. */
+export const requestUserPasswordReset = (userId) =>
+  request(ENDPOINTS.admin.userPasswordReset, { params: { user_id: userId } });
+
+/** One-time temporary password. The plaintext exists only in this response. */
+export const issueTemporaryPassword = (userId) =>
+  request(ENDPOINTS.admin.userTemporaryPassword, { params: { user_id: userId } });
 
 /** OPS-032 — Admin User 360: identity/account/profile facts (users.read). */
 export const getAdminUser = (userId) =>

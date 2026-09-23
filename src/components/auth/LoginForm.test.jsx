@@ -90,6 +90,24 @@ describe("LoginForm", () => {
     expect(mockAuth.loadUser).toHaveBeenCalled();
   });
 
+  it("redirects to password change only when the server sets must_change_password", async () => {
+    login.mockResolvedValue({
+      data: { access_token: "a.t", refresh_token: "r.t", must_change_password: true },
+    });
+    renderWithAuth(
+      <Routes>
+        <Route path="/login" element={<LoginForm />} />
+        <Route path="/" element={<div>role-aware-home</div>} />
+        <Route path="/account/password" element={<div>must-change-password</div>} />
+      </Routes>,
+      { route: "/login", user: { user_id: "u-1", role: "admin", permissions: [] } },
+    );
+
+    await fillAndSubmit("admin@yara.example", "secret-1");
+    expect(await screen.findByText("must-change-password")).toBeInTheDocument();
+    expect(screen.queryByText("role-aware-home")).not.toBeInTheDocument();
+  });
+
   it("lands on the role-aware home, never on the legacy /dashboard → /pharmacy alias", async () => {
     login.mockResolvedValue({ data: { access_token: "a.t", refresh_token: "r.t" } });
     renderDoor("admin");

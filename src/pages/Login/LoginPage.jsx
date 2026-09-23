@@ -46,6 +46,13 @@ export default function LoginPage() {
             >
               ساخت حساب کاربری
             </Link>
+            {" · "}
+            <Link
+              to="/reset-password"
+              className="text-indigo-600 font-semibold hover:text-indigo-800 transition-colors"
+            >
+              بازنشانی با کد
+            </Link>
           </Typography>
         </Box>
       </div>

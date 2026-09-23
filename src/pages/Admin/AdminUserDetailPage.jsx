@@ -13,7 +13,13 @@ import {
   Typography,
 } from "@mui/material";
 
-import { useAdminUser, useAdminUserHealth } from "../../api/hooks";
+import {
+  useAdminUser,
+  useAdminUserAudit,
+  useAdminUserHealth,
+  useIssueTemporaryPassword,
+  useRequestUserPasswordReset,
+} from "../../api/hooks";
 import { usePermission } from "../../auth/access";
 
 /**
@@ -52,6 +58,41 @@ function Field({ label, value }) {
       </Typography>
     </Box>
   );
+}
+
+function accountName(data) {
+  const parts = [data?.first_name, data?.last_name].filter((part) => typeof part === "string" && part);
+  if (parts.length) return parts.join(" ");
+  if (data?.first_name?.state === "NOT_AVAILABLE") return "NOT_AVAILABLE";
+  return "—";
+}
+
+function organizationSummary(orgs) {
+  if (!orgs || orgs.state === "NOT_AVAILABLE") return "NOT_AVAILABLE";
+  const items = Array.isArray(orgs.items) ? orgs.items : [];
+  if (items.length === 0) return "عضویت سازمانی ثبت نشده است";
+  return items
+    .map((item) => item.name?.state === "NOT_AVAILABLE" ? "NOT_AVAILABLE" : (item.name || item.organization_id))
+    .join("، ");
+}
+
+function permissionSummary(value) {
+  if (!value || value.state === "NOT_AVAILABLE") return "NOT_AVAILABLE";
+  if (Array.isArray(value)) return value.length ? `${value.length} مجوز` : "بدون مجوز";
+  return "NOT_AVAILABLE";
+}
+
+function countOrUnavailable(value) {
+  if (typeof value === "number") return String(value);
+  if (value?.state) return value.state;
+  return "NOT_AVAILABLE";
+}
+
+function timestampOrUnavailable(value) {
+  if (typeof value === "string" && value) return value;
+  if (value === null) return "ثبت نشده";
+  if (value?.state) return value.state;
+  return "NOT_AVAILABLE";
 }
 
 function HealthSection({ title, items, renderRow }) {
@@ -172,9 +213,108 @@ function HealthTab({ userId }) {
   );
 }
 
+function AuditTab({ userId, enabled }) {
+  const audit = useAdminUserAudit(userId, enabled);
+  if (!enabled) {
+    return <Alert severity="info">NOT_AVAILABLE — مجوز audit.read برای تاریخچهٔ این حساب لازم است.</Alert>;
+  }
+  if (audit.isPending) return <Skeleton height={120} />;
+  if (audit.isError) {
+    return <Alert severity="error">دریافت تاریخچه از سرور ناموفق بود. ردیف ساختگی نشان داده نمی‌شود.</Alert>;
+  }
+  const rows = Array.isArray(audit.data?.items)
+    ? audit.data.items
+    : Array.isArray(audit.data?.logs)
+      ? audit.data.logs
+      : Array.isArray(audit.data)
+        ? audit.data
+        : [];
+  if (rows.length === 0) {
+    return <Typography color="text.secondary">رویداد audit برای این حساب ثبت نشده است.</Typography>;
+  }
+  return (
+    <Box>
+      {rows.map((row) => (
+        <Typography key={row.id ?? `${row.action}-${row.created_at}`} variant="body2" sx={{ py: 0.5 }}>
+          {row.action} — {row.result ?? "—"} — {row.created_at ?? ""}
+        </Typography>
+      ))}
+      <Typography variant="caption" color="text.secondary">
+        تاریخچه فقط خواندنی است و از همین صفحه قابل ویرایش نیست.
+      </Typography>
+    </Box>
+  );
+}
+
+function AccessActions({ userId }) {
+  const canManage = usePermission("users.manage");
+  const reset = useRequestUserPasswordReset();
+  const temporary = useIssueTemporaryPassword();
+  const [notice, setNotice] = useState(null);
+  const [once, setOnce] = useState(null);
+
+  if (!canManage) {
+    return <Alert severity="info">NOT_AVAILABLE — بازنشانی رمز نیازمند مجوز users.manage است.</Alert>;
+  }
+
+  const requestReset = async () => {
+    setNotice(null);
+    setOnce(null);
+    try {
+      const result = await reset.mutateAsync(userId);
+      const email = result?.data?.password_reset?.email;
+      const smtpAccepted = email?.accepted === true && email?.transport === "smtp";
+      setNotice(
+        smtpAccepted
+          ? "سرور ایمیل بازنشانی را برای ارسال SMTP پذیرفت. این به معنی رسیدن به صندوق ورودی نیست."
+          : "درخواست ثبت شد اما ایمیل تحویل داده نشد. کد بازنشانی در پاسخ نیست.",
+      );
+    } catch {
+      setNotice("بازنشانی رمز ناموفق بود.");
+    }
+  };
+
+  const issueOnce = async () => {
+    setNotice(null);
+    try {
+      const result = await temporary.mutateAsync(userId);
+      const password = result?.data?.temporary_password;
+      if (!password) {
+        setNotice("سرور رمز موقت برنگرداند. هیچ رمزی نمایش داده نمی‌شود.");
+        return;
+      }
+      setOnce(password);
+    } catch {
+      setNotice("صدور رمز موقت ناموفق بود.");
+    }
+  };
+
+  return (
+    <Box sx={{ mt: 2 }}>
+      <Button variant="outlined" onClick={requestReset} disabled={reset.isPending}>
+        درخواست بازنشانی رمز
+      </Button>
+      <Button sx={{ ml: 1 }} color="warning" variant="outlined" onClick={issueOnce} disabled={temporary.isPending}>
+        صدور رمز موقت (یک‌بار)
+      </Button>
+      {notice && (
+        <Alert severity="info" sx={{ mt: 1 }}>
+          {notice}
+        </Alert>
+      )}
+      {once && (
+        <Alert severity="warning" sx={{ mt: 1 }}>
+          رمز موقت فقط همین یک‌بار نمایش داده می‌شود و در audit ذخیره نشده است: {once}
+        </Alert>
+      )}
+    </Box>
+  );
+}
+
 export default function AdminUserDetailPage({ userId }) {
   const { data, isPending, isError, error } = useAdminUser(userId);
   const canViewHealth = usePermission("users.health.read");
+  const canReadAudit = usePermission("audit.read");
   const [tab, setTab] = useState(0);
 
   if (isPending) {
@@ -226,6 +366,8 @@ export default function AdminUserDetailPage({ userId }) {
 
       <Tabs value={tab} onChange={(e, v) => setTab(v)} sx={{ mb: 2 }}>
         <Tab label="حساب" />
+        <Tab label="امنیت" />
+        <Tab label="تاریخچه" />
         <Tab label="سلامت" disabled={!canViewHealth} />
       </Tabs>
 
@@ -237,6 +379,10 @@ export default function AdminUserDetailPage({ userId }) {
             <Field label="نقش" value={faRole[data?.role] ?? data?.role} />
             <Field label="وضعیت حساب" value={data?.status} />
             <Field
+              label="نام حساب"
+              value={accountName(data)}
+            />
+            <Field
               label="نام پروفایل"
               value={
                 data?.profile?.first_name
@@ -244,6 +390,8 @@ export default function AdminUserDetailPage({ userId }) {
                   : "—"
               }
             />
+            <Field label="سازمان" value={organizationSummary(data?.organizations)} />
+            <Field label="مجوز مؤثر" value={permissionSummary(data?.access?.effective_permissions)} />
             {data?.profile?.profile_type === "doctor" && (
               <Field
                 label="وضعیت تأیید پزشک"
@@ -252,6 +400,10 @@ export default function AdminUserDetailPage({ userId }) {
             )}
             <Field label="تاریخ ایجاد" value={data?.created_at} />
             <Field label="آخرین ورود" value={data?.last_login} />
+            <Field
+              label="کد ملی"
+              value={data?.capabilities?.national_id ?? "NOT_AVAILABLE"}
+            />
             {!data?.viewer?.can_read_pii && (
               <Typography variant="caption" color="text.secondary">
                 اطلاعات تماس توسط سرور پوشانده شده است (مجوز users.pii.read ندارید).
@@ -261,7 +413,48 @@ export default function AdminUserDetailPage({ userId }) {
         </Card>
       )}
 
-      {tab === 1 && canViewHealth && <HealthTab userId={userId} />}
+      {tab === 1 && (
+        <Card sx={{ maxWidth: 720 }}>
+          <CardContent>
+            <Field label="MFA" value={data?.capabilities?.mfa ?? "NOT_AVAILABLE"} />
+            <Field
+              label="قفل برنامه"
+              value={
+                data?.app_lock?.state === "NOT_AVAILABLE"
+                  ? "NOT_AVAILABLE"
+                  : data?.app_lock?.configured === false
+                    ? "ثبت نشده"
+                    : data?.app_lock?.pin_enabled
+                      ? "PIN فعال"
+                      : data?.app_lock
+                        ? "PIN غیرفعال"
+                        : "NOT_AVAILABLE"
+              }
+            />
+            <Field
+              label="ورودهای ناموفق"
+              value={countOrUnavailable(data?.failed_login_count)}
+            />
+            <Field
+              label="آخرین تغییر رمز"
+              value={timestampOrUnavailable(data?.password_changed_at)}
+            />
+            <Field
+              label="نشست‌های فعال"
+              value={
+                data?.sessions?.state === "NOT_AVAILABLE" || !data?.sessions
+                  ? "NOT_AVAILABLE"
+                  : String(data.sessions.active_count)
+              }
+            />
+            <AccessActions userId={userId} />
+          </CardContent>
+        </Card>
+      )}
+
+      {tab === 2 && <AuditTab userId={userId} enabled={canReadAudit} />}
+
+      {tab === 3 && canViewHealth && <HealthTab userId={userId} />}
     </Box>
   );
 }

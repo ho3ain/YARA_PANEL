@@ -25,6 +25,10 @@ export function RequireAuth({ children }) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
 
+  if (user.must_change_password === true && location.pathname !== "/account/password") {
+    return <Navigate to="/account/password" replace />;
+  }
+
   return children ?? <Outlet />;
 }
 

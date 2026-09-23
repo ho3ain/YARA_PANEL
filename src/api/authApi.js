@@ -16,3 +16,9 @@ export const refreshToken = (refresh_token) =>
   request(ENDPOINTS.auth.refresh, { data: { refresh_token } });
 
 export const logout = () => request(ENDPOINTS.auth.logout);
+
+export const changePassword = (data) =>
+  request(ENDPOINTS.auth.passwordChange, { data });
+
+export const completePasswordReset = (data) =>
+  request(ENDPOINTS.auth.passwordReset, { data });

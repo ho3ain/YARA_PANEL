@@ -23,6 +23,8 @@ export const AUTH_PATHS = new Set([
   "/auth/register/patient",
   "/auth/register/pharmacist",
   "/auth/logout",
+  // Public reset completion. A 401 here must not start the session-refresh flow.
+  "/auth/password/reset",
 ]);
 
 export function readSessionTokens() {

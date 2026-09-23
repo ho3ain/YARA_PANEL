@@ -31,12 +31,14 @@ export const AuthProvider = ({ children }) => {
     try {
       const res = await getMe();
       setUser(res.data);
+      return res.data;
     } catch (err) {
       // A dead session is not an app error: drop the dead tokens and render
       // the login flow (the refresh flow lives in the API client layer).
       localStorage.removeItem("access_token");
       localStorage.removeItem("refresh_token");
       setUser(null);
+      return null;
     } finally {
       setLoading(false);
     }

@@ -49,6 +49,46 @@ export const ENDPOINTS = {
     patientAccept: { method: "POST", path: "/patient/prescriptions/{id}/accept" },
   },
 
+  /**
+   * QUICK PRESCRIPTION — pharmacist-owned productivity storage (templates +
+   * favorite medications). Everything here is scoped to the acting pharmacist
+   * by the server; the panel never widens that scope and never treats a
+   * template as clinical guidance (it is a copy-source for a new draft).
+   */
+  prescriptionTemplates: {
+    list: { method: "GET", path: "/pharmacist/prescription-templates" },
+    create: { method: "POST", path: "/pharmacist/prescription-templates" },
+    update: {
+      method: "PATCH",
+      path: "/pharmacist/prescription-templates/{templateId}",
+    },
+    duplicate: {
+      method: "POST",
+      path: "/pharmacist/prescription-templates/{templateId}/duplicate",
+    },
+    archive: {
+      method: "POST",
+      path: "/pharmacist/prescription-templates/{templateId}/archive",
+    },
+    setFavorite: {
+      method: "POST",
+      path: "/pharmacist/prescription-templates/{templateId}/favorite",
+    },
+    markUsed: {
+      method: "POST",
+      path: "/pharmacist/prescription-templates/{templateId}/use",
+    },
+  },
+
+  favoriteMedications: {
+    list: { method: "GET", path: "/pharmacist/favorite-medications" },
+    add: { method: "POST", path: "/pharmacist/favorite-medications" },
+    remove: {
+      method: "DELETE",
+      path: "/pharmacist/favorite-medications/{medicationId}",
+    },
+  },
+
   pharmacy: {
     dashboard: { method: "GET", path: "/pharmacy/dashboard" },
     connections: { method: "GET", path: "/pharmacy/connections" },

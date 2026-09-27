@@ -3364,6 +3364,348 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /pharmacist/prescription-templates:
+    get:
+      tags: [prescription]
+      summary: List the acting pharmacist's prescription templates
+      description: |-
+        QUICK PRESCRIPTION (productivity, NOT clinical decision support).
+        Returns ONLY the acting pharmacist's templates — this product has no
+        team-sharing model, so one pharmacist never sees another's rows.
+        Search, favorite-first ordering and the archived filter are all
+        server-side: the browser never downloads the whole library to filter
+        locally. Each line carries the catalog display fields resolved at read
+        time (never a stored snapshot), so a renamed medication shows its
+        current name and a removed catalog row shows an honest null. Templates
+        contain NO patient identity — a template is a reusable configuration,
+        not a prescription.
+      parameters:
+        - name: search
+          in: query
+          description: Case-insensitive substring match on the template name.
+          schema: { type: string }
+        - name: include_archived
+          in: query
+          description: Include archived templates (management view only; false by default so archived rows stay out of normal selection).
+          schema: { type: boolean, default: false }
+        - name: limit
+          in: query
+          description: Page size (1-100, default 50).
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+      responses:
+        '200':
+          description: The pharmacist's templates (possibly empty)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PrescriptionTemplateRow'
+        '403':
+          description: Actor has no pharmacist profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags: [prescription]
+      summary: Create a prescription template
+      description: |-
+        Persists a reusable set of medication lines under a pharmacist-chosen
+        name ("Save as template" in the create-prescription flow, or the
+        template management page). Medication ids are validated against the
+        real catalog before insert, and a template may not list the same
+        medication twice — the same rule the prescription flow lives by, so
+        applying a template always yields a submittable draft. The name is
+        unique per pharmacist among LIVE templates; a duplicate answers 409
+        `PRESCRIPTION_TEMPLATE_NAME_TAKEN`. No patient field is accepted
+        (whitelisted DTO): patient identity can never be stored in a template.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePrescriptionTemplateDto'
+      responses:
+        '201':
+          description: Template created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrescriptionTemplateRow'
+        '400':
+          description: Invalid payload (blank name, unknown medication id, duplicate medication, non-positive quantity)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: A live template with this name already exists for this pharmacist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /pharmacist/prescription-templates/{templateId}:
+    patch:
+      tags: [prescription]
+      summary: Update a template (name and/or items)
+      description: |-
+        Partial update: omitted fields stay untouched. Editing a template NEVER
+        affects prescriptions already created from it — a submitted
+        prescription stores its own copied item rows and holds no template
+        reference, so history stays immutable. Ownership is enforced in the
+        query, so another pharmacist's template answers 404 (no IDOR, no
+        existence leak).
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePrescriptionTemplateDto'
+      responses:
+        '200':
+          description: Updated template
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrescriptionTemplateRow'
+        '404':
+          description: Not found (or not this pharmacist's)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Another live template already uses this name
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /pharmacist/prescription-templates/{templateId}/duplicate:
+    post:
+      tags: [prescription]
+      summary: Duplicate a template
+      description: |-
+        Copies a template's lines into a NEW template (deep copy — the two rows
+        never share mutable state). Safer than forcing the pharmacist to
+        rebuild a similar list. The copy inherits the source row's pharmacy
+        scope, so this path cannot widen scope. `name` is optional: the caller
+        may supply the wording (the panel is Persian; the backend stays
+        language-neutral) and the service falls back to a "(copy)" suffix. A
+        name collision answers 409.
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DuplicatePrescriptionTemplateDto'
+      responses:
+        '201':
+          description: The duplicated template
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrescriptionTemplateRow'
+        '404':
+          description: Source template not found (or not this pharmacist's)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: A live template with the resulting name already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /pharmacist/prescription-templates/{templateId}/archive:
+    post:
+      tags: [prescription]
+      summary: Archive a template (soft delete)
+      description: |-
+        Archives instead of destroying: the row keeps its history and stays
+        readable by its owner, but disappears from normal selection
+        (`include_archived=false`). Idempotent — archiving an already archived
+        template returns it unchanged rather than erroring, so a double-click
+        is never surfaced as a failure. Archiving never touches prescriptions
+        created from the template.
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The archived template
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrescriptionTemplateRow'
+        '404':
+          description: Not found (or not this pharmacist's)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /pharmacist/prescription-templates/{templateId}/favorite:
+    post:
+      tags: [prescription]
+      summary: Set the favorite state of a template
+      description: |-
+        An explicit boolean setter, not a blind toggle: the UI shows the
+        current star state, so the request states the intended value and a
+        repeated click cannot flip it the wrong way. Favorites are always the
+        pharmacist's own choice — never inferred from usage, patient data or
+        any clinical signal.
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetTemplateFavoriteDto'
+      responses:
+        '200':
+          description: Updated template
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrescriptionTemplateRow'
+        '404':
+          description: Not found (or not this pharmacist's)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /pharmacist/prescription-templates/{templateId}/use:
+    post:
+      tags: [prescription]
+      summary: Record that a template was applied to a draft
+      description: |-
+        Bumps `use_count` and `last_used_at`, which is what powers
+        "recently used" ordering in the picker. Purely descriptive usage
+        metadata: it is never a clinical signal and never ranks medications by
+        suitability. An archived template can no longer be applied, so this
+        answers 404 `PRESCRIPTION_TEMPLATE_ARCHIVED` for one.
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Template with updated usage metadata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrescriptionTemplateRow'
+        '404':
+          description: Not found, not this pharmacist's, or archived
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /pharmacist/favorite-medications:
+    get:
+      tags: [prescription]
+      summary: List the acting pharmacist's favorite medications
+      description: |-
+        The pharmacist's own explicitly starred medications, newest first, with
+        catalog display fields resolved in one query. A private shortcut list
+        for the create-prescription flow — it is never presented as a
+        recommendation and is never derived from patient data. A catalog row
+        that no longer exists returns a null name (honest, not fabricated).
+      responses:
+        '200':
+          description: Favorite medications (possibly empty)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FavoriteMedicationRow'
+        '403':
+          description: Actor has no pharmacist profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags: [prescription]
+      summary: Add a medication to favorites
+      description: |-
+        Stars a catalog medication. The id is validated against the real
+        catalog before insert (400 `Invalid medication_id` otherwise), so the
+        list can never reference invented medication data. Idempotent: the
+        (pharmacist_id, medication_id) primary key means a repeated star
+        returns the same row instead of failing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddFavoriteMedicationDto'
+      responses:
+        '201':
+          description: The favorite medication row
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FavoriteMedicationRow'
+        '400':
+          description: Unknown medication id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /pharmacist/favorite-medications/{medicationId}:
+    delete:
+      tags: [prescription]
+      summary: Remove a medication from favorites
+      description: |-
+        Owner-scoped removal: a medication that is not THIS pharmacist's
+        favorite answers 404 `FAVORITE_MEDICATION_NOT_FOUND`, so no
+        cross-owner write is possible and nothing is deleted.
+      parameters:
+        - name: medicationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FavoriteMedicationRemovalResult'
+        '404':
+          description: Not one of this pharmacist's favorites
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /pharmacy/medication-interactions:
     get:
       tags: [pharmacy]
@@ -8895,6 +9237,152 @@ components:
           enum: [5, 10, 15, 20, 25, null]
 
     # ---------- Prescription ----------
+    PrescriptionTemplateItemRow:
+      type: object
+      description: |-
+        One line of a prescription template, with catalog display fields
+        resolved at read time. `medication_name`, `strength` and `dosage_form`
+        come from the live catalog row (never a stored snapshot): a renamed
+        medication shows its current name and a removed catalog row shows an
+        honest null instead of a stale label.
+      required: [medication_id, quantity, dosage]
+      properties:
+        medication_id: { type: string, format: uuid }
+        medication_name: { type: string, nullable: true }
+        strength: { type: string, nullable: true }
+        dosage_form: { type: string, nullable: true }
+        quantity: { type: integer, minimum: 1 }
+        dosage: { type: string, maxLength: 100 }
+        duration: { type: string, nullable: true, maxLength: 100 }
+        instructions: { type: string, nullable: true, maxLength: 2000 }
+
+    PrescriptionTemplateRow:
+      type: object
+      description: |-
+        A pharmacist-owned reusable prescription configuration (QUICK
+        PRESCRIPTION). Productivity data only: it carries NO patient identity,
+        no clinical judgement and no recommendation semantics. `pharmacy_id` is
+        deliberately not echoed — it is the owner's own scope and adds nothing
+        to the UI. `use_count`/`last_used_at` are descriptive usage metadata
+        that power "recently used" ordering, never a suitability ranking.
+      required: [template_id, name, items, is_favorite, use_count, created_at, updated_at]
+      properties:
+        template_id: { type: string, format: uuid }
+        name: { type: string, maxLength: 120 }
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PrescriptionTemplateItemRow'
+        is_favorite: { type: boolean }
+        archived_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Soft-delete marker (§40). null = live; set = hidden from normal selection.
+        last_used_at: { type: string, format: date-time, nullable: true }
+        use_count: { type: integer, minimum: 0 }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    PrescriptionTemplateItemDto:
+      type: object
+      description: |-
+        A template line. Deliberately the same required/optional split as the
+        real prescription item contract (medication_id + quantity + dosage
+        required; duration/instructions optional) so applying a template yields
+        a draft that already satisfies POST /pharmacist/prescriptions. The
+        DTO-only item fields with no database column (frequency_per_day,
+        duration_days, suggested_times) are NOT accepted: a template must never
+        promise a field the prescription cannot persist.
+      required: [medication_id, quantity, dosage]
+      properties:
+        medication_id: { type: string, format: uuid }
+        quantity: { type: integer, minimum: 1 }
+        dosage: { type: string, maxLength: 100 }
+        duration: { type: string, maxLength: 100 }
+        instructions: { type: string, maxLength: 2000 }
+
+    CreatePrescriptionTemplateDto:
+      type: object
+      description: |-
+        "Save as template" payload. NO patient field exists by design — a
+        template is a reusable configuration, never a patient prescription, and
+        the whitelisted validation pipe strips anything else a caller tries to
+        smuggle in. Items are capped at 50 as a payload guard (a template is a
+        human-scale shortcut), not a clinical rule.
+      required: [name, items]
+      properties:
+        name: { type: string, maxLength: 120 }
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/PrescriptionTemplateItemDto'
+        is_favorite: { type: boolean, default: false }
+
+    UpdatePrescriptionTemplateDto:
+      type: object
+      description: |-
+        Partial template edit. Omitted fields stay untouched. Editing a
+        template never affects prescriptions already created from it.
+      properties:
+        name: { type: string, maxLength: 120 }
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/PrescriptionTemplateItemDto'
+
+    DuplicatePrescriptionTemplateDto:
+      type: object
+      description: |-
+        Optional name for a duplicated template. With no name the service uses
+        a neutral "(copy)" suffix; letting the caller supply the wording keeps
+        presentation language in the panel instead of the backend.
+      properties:
+        name: { type: string, maxLength: 120 }
+
+    SetTemplateFavoriteDto:
+      type: object
+      description: |-
+        Explicit favorite state (not a blind toggle), so a repeated click
+        cannot flip the star into the wrong state.
+      required: [is_favorite]
+      properties:
+        is_favorite: { type: boolean }
+
+    FavoriteMedicationRow:
+      type: object
+      description: |-
+        A medication the acting pharmacist explicitly starred — a private
+        shortcut for the create-prescription flow. Never a recommendation and
+        never derived from patient data. Catalog display fields are resolved at
+        read time; a removed catalog row shows a null name.
+      required: [medication_id, created_at]
+      properties:
+        medication_id: { type: string, format: uuid }
+        name: { type: string, nullable: true }
+        strength: { type: string, nullable: true }
+        dosage_form: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    AddFavoriteMedicationDto:
+      type: object
+      description: Stars a catalog medication (validated against the real catalog; idempotent).
+      required: [medication_id]
+      properties:
+        medication_id: { type: string, format: uuid }
+
+    FavoriteMedicationRemovalResult:
+      type: object
+      description: Owner-scoped removal result. A non-favorite answers 404 instead.
+      required: [medication_id, removed]
+      properties:
+        medication_id: { type: string, format: uuid }
+        removed: { type: boolean, enum: [true] }
+
     PharmacyPrescriptionItemRow:
       type: object
       description: |-

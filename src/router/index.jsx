@@ -11,6 +11,7 @@ import PharmacyConnectionsPage from "../pages/PharmacyConnections/PharmacyConnec
 import PharmacyProfilePage from "../pages/PharmacyProfile/PharmacyProfilePage";
 import PharmacyStaffPage from "../pages/PharmacyStaff/PharmacyStaffPage";
 import PrescriptionDetailsPage from "../pages/Prescriptions/PrescriptionDetailsPage";
+import PrescriptionTemplatesPage from "../pages/PrescriptionTemplates/PrescriptionTemplatesPage";
 import UserProfilePage from "../pages/UserProfile/UserProfilePage";
 
 import WorkspaceLanding from "../pages/workspace/WorkspaceLanding";
@@ -381,6 +382,14 @@ export default function AppRouter() {
             element={
               <RequireRole roles={WORKSPACE_BY_KEY.pharmacy.roles}>
                 <PrescriptionCreatePage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/pharmacy/prescription-templates"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.pharmacy.roles}>
+                <PrescriptionTemplatesPage />
               </RequireRole>
             }
           />

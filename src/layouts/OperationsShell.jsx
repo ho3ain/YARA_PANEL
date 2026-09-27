@@ -22,6 +22,7 @@ export const SEGMENT_LABELS = {
   doctor: "پزشک",
   prescriptions: "نسخه‌ها",
   create: "ثبت نسخه",
+  "prescription-templates": "قالب‌های نسخه",
   "refill-requests": "درخواست‌های تمدید",
   connections: "بیماران متصل",
   "pharmacy-profile": "پروفایل داروخانه",

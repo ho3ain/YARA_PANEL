@@ -21,6 +21,7 @@ import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import VerifiedIcon from "@mui/icons-material/Verified";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import ConnectWithoutContactIcon from "@mui/icons-material/ConnectWithoutContact";
+import BookmarkIcon from "@mui/icons-material/Bookmark";
 
 import { useAuth } from "../../context/AuthContext";
 import { workspacesForRole } from "../../auth/access";
@@ -42,6 +43,11 @@ const NAV_BY_WORKSPACE = {
       label: "ثبت نسخه",
       path: "/pharmacy/prescriptions/create",
       icon: <AddIcon fontSize="small" />,
+    },
+    {
+      label: "قالب‌های نسخه",
+      path: "/pharmacy/prescription-templates",
+      icon: <BookmarkIcon fontSize="small" />,
     },
     {
       label: "درخواست‌های تمدید",

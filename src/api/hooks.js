@@ -14,6 +14,18 @@ import {
 } from "./prescriptionApi";
 import { checkPatientMedicationInteraction } from "./medicationApi";
 import {
+  addFavoriteMedication,
+  archivePrescriptionTemplate,
+  createPrescriptionTemplate,
+  duplicatePrescriptionTemplate,
+  listFavoriteMedications,
+  listPrescriptionTemplates,
+  markPrescriptionTemplateUsed,
+  removeFavoriteMedication,
+  setPrescriptionTemplateFavorite,
+  updatePrescriptionTemplate,
+} from "./prescriptionTemplateApi";
+import {
   getRefillRequests,
   approveRefill,
   rejectRefill,
@@ -178,6 +190,20 @@ export const queryKeys = {
     status ?? "ALL",
     page ?? 1,
     limit ?? 50,
+  ],
+  // QUICK PRESCRIPTION — pharmacist-owned templates (the acting user is part of
+  // the key: the list is never shared across accounts or sessions).
+  prescriptionTemplates: (userId, params) => [
+    "pharmacy",
+    "prescription-templates",
+    userId,
+    params ?? {},
+  ],
+  // QUICK PRESCRIPTION — the explicit favorite-medication shortcut list.
+  favoriteMedications: (userId) => [
+    "pharmacy",
+    "favorite-medications",
+    userId,
   ],
   // OPS-080 — the doctor profile (current actor; verification READ-ONLY).
   doctorProfile: (userId) => ["doctor", "profile", userId],
@@ -920,6 +946,33 @@ export function usePharmacistPrescriptions(filters = {}) {
 }
 
 /**
+ * QUICK PRESCRIPTION — the patient-scoped history used by the "start with"
+ * panel and the §20 previous-value hints.
+ *
+ * Two guards on purpose:
+ *  - `enabled` requires a selected patient, so an empty patient can never turn
+ *    this into a cross-patient query (the "recently used" list must only ever
+ *    show THIS connected patient's rows);
+ *  - the result is filtered to `patient_id` again client-side as defence in
+ *    depth — a wider server response is never rendered as this patient's data.
+ */
+export function usePatientPrescriptionHistory(patientId, { limit = 20 } = {}) {
+  const userId = useSessionScope();
+  const filters = { patientId, limit };
+
+  return useQuery({
+    queryKey: queryKeys.pharmacistPrescriptions(userId, filters),
+    queryFn: async () => {
+      const res = await searchPharmacistPrescriptions(filters);
+      const rows = Array.isArray(res?.data) ? res.data : [];
+      return rows.filter((row) => !patientId || row?.patient_id === patientId);
+    },
+    enabled: userId !== "anonymous" && Boolean(patientId),
+    placeholderData: (previous) => previous,
+  });
+}
+
+/**
  * Phase-2 — GET /pharmacist/prescriptions/{id}: creator-scoped detail.
  * The server answers 404 for anything that is not this pharmacist's
  * prescription (no IDOR), so the error state is the honest "not found /
@@ -1060,6 +1113,134 @@ export function usePharmacyConnections(status) {
       return Array.isArray(res?.data?.data) ? res.data.data : [];
     },
     enabled: userId !== "anonymous",
+  });
+}
+
+/* ─────────── QUICK PRESCRIPTION — templates & favorites ─────────── */
+
+/** Normalize the backend `{count, generated_at, data[]}` envelope to an array. */
+const unwrapList = (res) =>
+  Array.isArray(res?.data?.data) ? res.data.data : [];
+
+/**
+ * GET /pharmacist/prescription-templates — this pharmacist's copy-sources.
+ *
+ * `params` may carry `{search, include_archived, limit}`. The rows are never
+ * treated as clinical guidance and never contain patient identity (§53, §55).
+ */
+export function usePrescriptionTemplates({
+  search = "",
+  includeArchived = false,
+  limit = 100,
+} = {}) {
+  const userId = useSessionScope();
+  const params = {
+    search: search || undefined,
+    include_archived: includeArchived || undefined,
+    limit,
+  };
+  return useQuery({
+    queryKey: queryKeys.prescriptionTemplates(userId, params),
+    queryFn: () => listPrescriptionTemplates(params).then(unwrapList),
+    enabled: userId !== "anonymous",
+    staleTime: 30_000,
+  });
+}
+
+/** POST /pharmacist/prescription-templates — save a template from the draft. */
+export function useCreatePrescriptionTemplate() {
+  const userId = useSessionScope();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: createPrescriptionTemplate,
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["pharmacy", "prescription-templates", userId] }),
+  });
+}
+
+/** PATCH /pharmacist/prescription-templates/{id} — rename / re-save lines. */
+export function useUpdatePrescriptionTemplate() {
+  const userId = useSessionScope();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ templateId, data }) => updatePrescriptionTemplate(templateId, data),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["pharmacy", "prescription-templates", userId] }),
+  });
+}
+
+/** POST .../duplicate — creates a NEW template; the source is untouched (§27). */
+export function useDuplicatePrescriptionTemplate() {
+  const userId = useSessionScope();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ templateId, data }) => duplicatePrescriptionTemplate(templateId, data),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["pharmacy", "prescription-templates", userId] }),
+  });
+}
+
+/** POST .../archive — soft delete; history and favorites are never destroyed. */
+export function useArchivePrescriptionTemplate() {
+  const userId = useSessionScope();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: archivePrescriptionTemplate,
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["pharmacy", "prescription-templates", userId] }),
+  });
+}
+
+/** POST .../favorite — pin/unpin for one-click reuse. */
+export function useSetPrescriptionTemplateFavorite() {
+  const userId = useSessionScope();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ templateId, isFavorite }) =>
+      setPrescriptionTemplateFavorite(templateId, isFavorite),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["pharmacy", "prescription-templates", userId] }),
+  });
+}
+
+/** POST .../use — usage metadata only; it MUST NOT block or delay the draft. */
+export function useMarkPrescriptionTemplateUsed() {
+  return useMutation({ mutationFn: markPrescriptionTemplateUsed });
+}
+
+/**
+ * GET /pharmacist/favorite-medications — the explicit shortcut list (§19).
+ * `enabled` lets the create page skip the call entirely until it is needed.
+ */
+export function useFavoriteMedications({ enabled = true } = {}) {
+  const userId = useSessionScope();
+  return useQuery({
+    queryKey: queryKeys.favoriteMedications(userId),
+    queryFn: () => listFavoriteMedications().then(unwrapList),
+    enabled: userId !== "anonymous" && enabled,
+    staleTime: 60_000,
+  });
+}
+
+/** POST /pharmacist/favorite-medications — idempotent star. */
+export function useAddFavoriteMedication() {
+  const userId = useSessionScope();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: addFavoriteMedication,
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["pharmacy", "favorite-medications", userId] }),
+  });
+}
+
+/** DELETE /pharmacist/favorite-medications/{medicationId} */
+export function useRemoveFavoriteMedication() {
+  const userId = useSessionScope();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: removeFavoriteMedication,
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["pharmacy", "favorite-medications", userId] }),
   });
 }
 

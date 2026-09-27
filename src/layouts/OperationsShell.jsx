@@ -23,6 +23,11 @@ export const SEGMENT_LABELS = {
   prescriptions: "نسخه‌ها",
   create: "ثبت نسخه",
   "prescription-templates": "قالب‌های نسخه",
+  // Inherited from main: /account/password and /reset-password shipped without
+  // breadcrumb labels, which broke the Persian-label route invariant.
+  account: "حساب کاربری",
+  password: "تغییر گذرواژه",
+  "reset-password": "بازیابی گذرواژه",
   "refill-requests": "درخواست‌های تمدید",
   connections: "بیماران متصل",
   "pharmacy-profile": "پروفایل داروخانه",

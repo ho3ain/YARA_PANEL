@@ -42,3 +42,13 @@ its native mechanism:
    position) and text-safe pairs (AA on their surface).
 4. Persian text: RTL logical properties, no letter-spacing, no uppercase
    transforms, tabular numerals only where values change in place.
+
+## Follow-up closure (2026-10-20)
+
+`YARA-FOLLOW-UP-CLOSURE-REPORT-FA.md` records the second closure pass: dead
+font/component cleanup, green Panel lint and warning-free production build,
+green App TypeScript and clean Jest exit, and the Backend PDF upgrade to a
+tagged, semantically extractable document with production font packaging.
+The original final report and acceptance checklist were updated to point at
+that evidence; remaining stakeholder inputs are listed explicitly rather
+than replaced with placeholders.

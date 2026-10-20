@@ -416,7 +416,9 @@ describe("PharmacyConnectionsPage — Connected Patients (PHR Phase-4)", () => {
     renderWithAuth(<PharmacyConnectionsPage />, { user: aPharmacist() });
 
     expect(screen.getByLabelText("بیماران متصل به این داروخانه")).toBeInTheDocument();
-    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(
+      screen.getByRole("status", { name: "در حال بارگذاری بیماران متصل" }),
+    ).toHaveAttribute("aria-busy", "true");
     expect(
       screen.queryByText(/هنوز هیچ بیماری به این داروخانه متصل نشده است/),
     ).toBeNull();

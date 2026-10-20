@@ -2,8 +2,8 @@
 
 The operations front-end of the YARA platform: four permission-aware workspaces
 (مدیریت پلتفرم / پشتیبانی / داروخانه / پزشک) in Persian-first RTL, built with
-React 18, Create React App 5, MUI 5 (+ emotion with the official `stylis-plugin-rtl`
-pipeline), Tailwind, React Query and react-router 7.
+React 18, Create React App 5, MUI 5 (+ emotion with MUI's
+`@mui/stylis-plugin-rtl` pipeline), Tailwind, React Query and react-router 7.
 
 Everything in this panel talks to the real `salamat_backend` HTTP API. There is
 no mock server, no fixture JSON and no invented contract: when data is missing
@@ -89,26 +89,13 @@ suite:
 * `buildEnvGate.test.js` — the build gate still fails closed (missing variable,
   localhost origin) *and* accepts a value supplied via `.env.local`.
 
-## Known build warning (harmless, upstream)
+## RTL build note
 
-```
-Failed to parse source map from '.../node_modules/stylis-plugin-rtl/src/stylis-rtl.ts'
-file: Error: ENOENT: no such file or directory
-```
-
-`stylis-plugin-rtl@2.1.1` (the current latest) publishes `dist/stylis-rtl.js.map`
-with `"sources": ["../src/stylis-rtl.ts"]` and **no** `sourcesContent`, while the
-`src/` directory is not part of the tarball. Webpack's `source-map-loader`
-therefore cannot open the referenced TypeScript file and warns. The plugin itself
-is used and required — it is what mirrors MUI component styles for
-`direction: rtl` (`src/app/DesignSystemProvider.jsx`), so removing it would break
-the RTL design system.
-
-The warning is cosmetic: the build exits 0 and the emitted bundle is unaffected.
-It can only be silenced by setting `GENERATE_SOURCEMAP=false`, which would also
-discard this panel's own production source maps — a worse trade than a warning,
-so it is deliberately **not** done here. If upstream ever publishes the source or
-inlines `sourcesContent`, upgrading the dependency removes the warning.
+The panel uses MUI-maintained `@mui/stylis-plugin-rtl` with Stylis 4 in
+`src/app/DesignSystemProvider.jsx`. This replaced the unmaintained
+`stylis-plugin-rtl@2.1.1`, whose published source map referenced a TypeScript
+source file missing from its tarball and made every production build warn
+without affecting the bundle. Production source maps remain enabled.
 
 ## Layout
 

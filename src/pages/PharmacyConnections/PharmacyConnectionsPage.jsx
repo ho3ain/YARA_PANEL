@@ -343,7 +343,12 @@ export default function PharmacyConnectionsPage() {
         )}
 
         {isPending && (
-          <Stack spacing={1} aria-busy="true">
+          <Stack
+            spacing={1}
+            role="status"
+            aria-label="در حال بارگذاری بیماران متصل"
+            aria-busy="true"
+          >
             {[0, 1].map((i) => (
               <Skeleton key={i} variant="rectangular" height={56} />
             ))}

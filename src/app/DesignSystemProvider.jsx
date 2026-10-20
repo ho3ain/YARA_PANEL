@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { CacheProvider } from "@emotion/react";
 import createCache from "@emotion/cache";
 import { prefixer } from "stylis";
-import rtlPlugin from "stylis-plugin-rtl";
+import rtlPlugin from "@mui/stylis-plugin-rtl";
 
 import { ThemeProvider } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
@@ -16,14 +16,10 @@ import { getYaraTheme } from "../theme";
  * on top of the rtl-direction theme. Deterministic cache key keeps styles
  * stable across the app.
  *
- * Build note: `stylis-plugin-rtl@2.1.1` ships `dist/stylis-rtl.js.map` whose
- * `sources` point at `../src/stylis-rtl.ts`, a file that is not in the published
- * tarball, and it has no `sourcesContent`. Webpack's source-map-loader therefore
- * prints "Failed to parse source map … stylis-rtl.ts: ENOENT" on every
- * production build. The warning is cosmetic (exit code 0, bundle unaffected) and
- * upstream has no newer release to fix it. It is NOT silenced with
- * GENERATE_SOURCEMAP=false, because that would also throw away this panel's own
- * production source maps. See README → "Known build warning".
+ * The MUI-maintained plugin is used instead of the unmaintained
+ * `stylis-plugin-rtl@2.1.1`, whose published source map referenced a source
+ * file missing from its tarball and produced a webpack warning on every
+ * production build. The MUI package targets the same Stylis 4 plugin API.
  */
 const rtlCache = createCache({
   key: "muirtl",

@@ -303,7 +303,6 @@ export default function AdminOverviewPage() {
     refetch: refetchAudit,
   } = useAdminAudit(auditParams);
 
-  const series = SERIES.find((s) => s.key === seriesKey);
   const trendSeries = trend?.series?.[seriesKey];
 
   return (

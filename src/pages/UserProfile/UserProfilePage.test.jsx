@@ -108,7 +108,12 @@ describe("UserProfilePage — PHR Phase-3 (current user only, honest capabilitie
     // no dead inputs for capabilities the backend does not have
     expect(screen.queryByLabelText(/کد ملی/)).toBeNull();
     expect(screen.queryByLabelText(/رمز/)).toBeNull();
-    expect(document.querySelector('input[type="file"]')).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: /آواتار|بارگذاری|انتخاب فایل/,
+        hidden: true,
+      }),
+    ).toBeNull();
     expect(screen.queryByLabelText(/آواتار/)).toBeNull();
 
     // the honest announcement IS there

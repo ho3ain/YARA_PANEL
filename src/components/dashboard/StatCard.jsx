@@ -1,11 +1,15 @@
+import { Paper, Typography } from "@mui/material";
+
+/** Token-surface stat card: reads correctly in light and dark modes. */
 export default function StatCard({ title, value }) {
   return (
-    <div className="bg-white shadow rounded-lg p-5">
-      <p className="text-gray-500 text-sm">{title}</p>
-
-      <h3 className="text-2xl font-bold mt-2">
+    <Paper elevation={0} sx={{ border: 1, borderColor: "divider", p: 2.5 }}>
+      <Typography variant="body2" color="text.secondary">
+        {title}
+      </Typography>
+      <Typography variant="h4" sx={{ mt: 1 }}>
         {value}
-      </h3>
-    </div>
+      </Typography>
+    </Paper>
   );
 }

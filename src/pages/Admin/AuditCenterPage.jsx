@@ -246,7 +246,7 @@ export default function AuditCenterPage() {
                 dir="ltr"
                 sx={{
                   fontSize: 12,
-                  bgcolor: "#f8fafc",
+                  bgcolor: "action.hover",
                   p: 1.5,
                   borderRadius: 2,
                   overflowX: "auto",

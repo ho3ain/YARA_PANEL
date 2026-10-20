@@ -105,7 +105,7 @@ export default function PrescriptionDetailsPage() {
   const items = Array.isArray(prescription.items) ? prescription.items : [];
 
   return (
-    <Box className="p-6 bg-gray-50 min-h-screen">
+    <Box className="p-6 min-h-screen">
       <Stack
         direction={{ xs: "column", sm: "row" }}
         justifyContent="space-between"
@@ -127,7 +127,7 @@ export default function PrescriptionDetailsPage() {
 
       <Box className="grid grid-cols-12 gap-6">
         <Box className="col-span-12 lg:col-span-8">
-          <Paper className="p-6 rounded-xl border border-gray-100">
+          <Paper elevation={0} sx={{ border: 1, borderColor: "divider" }} className="p-6">
             <Typography variant="h6" className="mb-4">
               اقلام نسخه
             </Typography>
@@ -180,7 +180,7 @@ export default function PrescriptionDetailsPage() {
         </Box>
 
         <Box className="col-span-12 lg:col-span-4">
-          <Paper className="p-6 rounded-xl border border-gray-100">
+          <Paper elevation={0} sx={{ border: 1, borderColor: "divider" }} className="p-6">
             <Typography variant="h6" className="mb-4">
               اطلاعات نسخه
             </Typography>

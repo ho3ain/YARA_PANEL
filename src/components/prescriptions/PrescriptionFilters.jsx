@@ -22,7 +22,7 @@ export default function PrescriptionFilters({
   onStatusChange,
 }) {
   return (
-    <Paper className="p-4 rounded-2xl shadow-sm border border-gray-100 mb-4">
+    <Paper elevation={0} sx={{ border: 1, borderColor: "divider", mb: 2 }} className="p-4">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <TextField
           label="جست‌وجو در کد نسخه یا یادداشت"

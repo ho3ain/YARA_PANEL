@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { Breadcrumbs, Link as MuiLink, Typography } from "@mui/material";
+import { Box, Breadcrumbs, Link as MuiLink, Typography } from "@mui/material";
 
 import Sidebar from "../components/layout/Sidebar";
 import Topbar from "../components/layout/Topbar";
@@ -127,7 +127,7 @@ export default function OperationsShell() {
   const { pathname } = useLocation();
 
   return (
-    <div className="flex h-screen bg-gray-100">
+    <Box sx={{ display: "flex", height: "100vh", bgcolor: "background.default", color: "text.primary" }}>
       <a href="#main-content" className="skip-link">
         پرش به محتوای اصلی
       </a>
@@ -144,6 +144,6 @@ export default function OperationsShell() {
           </ErrorBoundary>
         </main>
       </div>
-    </div>
+    </Box>
   );
 }

@@ -102,7 +102,7 @@ function TrendChart({ trend }) {
       component="svg"
       role="img"
       aria-label="روند روزانهٔ رویدادها"
-      sx={{ width: "100%", height: "auto", display: "block" }}
+      sx={{ width: "100%", height: "auto", display: "block", color: "primary.main" }}
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
     >
       {trend.map((point, index) => {
@@ -115,7 +115,7 @@ function TrendChart({ trend }) {
             width={barWidth}
             height={height}
             rx={1}
-            fill="#1976d2"
+            fill="currentColor"
           >
             <title>{`${jalaliDay(point.day)}: ${point.count.toLocaleString("fa-IR")}`}</title>
           </rect>

@@ -354,8 +354,8 @@ export default function PrescriptionTemplatesPage() {
   }, [templates.isError]);
 
   return (
-    <Box className="p-6 bg-gray-50 min-h-screen">
-      <Paper className="p-6 rounded-2xl shadow-sm border border-gray-100 max-w-4xl mx-auto">
+    <Box className="p-6 min-h-screen">
+      <Paper elevation={0} sx={{ border: 1, borderColor: "divider" }} className="p-6 max-w-4xl mx-auto">
         <Stack
           direction={{ xs: "column", sm: "row" }}
           spacing={1}

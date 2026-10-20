@@ -1,9 +1,10 @@
-import { IconButton, Avatar } from "@mui/material";
+import { Box, IconButton, Avatar } from "@mui/material";
 import LogoutIcon from "@mui/icons-material/Logout";
 import { useNavigate } from "react-router-dom";
 
 import { useAuth } from "../../context/AuthContext";
 import NotificationsBadge from "./NotificationsBadge";
+import ThemeModeToggle from "./ThemeModeToggle";
 import WorkspaceSwitcher from "./WorkspaceSwitcher";
 
 /**
@@ -21,12 +22,27 @@ export default function Topbar() {
   };
 
   return (
-    <div className="h-16 bg-white border-b flex items-center justify-between px-6">
+    <Box
+      sx={{
+        height: 64,
+        bgcolor: "background.paper",
+        color: "text.primary",
+        borderBottom: 1,
+        borderColor: "divider",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        px: 3,
+        flexShrink: 0,
+      }}
+    >
       <div className="flex items-center gap-4">
         <WorkspaceSwitcher />
       </div>
 
       <div className="flex items-center gap-4">
+        <ThemeModeToggle />
+
         <NotificationsBadge />
 
         <Avatar sx={{ width: 34, height: 34 }} title={user?.email ?? ""}>
@@ -41,6 +57,6 @@ export default function Topbar() {
           <LogoutIcon />
         </IconButton>
       </div>
-    </div>
+    </Box>
   );
 }

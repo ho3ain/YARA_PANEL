@@ -123,9 +123,9 @@ function ItemRow({
     <Paper
       ref={rowRef}
       tabIndex={-1}
-      className="p-4 mb-4 border border-gray-100 rounded-xl"
+      className="p-4 mb-4"
       data-testid={`item-row-${index}`}
-      sx={{ outline: "none", "&:focus-visible": { outline: "2px solid", outlineColor: "primary.main" } }}
+      sx={{ border: 1, borderColor: "divider", outline: "none", "&:focus-visible": { outline: "2px solid", outlineColor: "primary.main" } }}
     >
       <Stack spacing={2}>
         <Stack spacing={2} direction={{ xs: "column", md: "row" }} alignItems="flex-start">
@@ -572,7 +572,7 @@ export default function CreatePrescriptionPage() {
       component="form"
       onSubmit={goToReview}
       noValidate
-      className="p-6 bg-gray-50 min-h-screen"
+      className="p-6 min-h-screen"
     >
       {/* §61 — a single polite live region for status/validation announcements. */}
       <Box
@@ -584,7 +584,7 @@ export default function CreatePrescriptionPage() {
         {statusMessage}
       </Box>
 
-      <Paper className="p-6 rounded-2xl shadow-sm border border-gray-100 max-w-5xl mx-auto">
+      <Paper elevation={0} sx={{ border: 1, borderColor: "divider" }} className="p-6 max-w-5xl mx-auto">
         <Stack
           direction={{ xs: "column", sm: "row" }}
           spacing={1}

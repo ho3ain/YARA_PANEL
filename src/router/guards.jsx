@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { Typography } from "@mui/material";
 
 import { useAuth } from "../context/AuthContext";
 import ForbiddenPage from "../pages/Errors/ForbiddenPage";
@@ -16,7 +17,7 @@ export function RequireAuth({ children }) {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p className="text-gray-500">در حال بررسی نشست…</p>
+        <Typography color="text.secondary">در حال بررسی نشست…</Typography>
       </div>
     );
   }

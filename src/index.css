@@ -1,14 +1,48 @@
+/* Estedad — the single approved Persian typeface, self-hosted as WOFF2
+   (built from the app's OFL TTFs; license: assets/fonts/Estedad-OFL.txt).
+   This replaces the previous "if the operator has it installed" stack, so
+   the panel renders identically on every machine with no font CDN. */
+@font-face {
+  font-family: "Estedad";
+  src: url("./assets/fonts/Estedad-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Estedad";
+  src: url("./assets/fonts/Estedad-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Estedad";
+  src: url("./assets/fonts/Estedad-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Estedad";
+  src: url("./assets/fonts/Estedad-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* OPS-025 a11y: keyboard skip link — hidden until focused */
+/* OPS-025 a11y: keyboard skip link — hidden until focused.
+   Deep-teal on white reads in both color modes (the link is its own surface). */
 .skip-link {
   position: absolute;
   right: -9999px;
   top: 0;
   z-index: 1200;
-  background: #0f766e;
+  background: #174a46;
   color: #ffffff;
   padding: 8px 16px;
   border-radius: 0 0 12px 12px;
@@ -19,4 +53,15 @@
 }
 #main-content:focus {
   outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -67,10 +67,10 @@ export default function PrescriptionTable({
     : page * rowsPerPage + rows.length;
 
   return (
-    <Paper className="rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    <Paper elevation={0} sx={{ border: 1, borderColor: "divider", overflow: "hidden" }}>
       <TableContainer>
         <Table>
-          <TableHead className="bg-gray-50">
+          <TableHead sx={{ bgcolor: "action.hover" }}>
             <TableRow>
               <TableCell><strong>کد نسخه</strong></TableCell>
               <TableCell><strong>بیمار</strong></TableCell>
@@ -97,10 +97,10 @@ export default function PrescriptionTable({
               <TableRow>
                 <TableCell colSpan={onView ? 7 : 6}>
                   <Box className="py-10 text-center">
-                    <Typography variant="body1" className="text-gray-500 font-medium">
+                    <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 500 }}>
                       نسخه‌ای یافت نشد
                     </Typography>
-                    <Typography variant="body2" className="text-gray-400 mt-1">
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                       جست‌وجو یا فیلترها را تغییر دهید.
                     </Typography>
                   </Box>

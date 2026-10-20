@@ -48,11 +48,11 @@ export default function PrescriptionsPage() {
     <>
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
         <div>
-          <Typography variant="h5" className="font-bold text-gray-800">
+          <Typography variant="h5">
             نسخه‌ها
           </Typography>
 
-          <Typography variant="body2" className="text-gray-500 mt-1">
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
             مدیریت و بررسی نسخه‌های ثبت‌شده
           </Typography>
         </div>

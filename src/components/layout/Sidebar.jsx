@@ -1,4 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
+import { Box, Typography } from "@mui/material";
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
 import InboxIcon from "@mui/icons-material/Inbox";
@@ -120,12 +121,30 @@ export default function Sidebar() {
     : [];
 
   return (
-    <div className="w-64 h-screen bg-white border-r flex flex-col">
-      <div className="p-6 text-xl font-bold border-b">
-        پلتفرم عملیات یارا
-      </div>
+    <Box
+      sx={{
+        width: 256,
+        height: "100vh",
+        bgcolor: "background.paper",
+        color: "text.primary",
+        borderInlineEnd: "1px solid",
+        borderColor: "divider",
+        display: "flex",
+        flexDirection: "column",
+        flexShrink: 0,
+      }}
+    >
+      <Box sx={{ p: 3, borderBottom: 1, borderColor: "divider" }}>
+        <Typography variant="h6" component="div">
+          پلتفرم عملیات یارا
+        </Typography>
+      </Box>
 
-      <nav className="p-4 space-y-1 overflow-y-auto flex-1" aria-label="ناوبری اصلی">
+      <Box
+        component="nav"
+        aria-label="ناوبری اصلی"
+        sx={{ p: 2, overflowY: "auto", flex: 1, display: "flex", flexDirection: "column", gap: 0.5 }}
+      >
         {items.map((item) => {
           const active =
             item.path === `/${workspaceKey}`
@@ -133,32 +152,45 @@ export default function Sidebar() {
               : location.pathname.startsWith(item.path);
 
           return (
-            <Link
+            <Box
               key={item.path}
+              component={Link}
               to={item.path}
               aria-current={active ? "page" : undefined}
-              className={`flex items-center gap-3 px-4 py-3 rounded-lg transition text-sm font-medium
-              ${
-                active
-                  ? "bg-blue-100 text-blue-600"
-                  : "text-gray-600 hover:bg-gray-100"
-              }`}
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: 1.5,
+                px: 2,
+                py: 1.5,
+                borderRadius: 1,
+                textDecoration: "none",
+                fontSize: "0.875rem",
+                fontWeight: 500,
+                transition: (t) =>
+                  t.transitions.create(["background-color", "color"], { duration: t.transitions.duration.shorter }),
+                ...(active
+                  ? { bgcolor: "action.selected", color: "primary.main" }
+                  : { color: "text.secondary", "&:hover": { bgcolor: "action.hover", color: "text.primary" } }),
+              }}
             >
               {item.icon}
               <span>{item.label}</span>
-            </Link>
+            </Box>
           );
         })}
         {items.length === 0 && (
-          <p className="px-4 py-3 text-xs text-gray-400">
+          <Typography variant="caption" color="text.secondary" sx={{ px: 2, py: 1.5 }}>
             {user ? "بخشی برای این فضای کاری فعال نیست." : ""}
-          </p>
+          </Typography>
         )}
-      </nav>
+      </Box>
 
-      <div className="p-4 border-t text-xs text-gray-400">
-        یارا — نسخهٔ عملیاتی
-      </div>
-    </div>
+      <Box sx={{ p: 2, borderTop: 1, borderColor: "divider" }}>
+        <Typography variant="caption" color="text.secondary">
+          یارا — نسخهٔ عملیاتی
+        </Typography>
+      </Box>
+    </Box>
   );
 }

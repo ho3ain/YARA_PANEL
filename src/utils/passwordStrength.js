@@ -65,12 +65,17 @@ export function passedRuleCount(rules) {
  *   4        → good
  *   5        → strong (all backend rules satisfied)
  */
+/**
+ * `color` is an MUI theme palette path, not a literal: the meter and its
+ * caption resolve through the design-system theme, so they stay readable in
+ * light and dark modes and can never drift from the shared semantic pairs.
+ */
 export const STRENGTH_LEVELS = [
-  { min: 5, key: "strong", label: "قوی", color: "#15803d" },
-  { min: 4, key: "good", label: "خوب", color: "#65a30d" },
-  { min: 3, key: "medium", label: "متوسط", color: "#b45309" },
-  { min: 1, key: "weak", label: "ضعیف", color: "#b91c1c" },
-  { min: 0, key: "veryWeak", label: "بسیار ضعیف", color: "#b91c1c" },
+  { min: 5, key: "strong", label: "قوی", color: "success.main" },
+  { min: 4, key: "good", label: "خوب", color: "success.main" },
+  { min: 3, key: "medium", label: "متوسط", color: "warning.main" },
+  { min: 1, key: "weak", label: "ضعیف", color: "error.main" },
+  { min: 0, key: "veryWeak", label: "بسیار ضعیف", color: "error.main" },
 ];
 
 export function strengthFromCount(passed) {

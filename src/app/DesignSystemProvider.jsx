@@ -1,3 +1,4 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { CacheProvider } from "@emotion/react";
 import createCache from "@emotion/cache";
 import { prefixer } from "stylis";
@@ -5,8 +6,9 @@ import rtlPlugin from "stylis-plugin-rtl";
 
 import { ThemeProvider } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
+import useMediaQuery from "@mui/material/useMediaQuery";
 
-import { theme } from "../theme";
+import { getYaraTheme } from "../theme";
 
 /**
  * RTL styling engine (OPS-025): the official MUI approach — an emotion cache
@@ -28,19 +30,80 @@ const rtlCache = createCache({
   stylisPlugins: [prefixer, rtlPlugin],
 });
 
+export const THEME_MODE_STORAGE_KEY = "yara-panel-theme-mode";
+const THEME_MODES = ["light", "dark", "system"];
+
+export const ThemeModeContext = createContext(null);
+
+/**
+ * Theme-mode state seam: `{ mode, resolvedMode, setMode }` where mode is the
+ * stored preference (light | dark | system) and resolvedMode is what is
+ * actually rendered. Returns null outside the provider so shell primitives
+ * stay renderable in isolation (unit tests mount them bare).
+ */
+export function useThemeMode() {
+  return useContext(ThemeModeContext);
+}
+
+function readStoredMode() {
+  try {
+    const stored = window.localStorage.getItem(THEME_MODE_STORAGE_KEY);
+    return THEME_MODES.includes(stored) ? stored : "system";
+  } catch {
+    return "system";
+  }
+}
+
 /**
  * AppProviders: design-system shell around the whole tree — RTL cache,
  * MUI theme (direction: rtl, Persian typography, no text mutation) and
- * CssBaseline. Session/query providers stay OUTSIDE (index.js) so the
- * design system never owns state.
+ * CssBaseline. Session/query providers stay OUTSIDE (index.js).
+ *
+ * The one piece of state this provider owns is the color-mode preference:
+ * it is a presentation concern, persisted to localStorage (never to the
+ * account — no backend migration for a visual preference), defaulting to
+ * the operating-system preference. The pre-hydration script in
+ * public/index.html paints the correct background before first render.
  */
 export default function DesignSystemProvider({ children }) {
+  const systemPrefersDark = useMediaQuery("(prefers-color-scheme: dark)", { noSsr: true });
+  const [mode, setModeState] = useState(readStoredMode);
+
+  const resolvedMode = mode === "system" ? (systemPrefersDark ? "dark" : "light") : mode;
+  const theme = useMemo(() => getYaraTheme(resolvedMode), [resolvedMode]);
+
+  const setMode = useCallback((next) => {
+    if (!THEME_MODES.includes(next)) return;
+    setModeState(next);
+    try {
+      window.localStorage.setItem(THEME_MODE_STORAGE_KEY, next);
+    } catch {
+      // Persistence is best-effort; the in-memory choice still applies.
+    }
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = resolvedMode;
+    document.documentElement.style.colorScheme = resolvedMode;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute("content", theme.palette.background.default);
+    }
+  }, [resolvedMode, theme]);
+
+  const contextValue = useMemo(
+    () => ({ mode, resolvedMode, setMode }),
+    [mode, resolvedMode, setMode],
+  );
+
   return (
     <CacheProvider value={rtlCache}>
-      <ThemeProvider theme={theme}>
-        <CssBaseline />
-        {children}
-      </ThemeProvider>
+      <ThemeModeContext.Provider value={contextValue}>
+        <ThemeProvider theme={theme}>
+          <CssBaseline />
+          {children}
+        </ThemeProvider>
+      </ThemeModeContext.Provider>
     </CacheProvider>
   );
 }

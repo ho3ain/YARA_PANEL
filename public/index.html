@@ -4,7 +4,23 @@
     <meta charset="utf-8" />
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#f6f5f0" />
+    <script>
+      // Paint the resolved color mode before first render (no theme flash).
+      // Mirrors DesignSystemProvider: stored preference > system preference.
+      try {
+        var m = window.localStorage.getItem("yara-panel-theme-mode");
+        var dark =
+          m === "dark" ||
+          (m !== "light" &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        document.documentElement.style.backgroundColor = dark
+          ? "#0b2623"
+          : "#f6f5f0";
+      } catch (e) {}
+    </script>
     <meta
       name="description"
       content="پنل عملیات داروخانه‌ای پلتفرم سلامت"

@@ -1,7 +1,7 @@
 # YARA Design System — Canonical Foundation
 
 This handover pack is kept **byte-identical** at `docs/design-system/` in
-every YARA repository (branch `design-system/premium-unification`). It is the
+every YARA repository (branch `main`). It is the
 cross-repository source of truth created during the premium design-system
 unification. The values in `tokens.json` are consumed by each surface through
 its native mechanism:

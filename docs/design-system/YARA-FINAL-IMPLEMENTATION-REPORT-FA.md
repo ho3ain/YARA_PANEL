@@ -5,9 +5,9 @@
 **ممیزی اولیه:** `DESIGN-SYSTEMS-AUDIT-FA.md`  
 **چک‌لیست زندهٔ پذیرش:** `YARA-ACCEPTANCE-CHECKLIST.md`  
 **منبع رسمی توکن‌ها:** `docs/design-system/tokens.json` (نسخهٔ همسان در هر چهار ریپو)  
-**شاخهٔ کاری در هر چهار ریپو:** `design-system/premium-unification`
+**شاخهٔ کاری در هر چهار ریپو:** `main`
 
-> وضعیت تحویل کد: تغییرات و این بستهٔ اسناد روی شاخهٔ `design-system/premium-unification` در هر چهار ریپو کامیت و پوش شده‌اند و آمادهٔ review/merge هستند.
+> وضعیت تحویل کد: تغییرات و این بستهٔ اسناد روی شاخهٔ `main` در هر چهار ریپو قرار گرفته‌اند.
 
 ---
 

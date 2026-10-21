@@ -1,6 +1,6 @@
 # YARA — Live Acceptance Checklist (Master Prompt execution)
 
-Branch on every repo: `design-system/premium-unification`
+Branch on every repo: `main`
 Statuses: PASS (with evidence) · FAIL · BLOCKED · NOT APPLICABLE · IN PROGRESS
 
 ## Baseline (Step 0) — captured BEFORE any code change

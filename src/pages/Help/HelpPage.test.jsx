@@ -19,7 +19,7 @@ describe("HelpPage (OPS-123.7)", () => {
     const link = screen.getByRole("link", { name: /مستندات تعاملی API/ });
     expect(link).toHaveAttribute(
       "href",
-      `${process.env.REACT_APP_API_URL.replace(/\/+$/, "")}/api/docs`,
+      `${process.env.VITE_API_URL.replace(/\/+$/, "")}/api/docs`,
     );
     expect(link).toHaveAttribute("rel", expect.stringContaining("noopener"));
   });

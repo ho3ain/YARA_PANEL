@@ -2,6 +2,7 @@ import { Box, Typography, Paper, Link, Divider } from "@mui/material";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
 
 import pkg from "../../../package.json";
+import { API_URL } from "../../config/env";
 
 /**
  * OPS-123.7 — the operations Help page.
@@ -9,7 +10,7 @@ import pkg from "../../../package.json";
  * REAL resources only, in the spirit of the standing rules (no «به‌زودی»,
  * no '#' placeholders, no invented contact channels):
  *   - the interactive API contract (Swagger UI served by the configured
- *     backend itself, at {REACT_APP_API_URL}/api/docs — the same origin the
+ *     backend itself, at {VITE_API_URL}/api/docs — the same origin the
  *     panel is already pointed at);
  *   - the operator documentation that actually ships in the backend
  *     repository (docs/production/*), listed by their real paths;
@@ -20,7 +21,7 @@ import pkg from "../../../package.json";
  * documented instead of inventing an address.
  */
 export default function HelpPage() {
-  const apiDocsUrl = `${process.env.REACT_APP_API_URL?.replace(/\/+$/, "") ?? ""}/api/docs`;
+  const apiDocsUrl = `${API_URL?.replace(/\/+$/, "") ?? ""}/api/docs`;
 
   return (
     <Box sx={{ maxWidth: 720, mx: "auto" }}>

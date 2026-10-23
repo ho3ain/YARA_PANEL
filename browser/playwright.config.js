@@ -1,7 +1,7 @@
 /**
  * OPS-112 — critical panel browser smoke flows.
  *
- * Real stack only: the specs drive the CRA dev server of THIS repo which
+ * Real stack only: the specs drive the Vite dev server of THIS repo which
  * talks to a REAL backend (salamat_backend) on real PostgreSQL + Redis.
  * No MSW, no route interception, no fixture JSON — if the backend is not
  * up, the suite fails (that is the contract).

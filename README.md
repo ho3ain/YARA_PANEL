@@ -2,7 +2,7 @@
 
 The operations front-end of the YARA platform: four permission-aware workspaces
 (مدیریت پلتفرم / پشتیبانی / داروخانه / پزشک) in Persian-first RTL, built with
-React 18, Create React App 5, MUI 5 (+ emotion with MUI's
+React 18, Vite 7, MUI 5 (+ emotion with MUI's
 `@mui/stylis-plugin-rtl` pipeline), Tailwind, React Query and react-router 7.
 
 Everything in this panel talks to the real `salamat_backend` HTTP API. There is
@@ -28,40 +28,44 @@ come up on 3000 — the backend's port — on Windows.
 npm ci                                  # install exactly what package-lock.json pins
 cp .env.example .env.local              # then edit it
 # .env.local:
-#   REACT_APP_API_URL=http://localhost:3000     ← the backend origin, no /api prefix
+#   VITE_API_URL=http://localhost:3000          ← the backend origin, no /api prefix
 npm start                               # → http://localhost:3001
 ```
 
-`REACT_APP_API_URL` is mandatory. `src/api/client.js` throws at startup without
+`VITE_API_URL` is mandatory. `src/api/client.js` throws at startup without
 it (Persian message, pointing at `.env.example`) — the panel deliberately does
-not fall back to a hard-coded backend URL. Never commit `.env*` files; only
-`.env.example` is tracked.
+not fall back to a hard-coded backend URL. The former CRA name
+`REACT_APP_API_URL` is still accepted as a migration alias when
+`VITE_API_URL` is absent. Never commit real `.env*` files; only
+`.env.example` should be tracked.
 
 ## Scripts
 
 | Command | What it does |
 | --- | --- |
-| `npm start` | Dev server on **3001** (`scripts/start.js` → `react-scripts start`) |
-| `npm test` | Jest + React Testing Library in watch mode |
+| `npm start` / `npm run dev` | Vite dev server on **3001** (`scripts/start.js` → Vite) |
+| `npm run preview` | Preview the production bundle on **3001** |
+| `npm test` | Standalone Jest + React Testing Library in watch mode |
 | `npm run test:ci` | The same suite, single run (`--watchAll=false`) — the CI gate |
 | `npm run lint` | `eslint src --ext .js,.jsx` — must be clean (0 errors) |
-| `npm run build` | `scripts/verify-build-env.js` gate, then `react-scripts build` |
+| `npm run build` | `scripts/verify-build-env.js` gate, then `vite build` into the established `build/` directory |
 | `npm run verify:build-env` | Run only the build-env gate |
 | `npm run test:browser` | Playwright smoke flows against a **real** backend + PostgreSQL |
 
 ### The production build fails closed
 
-`npm run build` refuses to emit a bundle unless `REACT_APP_API_URL` is set, and
-refuses a `localhost`/`127.0.0.1` origin unless `ALLOW_LOCAL_API_URL=true` is set
-explicitly (OPS-122.2). The gate resolves the variable the same way CRA does —
-process environment first, then `.env.<NODE_ENV>.local`, `.env.local`,
-`.env.<NODE_ENV>`, `.env` (see `scripts/env-files.js`) — so the documented
-`.env.local` flow works, and it prints only *which file* supplied the value,
-never the value.
+`npm run build` refuses to emit a bundle unless `VITE_API_URL` is set (or the
+legacy `REACT_APP_API_URL` alias is supplied), and refuses a
+`localhost`/`127.0.0.1` origin unless `ALLOW_LOCAL_API_URL=true` is set
+explicitly (OPS-122.2). The gate resolves the variable the same way Vite does —
+process environment first, then `.env.<NODE_ENV>.local`, `.env.local` (except
+the repository's hermetic test-mode gate path), `.env.<NODE_ENV>`, `.env` (see
+`scripts/env-files.js`) — so the documented `.env.local` flow works, and it
+prints only *which file* supplied the value, never the value.
 
 ```bash
-REACT_APP_API_URL=https://api.example.com npm run build      # shell env
-# or put REACT_APP_API_URL in .env.local and just run:
+VITE_API_URL=https://api.example.com npm run build           # shell env
+# or put VITE_API_URL in .env.local and just run:
 npm run build
 ```
 

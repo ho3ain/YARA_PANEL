@@ -3,7 +3,7 @@
  *
  * `npm run build` must not produce a deployable bundle unless the API origin
  * was configured, and must never fall back to a development endpoint. A bundle
- * built without REACT_APP_API_URL throws in the browser (src/api/client.js),
+ * built without `VITE_API_URL` throws in the browser (src/api/client.js),
  * which is already fail-closed at runtime — but by then the artifact shipped.
  * This gate stops the build itself.
  *
@@ -14,40 +14,35 @@
  * The error names the missing variable and never echoes any secret — there
  * are no secrets in panel env by design.
  *
- * FIX (this revision): the gate runs BEFORE react-scripts, so it used to read
- * only the shell environment while its own error message told the user to put
- * the variable in `.env.local` — a flow that could never pass. It now resolves
- * the value through ./env-files.js, which mirrors CRA's file order and
- * precedence, so the gate checks the value the bundle will really be compiled
- * with. The refusals below are unchanged; nothing was relaxed.
+ * The gate runs BEFORE Vite. It resolves the value through ./env-files.js,
+ * which mirrors the Vite mode-file order and precedence, so the gate checks
+ * the value the bundle will really be compiled with. `VITE_API_URL` is
+ * canonical; the former CRA name `REACT_APP_API_URL` remains an accepted
+ * migration alias so existing deployment environments keep working.
  */
-const { envFileOrder, loadEnvFiles } = require("./env-files");
+const { envFileOrder, loadEnvFiles, resolveApiUrl } = require("./env-files");
 
-const REQUIRED = ["REACT_APP_API_URL"];
-
-// react-scripts sets NODE_ENV=production only after this gate has run, so the
-// gate resolves the same default the build itself will use.
+// Vite's production build mode is the default for `vite build`; retain the
+// gate's established NODE_ENV-based file selection when a caller sets it.
 const nodeEnv = process.env.NODE_ENV || "production";
 const { env, sources } = loadEnvFiles({ nodeEnv });
+const apiUrl = resolveApiUrl(env, sources);
 
-const missing = REQUIRED.filter((name) => !env[name] || !env[name].trim());
-
-if (missing.length > 0) {
-  console.error(`Missing required environment variable(s): ${missing.join(", ")}`);
+if (!apiUrl.value) {
+  console.error("Missing required environment variable(s): VITE_API_URL");
   console.error("Refusing to build the Operations Panel without a real API origin.");
-  console.error("Copy .env.example to .env.local and set REACT_APP_API_URL.");
+  console.error("Copy .env.example to .env.local and set VITE_API_URL.");
   console.error(`(looked in: process env, then ${envFileOrder(nodeEnv).join(", ")})`);
   process.exit(1);
 }
 
-const apiurl = env.REACT_APP_API_URL.trim();
-const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(apiurl);
+const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(apiUrl.value);
 if (isLocal && env.ALLOW_LOCAL_API_URL !== "true") {
-  console.error("REACT_APP_API_URL points at localhost/127.0.0.1 — a production bundle must not.");
+  console.error(`${apiUrl.key} points at localhost/127.0.0.1 — a production bundle must not.`);
   console.error("Set a real API origin, or set ALLOW_LOCAL_API_URL=true for an explicit local build.");
   process.exit(1);
 }
 
 // Reports only WHERE the value came from (a file name), never the value itself.
-const origin = sources.REACT_APP_API_URL === "process" ? "process environment" : sources.REACT_APP_API_URL;
-console.log(`REACT_APP_API_URL is set (from ${origin}) — building against the configured origin.`);
+const origin = apiUrl.source === "process" ? "process environment" : apiUrl.source;
+console.log(`${apiUrl.key} is set (from ${origin}) — building against the configured origin.`);

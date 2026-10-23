@@ -23,6 +23,8 @@
  * truthful answer to "where do panel diagnostics go".
  */
 
+import { IS_PRODUCTION } from "../config/env";
+
 const BUFFER_LIMIT = 50;
 const buffer = [];
 
@@ -52,7 +54,7 @@ function userAgent() {
 function emit(event) {
   buffer.push(event);
   if (buffer.length > BUFFER_LIMIT) buffer.shift();
-  if (process.env.NODE_ENV !== "production") {
+  if (!IS_PRODUCTION) {
     // eslint-disable-next-line no-console
     console.warn("[diagnostics]", event.category, event);
   }

@@ -1,11 +1,13 @@
 import axios from "axios";
 
 import { captureApiError } from "./diagnostics";
+import { API_URL } from "../config/env";
 
 /**
  * The ONE API client of the Operations Panel (OPS-022).
  *
- * - baseURL comes from REACT_APP_API_URL (no hard-coded backend URL anywhere).
+ * - baseURL comes from VITE_API_URL (with the former REACT_APP_API_URL kept
+ *   as a migration alias in src/config/env.js; no hard-coded backend URL).
  * - every request carries a correlation id (X-Request-Id) that the backend
  *   echoes back in error envelopes and audit trails.
  * - on a 401 the client refreshes EXACTLY ONCE (single-flight: concurrent
@@ -77,11 +79,11 @@ export function normalizeApiError(error) {
 }
 
 function createApiClient() {
-  const baseURL = process.env.REACT_APP_API_URL;
+  const baseURL = API_URL;
 
   if (!baseURL) {
     throw new Error(
-      "REACT_APP_API_URL تنظیم نشده است — پنل بدون آدرس API واقعی بالا نمی‌آید (فایل .env.example را ببینید).",
+      "VITE_API_URL تنظیم نشده است — پنل بدون آدرس API واقعی بالا نمی‌آید (فایل .env.example را ببینید).",
     );
   }
 

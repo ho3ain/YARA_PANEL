@@ -2,6 +2,9 @@
   "name": "pharmacist-panel",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
@@ -24,18 +27,18 @@
     "react-dom": "^18.2.0",
     "react-hook-form": "^7.75.0",
     "react-router-dom": "^7.15.0",
-    "react-scripts": "5.0.1",
     "web-vitals": "^2.1.4",
     "yup": "^1.7.1",
     "zustand": "^5.0.13"
   },
   "scripts": {
     "start": "node scripts/start.js",
-    "build": "node scripts/verify-build-env.js && react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject",
+    "dev": "node scripts/start.js",
+    "build": "node scripts/verify-build-env.js && vite build",
+    "preview": "vite preview",
+    "test": "jest --watch",
     "lint": "eslint src --ext .js,.jsx",
-    "test:ci": "react-scripts test --watchAll=false",
+    "test:ci": "jest --watchAll=false",
     "test:browser": "playwright test --config browser/playwright.config.js",
     "verify:build-env": "node scripts/verify-build-env.js"
   },
@@ -58,26 +61,25 @@
     ]
   },
   "devDependencies": {
+    "@babel/core": "^7.29.7",
+    "@babel/preset-env": "^7.29.7",
+    "@babel/preset-react": "^7.29.7",
     "@playwright/test": "^1.63.0",
+    "@vitejs/plugin-react": "^5.2.0",
     "autoprefixer": "^10.5.0",
+    "babel-jest": "^29.7.0",
     "bcryptjs": "^2.4.3",
+    "eslint": "^8.57.1",
+    "eslint-config-react-app": "^7.0.1",
+    "identity-obj-proxy": "^3.0.0",
+    "jest": "^29.7.0",
+    "jest-environment-jsdom": "^29.7.0",
+    "js-yaml": "^4.3.2",
     "pg": "^8.23.0",
     "postcss": "^8.5.14",
-    "tailwindcss": "^3.4.19"
-  },
-  "jest": {
-    "moduleNameMapper": {
-      "^react-router-dom$": "<rootDir>/node_modules/react-router-dom/dist/index.js",
-      "^react-router$": "<rootDir>/node_modules/react-router/dist/development/index.js",
-      "^react-router/dom$": "<rootDir>/node_modules/react-router/dist/development/dom-export.js"
-    },
-    "coverageThreshold": {
-      "global": {
-        "statements": 25,
-        "branches": 22,
-        "functions": 15,
-        "lines": 25
-      }
-    }
+    "tailwindcss": "^3.4.19",
+    "typescript": "^4.9.5",
+    "vite": "^7.3.7",
+    "whatwg-fetch": "^3.6.20"
   }
 }

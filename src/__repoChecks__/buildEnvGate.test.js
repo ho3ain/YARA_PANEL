@@ -3,17 +3,24 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { envFileOrder, parseEnvFile, expandValue, loadEnvFiles } = require('../../scripts/env-files');
+const {
+  envFileOrder,
+  parseEnvFile,
+  expandValue,
+  loadEnvFiles,
+  resolveApiUrl,
+} = require('../../scripts/env-files');
 
 /**
  * OPS-122.2 build gate: it must keep failing closed, AND it must honour the
  * documented `.env.local` flow.
  *
- * The gate runs before react-scripts, so it originally saw only the shell
- * environment while its own error message told the user to put
- * REACT_APP_API_URL in `.env.local` — a flow that could never pass. It now
- * resolves the variable through scripts/env-files.js, which mirrors CRA's file
- * order and precedence.
+ * The gate runs before Vite, so it originally saw only the shell environment
+ * while its own error message told the user to put the API URL in
+ * `.env.local` — a flow that could never pass. It now resolves the variable
+ * through scripts/env-files.js, which mirrors Vite's file order and
+ * precedence. `VITE_API_URL` is canonical and the former CRA name remains a
+ * tested migration alias.
  *
  * These tests pin BOTH directions, because a gate that is fixed by being
  * relaxed is worse than a broken gate:
@@ -74,8 +81,8 @@ const runGate = ({ env = {}, files = {}, nodeEnv = 'production' } = {}) => {
   }
 };
 
-describe('scripts/env-files.js — CRA-compatible precedence', () => {
-  it('lists the files in CRA order and skips .env.local under NODE_ENV=test', () => {
+describe('scripts/env-files.js — Vite-compatible precedence', () => {
+  it('lists the files in Vite order and skips .env.local under NODE_ENV=test', () => {
     expect(envFileOrder('production')).toEqual([
       '.env.production.local',
       '.env.local',
@@ -146,14 +153,47 @@ describe('scripts/env-files.js — CRA-compatible precedence', () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it('prefers canonical VITE_API_URL and keeps REACT_APP_API_URL as the migration alias', () => {
+    expect(
+      resolveApiUrl(
+        {
+          VITE_API_URL: ' https://vite.example.com ',
+          REACT_APP_API_URL: 'https://legacy.example.com',
+        },
+        { VITE_API_URL: '.env.local', REACT_APP_API_URL: 'process' },
+      ),
+    ).toEqual({
+      key: 'VITE_API_URL',
+      value: 'https://vite.example.com',
+      source: '.env.local',
+    });
+
+    expect(
+      resolveApiUrl(
+        { REACT_APP_API_URL: 'https://legacy.example.com' },
+        { REACT_APP_API_URL: 'process' },
+      ),
+    ).toEqual({
+      key: 'REACT_APP_API_URL',
+      value: 'https://legacy.example.com',
+      source: 'process',
+    });
+  });
 });
 
 describe('the production build gate (OPS-122.2)', () => {
-  it('refuses to build when REACT_APP_API_URL is set nowhere', () => {
+  it('refuses to build when VITE_API_URL is set nowhere', () => {
     const run = runGate();
     expect(run.status).toBe(1);
-    expect(run.stderr).toContain('Missing required environment variable(s): REACT_APP_API_URL');
+    expect(run.stderr).toContain('Missing required environment variable(s): VITE_API_URL');
     expect(run.stderr).toContain('Refusing to build the Operations Panel');
+  });
+
+  it('accepts canonical VITE_API_URL supplied only by .env.local', () => {
+    const run = runGate({ files: { '.env.local': `VITE_API_URL=${ORIGIN}\n` } });
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain('VITE_API_URL is set (from .env.local)');
   });
 
   it('refuses a localhost origin unless ALLOW_LOCAL_API_URL=true', () => {
@@ -167,7 +207,7 @@ describe('the production build gate (OPS-122.2)', () => {
     expect(allowed.status).toBe(0);
   });
 
-  it('accepts REACT_APP_API_URL supplied only by .env.local (the documented flow)', () => {
+  it('accepts the REACT_APP_API_URL migration alias supplied only by .env.local', () => {
     const run = runGate({ files: { '.env.local': `REACT_APP_API_URL=${ORIGIN}\n` } });
     expect(run.status).toBe(0);
     expect(run.stdout).toContain('REACT_APP_API_URL is set (from .env.local)');
@@ -202,9 +242,9 @@ describe('the production build gate (OPS-122.2)', () => {
     expect(fromProcess.stdout + fromProcess.stderr).not.toContain(ORIGIN);
   });
 
-  it('does not read .env.local when NODE_ENV=test, exactly like CRA', () => {
-    const run = runGate({ nodeEnv: 'test', files: { '.env.local': `REACT_APP_API_URL=${ORIGIN}\n` } });
+  it('does not read .env.local when NODE_ENV=test (the repository hermetic gate path)', () => {
+    const run = runGate({ nodeEnv: 'test', files: { '.env.local': `VITE_API_URL=${ORIGIN}\n` } });
     expect(run.status).toBe(1);
-    expect(run.stderr).toContain('Missing required environment variable(s): REACT_APP_API_URL');
+    expect(run.stderr).toContain('Missing required environment variable(s): VITE_API_URL');
   });
 });

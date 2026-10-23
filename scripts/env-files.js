@@ -2,29 +2,32 @@
  * Minimal `.env*` file loader for the panel's own node scripts.
  *
  * WHY THIS EXISTS
- * `npm run build` is `node scripts/verify-build-env.js && react-scripts build`.
- * The gate runs BEFORE react-scripts, so it never saw the `.env*` files that
- * CRA itself loads — which meant the documented flow ("copy .env.example to
- * .env.local and set REACT_APP_API_URL") could never pass the gate: the gate
- * refused the build and then told the user to do the very thing that did not
- * help. The variable had to be exported in the shell, which no document said.
+ * `npm run build` is `node scripts/verify-build-env.js && vite build`.
+ * The gate runs BEFORE Vite, so without this loader it would never see the
+ * `.env*` files that Vite itself loads — which meant the documented flow
+ * ("copy .env.example to .env.local and set VITE_API_URL") could never pass
+ * the gate: the gate refused the build and then told the user to do the very
+ * thing that did not help. The variable had to be exported in the shell,
+ * which no document said.
  *
  * Rather than weakening the gate, this file teaches it to read exactly what
- * CRA will read a moment later, with the same precedence, so the gate checks
+ * Vite will read a moment later, with the same precedence, so the gate checks
  * the value the bundle will actually be compiled with.
  *
- * PRECEDENCE (identical to react-scripts/config/env.js)
+ * PRECEDENCE (the Vite mode-file order used by this panel)
  *   1. the real process environment always wins (dotenv never overrides it);
  *   2. `.env.<NODE_ENV>.local`
- *   3. `.env.local`            (skipped when NODE_ENV === "test", as CRA does)
+ *   3. `.env.local`            (skipped for the hermetic NODE_ENV === "test"
+ *                               gate path, preserving the established test
+ *                               contract of this repository)
  *   4. `.env.<NODE_ENV>`
  *   5. `.env`
  *   The first file that defines a key wins, because dotenv does not overwrite
  *   a key that is already set.
  *
  * Deliberately NOT done here:
- *   - no dependency on `dotenv`/`dotenv-expand` (they are only transitive deps
- *     of react-scripts; relying on them undeclared would be fragile);
+ *   - no dependency on `dotenv`/`dotenv-expand` (relying on a build tool's
+ *     transitive dependencies from first-party scripts would be fragile);
  *   - no multiline values, no `export`-less oddities beyond the common forms;
  *   - nothing is ever printed: values may be origins or tokens, so callers get
  *     the merged object and decide what is safe to log.
@@ -32,10 +35,11 @@
 const fs = require("fs");
 const path = require("path");
 
-/** File order CRA uses, highest priority first. */
+/** Vite mode-file order used by the panel scripts, highest priority first. */
 function envFileOrder(nodeEnv) {
   const files = [`.env.${nodeEnv}.local`, ".env.local", `.env.${nodeEnv}`, ".env"];
-  // CRA skips .env.local for the test environment so tests stay hermetic.
+  // The repository's test-mode gate path stays hermetic and does not read a
+  // developer's .env.local.
   return nodeEnv === "test" ? files.filter((f) => f !== ".env.local") : files;
 }
 
@@ -138,4 +142,28 @@ function loadEnvFiles({ cwd = process.cwd(), nodeEnv = process.env.NODE_ENV || "
   return { env: merged, sources };
 }
 
-module.exports = { envFileOrder, parseEnvFile, expandValue, loadEnvFiles };
+/**
+ * The canonical Vite API-origin variable, followed by the pre-migration CRA
+ * name. Scripts and the browser environment boundary use this same order:
+ * a new `VITE_API_URL` always wins, while an existing deployment that still
+ * supplies only `REACT_APP_API_URL` keeps working unchanged.
+ */
+const API_URL_ENV_KEYS = ["VITE_API_URL", "REACT_APP_API_URL"];
+
+/** Resolve the effective API origin without logging or mutating its value. */
+function resolveApiUrl(env, sources) {
+  for (const key of API_URL_ENV_KEYS) {
+    const value = typeof env[key] === "string" ? env[key].trim() : "";
+    if (value) return { key, value, source: sources[key] };
+  }
+  return { key: API_URL_ENV_KEYS[0], value: "", source: undefined };
+}
+
+module.exports = {
+  envFileOrder,
+  parseEnvFile,
+  expandValue,
+  loadEnvFiles,
+  API_URL_ENV_KEYS,
+  resolveApiUrl,
+};

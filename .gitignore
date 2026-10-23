@@ -8,8 +8,9 @@
 # testing
 /coverage
 
-# production
+# production (Vite is configured to keep the panel's established build/)
 /build
+/dist
 
 # misc
 .DS_Store

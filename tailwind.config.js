@@ -2,7 +2,7 @@
 module.exports = {
   content: [
     "./src/**/*.{js,jsx,ts,tsx}",
-    "./public/index.html",
+    "./index.html",
   ],
   // The MUI theme (src/theme.js) is the design system. Tailwind remains only
   // for layout utilities; its palette is aligned to the same canonical tokens

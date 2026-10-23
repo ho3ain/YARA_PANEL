@@ -8,7 +8,7 @@ import { createTheme } from "@mui/material/styles";
  *   website-led deep-teal brand family, the app's text-safe semantic pairs,
  *   Estedad as the single Persian typeface.
  * - RTL-first: the panel is a Persian (fa) product, so direction is rtl at
- *   the theme level AND at the document level (public/index.html), with the
+ *   the theme level AND at the document level (index.html), with the
  *   official MUI RTL stylis plugin mirroring component styles.
  * - Estedad is self-hosted (WOFF2 in `src/assets/fonts`, loaded from
  *   `src/index.css`) — the typeface no longer depends on whatever happens to

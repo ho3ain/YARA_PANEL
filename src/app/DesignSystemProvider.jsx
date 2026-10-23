@@ -59,7 +59,7 @@ function readStoredMode() {
  * it is a presentation concern, persisted to localStorage (never to the
  * account — no backend migration for a visual preference), defaulting to
  * the operating-system preference. The pre-hydration script in
- * public/index.html paints the correct background before first render.
+ * index.html paints the correct background before first render.
  */
 export default function DesignSystemProvider({ children }) {
   const systemPrefersDark = useMediaQuery("(prefers-color-scheme: dark)", { noSsr: true });

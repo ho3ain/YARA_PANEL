@@ -102,10 +102,10 @@ Skipها به Pass تبدیل نشدند؛ دلیل آنها محیط/وابست
 
 | Repo | Branch | HEAD | Working Tree |
 |---|---|---|---|
-| `YARA_BACKEND` | `main` | `a9b1f70` | dirty، 49 تغییر/فایل جدید |
-| `YARA_APP` | `main` | `8e2065b` | dirty، 28 تغییر |
-| `YARA_PANEL` | `main` | `375419f` | dirty، 13 تغییر |
-| `YARA_WEBSITE` | `main` | `1eee38b` | clean |
+| `YARA_BACKEND` | `main` | `5ba2504d` | clean |
+| `YARA_APP` | `main` | `9f309ecc` | clean |
+| `YARA_PANEL` | `main` | `f2dcfa29` | clean |
+| `YARA_WEBSITE` | `main` | `1eee38b3` | clean؛ بدون تغییر |
 
 `remote.origin.url` پس از Push به URL پاک بدون توکن تنظیم شد؛ Commit/Push طبق دستور صریح مالک انجام شد. بدون Merge/Deploy؛ بدون Migration روی Staging/Production؛ بدون چاپ/ذخیره توکن/Secret. توکن کلاسیک قدیمی همچنان باید توسط شما Revoke شود. `node_modules` و باینری PostgreSQL پس از snapshot پایدار نیستند؛ قبل از گیت بعدی `npm ci` و بررسی `psql` لازم است.
 

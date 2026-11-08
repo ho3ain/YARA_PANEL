@@ -42,6 +42,20 @@ export function clearSessionTokens() {
   localStorage.removeItem("refresh_token");
 }
 
+/** Explicit suspension: clear session, persist a truthful notice, no refresh. */
+export function accountSuspended() {
+  clearSessionTokens();
+  try {
+    sessionStorage.setItem(
+      "yara_auth_notice",
+      "حساب کاربری شما تعلیق شده است؛ برای پیگیری با پشتیبانی تماس بگیرید.",
+    );
+  } catch {
+    // Storage may be unavailable; redirect still happens.
+  }
+  sessionExpired();
+}
+
 /** Session-expiry exit: clear session state and return to login (once). */
 let redirectingToLogin = false;
 export function sessionExpired() {
@@ -132,6 +146,16 @@ function createApiClient() {
       const path = originalRequest?.url ?? "";
 
       const isAuthFlow = AUTH_PATHS.has(path);
+      const body = error.response?.data;
+      const suspensionCode =
+        body?.code === "AUTH.ACCOUNT_SUSPENDED" ||
+        body?.code === "ACCOUNT_SUSPENDED" ||
+        String(body?.message ?? "").includes("ACCOUNT_SUSPENDED");
+
+      if (status === 401 && suspensionCode && !isAuthFlow) {
+        accountSuspended();
+        return Promise.reject(normalizeApiError(error));
+      }
 
       if (status !== 401 || isAuthFlow || !originalRequest || originalRequest._retried) {
         // No refresh for: non-401s, the auth flow itself (a 401 on

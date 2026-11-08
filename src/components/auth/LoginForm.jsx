@@ -54,7 +54,15 @@ export default function LoginForm() {
   });
 
   const [errors, setErrors] = useState({});
-  const [generalError, setGeneralError] = useState("");
+  const [generalError, setGeneralError] = useState(() => {
+    try {
+      const notice = sessionStorage.getItem("yara_auth_notice");
+      if (notice) sessionStorage.removeItem("yara_auth_notice");
+      return notice ?? "";
+    } catch {
+      return "";
+    }
+  });
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 

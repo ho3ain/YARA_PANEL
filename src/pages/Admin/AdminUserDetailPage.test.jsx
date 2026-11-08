@@ -111,3 +111,28 @@ describe("AdminUserDetailPage (OPS-032 — privacy-critical UX)", () => {
     expect(screen.getAllByText("موردی ثبت نشده است.").length).toBe(2); // prescriptions + measurements truthfully empty
   });
 });
+
+
+  it("health tab: WITHHELD_ADMIN_POLICY is not rendered as an empty patient record", async () => {
+    adminApi.getAdminUser.mockResolvedValue({ data: DETAIL });
+    adminApi.getAdminUserHealth.mockResolvedValue({
+      data: {
+        ...HEALTH,
+        medications: [],
+        prescriptions: [],
+        measurements: [],
+        medication_read_policy: { mode: "WITHHELD_ADMIN_POLICY" },
+      },
+    });
+
+    renderWithAuth(<AdminUserDetailPage userId="u-1" />, {
+      user: anAdmin(["users.read", "users.health.read"]),
+    });
+    await screen.findByText("a***@e***");
+    await openHealthTab();
+    await userEvent.type(screen.getByLabelText("دلیل دسترسی (الزامی)"), "تیکت ۱۲");
+    await userEvent.click(screen.getByRole("button", { name: "مشاهدهٔ بخش سلامت" }));
+
+    expect(await screen.findByTestId("health-withheld-policy")).toBeInTheDocument();
+    expect(screen.queryByText(/موردی ثبت نشده است/)).not.toBeInTheDocument();
+  });

@@ -156,6 +156,23 @@ function HealthTab({ userId }) {
     );
   }
 
+  if (
+    submittedReason &&
+    data?.medication_read_policy?.mode === "WITHHELD_ADMIN_POLICY"
+  ) {
+    return (
+      <Alert severity="info" sx={{ mt: 2 }} data-testid="health-withheld-policy">
+        <Typography fontWeight={700}>
+          دادهٔ سلامت قابلشناسایی برای نقشهای ادمین نمایش داده نمیشود.
+        </Typography>
+        <Typography variant="body2">
+          این «عدم دسترسی بر اساس سیاست» است، نه «فقدان داده». تلاش شما با دلیل
+          ثبت و حسابرسی شد.
+        </Typography>
+      </Alert>
+    );
+  }
+
   if (!submittedReason) {
     return (
       <Box component="form" sx={{ mt: 2 }} onSubmit={(e) => {

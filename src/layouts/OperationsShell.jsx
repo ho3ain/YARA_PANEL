@@ -54,6 +54,16 @@ export const SEGMENT_LABELS = {
   help: "راهنما",
   dashboard: "داشبورد",
   403: "دسترسی مجاز نیست",
+  "consultation-lifecycle": "چرخه مشاوره",
+  operations: "مرکز عملیات",
+  queue: "صف",
+  "end-requests": "درخواستهای پایان",
+  appeals: "اعتراضها",
+  surveys: "نظرسنجیها",
+  reports: "گزارشها",
+  financial: "گزارش مالی",
+  settlements: "تسویهها",
+  policy: "سیاست",
 };
 
 /**

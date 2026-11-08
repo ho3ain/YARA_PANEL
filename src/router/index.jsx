@@ -41,6 +41,8 @@ import AdminSegmentsPage from "../pages/Admin/content/AdminSegmentsPage";
 import AdminJourneysPage from "../pages/Admin/content/AdminJourneysPage";
 import AdminCampaignsPage from "../pages/Admin/content/AdminCampaignsPage";
 import AdminVerificationQueuePage from "../pages/Admin/AdminVerificationQueuePage";
+import ConsultationLifecyclePage from "../pages/ConsultationLifecycle/ConsultationLifecyclePage";
+import ConsultationOperationsPage from "../pages/ConsultationOperations/ConsultationOperationsPage";
 
 import ForbiddenPage from "../pages/Errors/ForbiddenPage";
 import NotFoundPage from "../pages/Errors/NotFoundPage";
@@ -256,6 +258,28 @@ export default function AppRouter() {
           />
 
           <Route
+            path="/admin/consultation-lifecycle"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["consultation.commerce.manage"]}>
+                  <ConsultationLifecyclePage mode="admin" />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/operations"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["consultation.commerce.manage"]}>
+                  <ConsultationOperationsPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
             path="/support"
             element={
               <RequireRole roles={WORKSPACE_BY_KEY.support.roles}>
@@ -442,6 +466,15 @@ export default function AppRouter() {
             element={
               <RequireRole roles={WORKSPACE_BY_KEY.pharmacy.roles}>
                 <UserProfilePage />
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/pharmacy/consultation-lifecycle"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.pharmacy.roles}>
+                <ConsultationLifecyclePage mode="pharmacy" />
               </RequireRole>
             }
           />

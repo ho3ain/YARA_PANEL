@@ -75,6 +75,11 @@ const NAV_BY_WORKSPACE = {
       path: "/pharmacy/user-profile",
       icon: <PersonIcon fontSize="small" />,
     },
+    {
+      label: "صف مشاوره",
+      path: "/pharmacy/consultation-lifecycle",
+      icon: <ForumIcon fontSize="small" />,
+    },
   ],
   admin: [
     { label: "نمای کلی", path: "/admin", icon: <DashboardIcon fontSize="small" /> },
@@ -90,6 +95,16 @@ const NAV_BY_WORKSPACE = {
     { label: "سازمان‌ها", path: "/admin/organizations", icon: <AccountBalanceIcon fontSize="small" /> },
     { label: "صف تأیید", path: "/admin/verifications", icon: <VerifiedIcon fontSize="small" /> },
     { label: "مدیریت پشتیبانی", path: "/admin/support", icon: <SupportAgentIcon fontSize="small" /> },
+    {
+      label: "چرخه مشاوره",
+      path: "/admin/consultation-lifecycle",
+      icon: <FactCheckIcon fontSize="small" />,
+    },
+    {
+      label: "مرکز عملیات",
+      path: "/admin/operations",
+      icon: <FactCheckIcon fontSize="small" />,
+    },
   ],
   support: [
     { label: "فضای کاری پشتیبانی", path: "/support", icon: <DashboardIcon fontSize="small" /> },

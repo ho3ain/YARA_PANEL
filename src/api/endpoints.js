@@ -332,6 +332,107 @@ export const ENDPOINTS = {
       path: "/admin/verifications/{entity_type}/{entity_id}/reject",
     },
   },
+
+  /**
+   * Consolidated consultation lifecycle (owner document 2026-11-07).
+   * Paths are declared ONCE here and validated against the committed backend
+   * OpenAPI snapshot by src/api/__tests__/apiContract.test.js.
+   */
+  consultationLifecycle: {
+    patientPolicy: { method: "GET", path: "/consultation-lifecycle/patient/policy" },
+    providerPolicy: { method: "GET", path: "/consultation-lifecycle/provider/policy" },
+    adminPolicy: { method: "GET", path: "/consultation-lifecycle/admin/policy" },
+    providerQueue: { method: "GET", path: "/consultation-lifecycle/provider/queue" },
+    providerAccept: {
+      method: "POST",
+      path: "/consultation-lifecycle/provider/cases/{caseId}/accept",
+    },
+    providerStartChat: {
+      method: "POST",
+      path: "/consultation-lifecycle/provider/cases/{caseId}/chat/start",
+    },
+    providerEndRequest: {
+      method: "POST",
+      path: "/consultation-lifecycle/provider/cases/{caseId}/end-request",
+    },
+    providerReport: {
+      method: "POST",
+      path: "/consultation-lifecycle/provider/cases/{caseId}/reports",
+    },
+    adminEndRequests: { method: "GET", path: "/consultation-lifecycle/admin/end-requests" },
+    adminEndReasonReport: {
+      method: "GET",
+      path: "/consultation-lifecycle/admin/reports/end-reasons",
+    },
+    adminAppeals: { method: "GET", path: "/consultation-lifecycle/admin/appeals" },
+    adminReviewAppeal: {
+      method: "PATCH",
+      path: "/consultation-lifecycle/admin/appeals/{appealId}",
+    },
+    adminSurveys: { method: "GET", path: "/consultation-lifecycle/admin/surveys" },
+    adminReports: { method: "GET", path: "/consultation-lifecycle/admin/reports" },
+    adminResolveReport: {
+      method: "PATCH",
+      path: "/consultation-lifecycle/admin/reports/{reportId}",
+    },
+    adminFinancialReport: {
+      method: "GET",
+      path: "/consultation-lifecycle/admin/reports/financial",
+    },
+    adminSettlements: { method: "GET", path: "/consultation-lifecycle/admin/settlements" },
+    adminConfirmSettlement: {
+      method: "POST",
+      path: "/consultation-lifecycle/admin/settlements/confirm",
+    },
+    adminSweep: { method: "POST", path: "/consultation-lifecycle/admin/sweep" },
+  },
+
+  /** Launch-readiness Operations Center: real backend endpoints only. */
+  consultationOperations: {
+    health: { method: "GET", path: "/consultation-lifecycle/admin/health" },
+    integrations: { method: "GET", path: "/consultation-lifecycle/admin/integrations" },
+    catalog: { method: "GET", path: "/consultation-lifecycle/admin/catalog" },
+    approveCatalog: { method: "POST", path: "/consultation-lifecycle/admin/catalog/approve" },
+    pendingNotices: { method: "GET", path: "/consultation-lifecycle/admin/pending-notices" },
+    notificationTemplates: {
+      method: "GET",
+      path: "/consultation-lifecycle/admin/notification-templates",
+    },
+    createNotificationTemplate: {
+      method: "POST",
+      path: "/consultation-lifecycle/admin/notification-templates",
+    },
+    approveNotificationTemplate: {
+      method: "POST",
+      path: "/consultation-lifecycle/admin/notification-templates/{templateId}/approve",
+    },
+    dispatchNotifications: {
+      method: "POST",
+      path: "/consultation-lifecycle/admin/notifications/dispatch",
+    },
+    backupDrills: { method: "GET", path: "/consultation-lifecycle/admin/backup-drills" },
+    recordBackupDrill: {
+      method: "POST",
+      path: "/consultation-lifecycle/admin/backup-drills",
+    },
+    walletHolds: { method: "GET", path: "/consultation-lifecycle/admin/wallet-holds" },
+    expireSubscriptions: {
+      method: "POST",
+      path: "/consultation-lifecycle/admin/subscriptions/expire",
+    },
+    commercePolicies: { method: "GET", path: "/consultation-commerce/admin/policies" },
+    commercePlans: { method: "GET", path: "/consultation-commerce/admin/plans" },
+    commerceIncidents: { method: "GET", path: "/consultation-commerce/admin/incidents" },
+    commerceSettlementRuns: {
+      method: "GET",
+      path: "/consultation-commerce/admin/settlement-runs",
+    },
+    commerceOpsSummary: { method: "GET", path: "/consultation-commerce/admin/ops-summary" },
+    commerceAdminActionLogs: {
+      method: "GET",
+      path: "/consultation-commerce/admin/admin-action-logs",
+    },
+  },
 };
 
 /** Substitute `{param}` placeholders with concrete values. */

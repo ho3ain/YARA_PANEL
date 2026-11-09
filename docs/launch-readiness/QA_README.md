@@ -2,6 +2,7 @@
 
 > **مرجع واحد تست دستی:** `docs/launch-readiness/YARA_CONSULTATION_MANUAL_TEST_MASTER_FA.md`
 > (در هر سه ریپوی `YARA_BACKEND` / `YARA_APP` / `YARA_PANEL` کپی شده است).
+> نسخهٔ فنی (مسیرها، شناسهها، اسکریپتها): `YARA_CONSULTATION_MANUAL_TEST_TECHNICAL_REFERENCE_FA.md`، همان پوشه — فقط برای تیم مهندسی.
 > سه راهنمای قدیمی `YARA_APP_CONSULTATION_MANUAL_TEST_FA.md`،
 > `YARA_APP_CONSULTATION_SEED_TEST_GUIDE_FA.md` و
 > `YARA_BACKEND_CONSULTATION_DB_SEED_GUIDE_FA.md` **منسوخ**اند و فقط برای ارجاع تاریخی
@@ -11,7 +12,7 @@
 
 | لایه | محل | ماهیت | پورت |
 |---|---|---|---|
-| **Seed واقعی PostgreSQL** (مرجع اصلی این مأموریت) | `YARA_BACKEND/qa/` | جداول واقعی، ۷۶ Migration، JWT واقعی، RLS، تراکنش اتمیک | بکاند `:3100` |
+| **Seed واقعی PostgreSQL** (مرجع اصلی این مأموریت) | `YARA_BACKEND/qa/` | جداول واقعی، ۷۷ Migration، JWT واقعی، RLS، تراکنش اتمیک | بکاند `:3100` |
 | **Fixture حافظهای APP** (کمکی/آفلاین) | `YARA_APP/qa/` | سرور HTTP در حافظه، بدون DB، بدون PSP/Scanner | `:3099` |
 
 `YARA_APP/qa/consultation-seed.mjs` **Seed دیتابیس نیست**؛ صرفاً fixture حافظهای است.
@@ -74,6 +75,12 @@ npm run qa:launch-e2e                               # ۲۳ / ۲۳
 > پروندهٔ E2E، مصرف Trial). برای تحویل یک DB دستنخورده به تست دستی، **آخرین دستور**
 > حتماً `npm run seed:consultation-commerce -- --bootstrap --reset` باشد و بعد از آن فقط
 > `qa:consultation-db:verify` اجرا شود.
+
+> **راستیآزمایی دیتابیس معمولی (بدون Seed QA):** `npm run qa:consultation-bootstrap`
+> روی DBای که فقط Migrationها خوردهاند، ۱۱ بررسی انجام میدهد: ۲۰۰ شدن
+> `entitlements`، `service-info`، `pricing`، `sla`، `policies` و `wallet`، وجود
+> DEFAULT روی `quota_id` و تأییدشدن سرویس `text_consultation`. پیش از Migration
+> `1799900002007` این گیت ۱۰ Fail میداد.
 
 پاکسازی:
 

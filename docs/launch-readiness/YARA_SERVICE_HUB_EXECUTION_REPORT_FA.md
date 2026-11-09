@@ -179,3 +179,8 @@
 `YARA_APP@eda888d` · `YARA_BACKEND@e3ab567` · `YARA_PANEL@523dea6` ·
 `YARA_WEBSITE@1eee38b` (بدون تغییر). هش جاری را با `git -C <REPO> rev-parse HEAD`
 بگیرید؛ جزئیات در `YARA_PUSH_EVIDENCE_FA.md`.
+
+> **پاکسازی نهایی (پس از Push):** نویسههای بیگانهٔ بهجامانده در مستندات تاریخی،
+> رجیستری و یک رشتهٔ تست اصلاح شد؛ artifactهای کش ریشه حذف شدند. گیتها دوباره
+> اجرا شدند: tsc ۰، Jest ۲۱۲/۱۸۵۲، ESLint ۰ error / ۰ warning، lint:ui ۰ violation،
+> QA fixture ۲۷/۲۷، خروجی وب موفق. Working Tree چهار ریپو clean و remoteها MATCH.

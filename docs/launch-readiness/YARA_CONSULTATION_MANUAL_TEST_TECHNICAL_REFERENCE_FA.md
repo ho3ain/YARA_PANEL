@@ -67,7 +67,7 @@
 | پروندههای چرخهٔ عمر | وجود نداشت | **۲ پروندهٔ قطعی** + سفارش `pending_acceptance` + `end_request` معلق |
 | جدولهای FORCE RLS | ۱۹ Commerce + ۶ Lifecycle | **۲۰ Commerce + ۱۰ Lifecycle** |
 | ادغامها | توضیح پراکنده | **۱۱ Integration صریحاً `blocked`**، **۰ قالب اعلان**، **۰ اعلان چرخهٔ جعلی**، **۰ رزرو واقعی** |
-| ادعای انتشار | «بدون Commit/Push» (旧) | حکم محصول **`READY FOR STAGING VALIDATION`**، نه Production Ready |
+| ادعای انتشار | «بدون Commit/Push» (قدیمی) | حکم محصول **`READY FOR STAGING VALIDATION`**، نه Production Ready |
 
 ### ۰-۳) «انجام شد؟»
 
@@ -210,7 +210,7 @@ npm run qa:consultation-db:api-smoke      # ۹۲ / ۹۲ / ۰ Limitation
 npm run qa:launch-e2e                    # ۲۳ / ۲۳
 ```
 
-> 🔁 **ترتیب حیاتی:** `api-smoke` (capability denial / metric) و `launch-e2e` (پروندهٔ جدید، مصرف Trial، Appeal/Survey/Report) روی DB مینویسند. برای تحویل DB **دستنخورده** به تست دستی، **آخرین دستور حتماً** `npm run seed:consultation-commerce -- --bootstrap --reset` باشد و بعد فقط `qa:consultation-db:verify` اجرا شود. DB نهایی دقیقاً همان状态 جدول §۶ است.
+> 🔁 **ترتیب حیاتی:** `api-smoke` (capability denial / metric) و `launch-e2e` (پروندهٔ جدید، مصرف Trial، Appeal/Survey/Report) روی DB مینویسند. برای تحویل DB **دستنخورده** به تست دستی، **آخرین دستور حتماً** `npm run seed:consultation-commerce -- --bootstrap --reset` باشد و بعد فقط `qa:consultation-db:verify` اجرا شود. DB نهایی دقیقاً همانوضعیت جدول §۶ است.
 
 ### ۴-۴) اتصال APP
 

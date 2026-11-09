@@ -1,21 +1,15 @@
-# YARA — شواهد Commit / Push (بدون خودارجاعی)
+# YARA — شواهد نهایی Commit / Push (مرجع قطعی)
 
-> این فایل عمداً هش کامیتـای که خودش در آن قرار دارد را ثبت نمیکند؛
-> چون ثبت هش نهایی درون همان کامیت از نظر منطقی خودارجاعی است.
-> هش نهایی معتبر را از `git rev-parse HEAD`، صفحهٔ GitHub یا `YARA_PUSH_EVIDENCE_FA.md`
-> در ریشهٔ Workspace بگیرید.
+| Repo | Branch | HEAD نهایی | Working Tree (زمان Push) | Remote |
+|---|---|---|---|---|
+| `YARA_BACKEND` | `main` | `e104dd17db3bdc29340b8de5bee141d2c14930cc` | clean | `https://github.com/ho3ain/YARA_BACKEND.git` |
+| `YARA_APP` | `main` | `7e86e7bc56ad273b2de52e82760bdb4ade86612b` | clean | `https://github.com/ho3ain/YARA_APP.git` |
+| `YARA_PANEL` | `main` | `74e0b2f61e96240d1a2337fed23a3fbf0cd1b634` | clean | `https://github.com/ho3ain/YARA_PANEL.git` |
+| `YARA_WEBSITE` | `main` | `1eee38b3cf42539bdf062cde8d3a1aca4b168762` | clean، بدون تغییر | `https://github.com/ho3ain/YARA_WEBSITE.git` |
 
-| Repo | Branch | HEAD پیش از مأموریت | کامیت اصلی اصلاحشده | کامیت شواهد | کامیت اصلاح خودارجاعی (پیشین) | Remote |
-|---|---|---|---|---|---|---|
-| `YARA_BACKEND` | `main` | `a9b1f70` | `b5aae3b` | `5ba2504` | `d70a418` | `https://github.com/ho3ain/YARA_BACKEND.git` |
-| `YARA_APP` | `main` | `8e2065b` | `a74bf73` | `9f309ec` | `2e50c36` | `https://github.com/ho3ain/YARA_APP.git` |
-| `YARA_PANEL` | `main` | `375419f` | `cffb1d7` | `f2dcfa2` | `5789b1d` | `https://github.com/ho3ain/YARA_PANEL.git` |
-| `YARA_WEBSITE` | `main` | `1eee38b` | — | — | — | `https://github.com/ho3ain/YARA_WEBSITE.git` (بدون تغییر) |
+تاریخچهٔ هر ریپوی تغییرکرده: کامیت اصلی → کامیت شواهد → اصلاح هشها → حذف خودارجاعی. هش نهایی همان `HEAD` بالا است و با `git ls-remote` تأیید شد.
+پیام کامیتها اصلاح شد (`amend + force-with-lease`)؛ محتوای کد تغییر نکرد. بدون Merge/Deploy و بدون Migration انتشاری.
+توکن ذخیره/چاپ نشد؛ `remote.origin.url` پاک است. توکن کلاسیک ارائهشده باید فوراً Revoke شود.
 
-- پیام کامیتهای اصلی با `git commit --amend` و `--force-with-lease` امن اصلاح شد؛ علت فقط اصلاح پیام `$MSG1` بود.
-- Push بدون Merge/Deploy و بدون Migration روی Staging/Production انجام شد.
-- توکن فقط موقت در URL همان دستور استفاده شد؛ در `.git/config`، remote URL پاک، فایلها، لاگها یا گزارشها ذخیره/چاپ نشد.
-- `.env`های Tracked فقط URL محلی داشتند، هیچ secret/توکن نداشتند و بنا به پاسخ مالک Untrack نشدند.
-- تمام ۱۹ سند launch-readiness در `docs/launch-readiness/` هر سه ریپوی تغییرکرده کامیت و پوش شد.
-- حکم نهایی `READY FOR STAGING VALIDATION` است؛ Production Ready اعلام نشد.
-- توکن کلاسیک با اسکوپ گسترده باید فوراً توسط مالک Revoke شود.
+> نسخهٔ ریشهٔ workspace در پاکسازی نهایی حذف شد؛ این کپی داخل ریپو اکنون مرجع قطعی هشهاست.
+> تغییرات بعدی مأموریت تست دستی/Seed در Working Treeاند و Commit/Push نشدهاند؛ هشهای بالا همچنان `HEAD` ریموتاند.

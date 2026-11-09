@@ -1,66 +1,105 @@
-# ابزارهای QA بکاند
+# ابزارهای QA بکاند — ماژول مشاوره / اتصال به داروساز و پزشک
 
-## Seed واقعی دیتابیس ماژول مشاوره / Commerce
+> **مرجع واحد تست دستی:** `docs/launch-readiness/YARA_CONSULTATION_MANUAL_TEST_MASTER_FA.md`
+> (در هر سه ریپوی `YARA_BACKEND` / `YARA_APP` / `YARA_PANEL` کپی شده است).
+> سه راهنمای قدیمی `YARA_APP_CONSULTATION_MANUAL_TEST_FA.md`،
+> `YARA_APP_CONSULTATION_SEED_TEST_GUIDE_FA.md` و
+> `YARA_BACKEND_CONSULTATION_DB_SEED_GUIDE_FA.md` **منسوخ**اند و فقط برای ارجاع تاریخی
+> نگهداری میشوند؛ مبنای اجرا، فایل `..._MASTER_FA.md` است.
 
-این پوشه اکنون یک **Seed واقعی PostgreSQL** برای `Consultation Commerce` دارد؛
-این همان چیزی است که قبلاً وجود نداشت و `YARA_APP/qa/` فقط یک Fixture حافظهای HTTP
-بود.
+## ۱) دو لایهٔ تست؛ اشتباه نشود
 
-فایلها:
+| لایه | محل | ماهیت | پورت |
+|---|---|---|---|
+| **Seed واقعی PostgreSQL** (مرجع اصلی این مأموریت) | `YARA_BACKEND/qa/` | جداول واقعی، ۷۶ Migration، JWT واقعی، RLS، تراکنش اتمیک | بکاند `:3100` |
+| **Fixture حافظهای APP** (کمکی/آفلاین) | `YARA_APP/qa/` | سرور HTTP در حافظه، بدون DB، بدون PSP/Scanner | `:3099` |
 
-- `qa/consultation-commerce-db-state.mjs` — تعریف ۱۸ سناریو، مقادیر فریزشده، شناسههای پایدار.
-- `qa/seed-consultation-commerce.mjs` — ساخت/Reset دیتابیس محلی، اجرای Migration، درج ردیفهای واقعی، نوشتن Manifest.
-- `qa/consultation-commerce-db-verify.mjs` — ۸۱ بررسی واقعی DB + بررسی RLS با نقش `NOBYPASSRLS`.
-- `qa/consultation-commerce-db-api-smoke.mjs` — ۶۵ بررسی HTTP واقعی بعد از اجرای بکاند.
-- `qa/consultation-commerce-db-seed.test.mjs` — ۱۵ تست قراردادی بدون نیاز به DB.
+`YARA_APP/qa/consultation-seed.mjs` **Seed دیتابیس نیست**؛ صرفاً fixture حافظهای است.
 
-دستورها:
+## ۲) فایلها
+
+- `qa/consultation-commerce-db-state.mjs` — تکمنبع ۱۸ سناریو، ۲۴ حساب قطعی، ۲۷ کلید باز مالک، سیاست v2، مقادیر `LIFECYCLE_DEFAULTS`، شناسههای UUID پایدار و ۲ پروندهٔ چرخهٔ عمر.
+- `qa/seed-consultation-commerce.mjs` — ساخت/Reset دیتابیس محلی، اجرای Migration، درج ردیفها، Manifest و فایل env بدون secret.
+- `qa/consultation-commerce-db-verify.mjs` — **۹۲ بررسی** واقعی DB + RLS با نقش `NOLOGIN NOBYPASSRLS`.
+- `qa/consultation-commerce-db-api-smoke.mjs` — **۹۲ بررسی** HTTP واقعی بعد از بالا آمدن بکاند (۰ Limitation).
+- `qa/launch-readiness-e2e.mjs` — **۲۳ بررسی** E2E روی PostgreSQL + JWT واقعی، بدون Mock در تراکنش/RLS/ledger.
+- `qa/consultation-commerce-db-seed.test.mjs` — **۱۷ تست** قراردادی خالص، بدون DB.
+- `docs/launch-readiness/YARA_CONSULTATION_MANUAL_TEST_MASTER_FA.md` — پروندهٔ نهایی تست دستی APP (ادغامشده با Seed DB).
+
+## ۳) حسابهای قطعی (رمز محلی همه: `YaraConsultationQA!234`)
+
+| نقش | ایمیل | کاربرد |
+|---|---|---|
+| بیمار چرخهٔ عمر | `lifecycle@yara-consultation-qa.local` | ۲ پروندهٔ قطعی: صف/پذیرش + درخواست پایان |
+| داروساز ۱ | `provider@yara-consultation-qa.local` | صف، پذیرش، شروع چت، درخواست پایان |
+| داروساز ۲ | `provider2@yara-consultation-qa.local` | تست پذیرش همزمان / رقابت دو متخصص |
+| پزشک (فقط ساختار) | `doctor@yara-consultation-qa.local` | اثبات غیرفعالبودن سرویس پزشک؛ هیچ جریان فعالی ندارد |
+| ادمین | `admin@yara-consultation-qa.local` | `consultation.commerce.manage` + Operations Center |
+| بیمار غیرمالک | `stranger@yara-consultation-qa.local` | ۴۰۳ واقعی ≠ Empty State |
+| ۱۸ سناریو | `S01-empty@` … `S18-plans-invalid@` + همان دامنه | حالات UI/خطا/موجودی |
+
+پروندههای چرخهٔ عمر:
+
+| شناسه | وضعیت | مالک | هدف |
+|---|---|---|---|
+| `88888888-8888-4888-8888-888888888888` | `awaiting_assignment` + سفارش `pending_acceptance` | lifecycle | صف داروساز، پذیرش اتمیک، لغو پیش از پذیرش |
+| `99999999-9999-4999-8999-999999999999` | `in_consultation` + `end_request` معلق | lifecycle | پنل چرخه، تأیید/اعتراض، نظرسنجی، گزارش، دسترسی ۷۲ساعته |
+
+## ۴) دستورها (لینوکس/macOS؛ ویندوز معادل `$env:` )
 
 ```bash
+cd YARA_BACKEND
 npm ci
-npm run test:qa-consultation-db-seed
+
+# متغیرهای لوکال؛ مقادیر Production نیستند
+export QA_DB_HOST=127.0.0.1
+export QA_DB_PORT=5432
+export QA_DB_USERNAME=postgres
+export QA_DB_PASSWORD='<postgres-local-password>'
+export QA_DB_NAME=yara_consultation_qa
+export QA_PASSWORD='YaraConsultationQA!234'
+# MEDICAL_DATA_KEY از همان .env بکاند خوانده میشود؛ چاپ/ذخیره نمیشود
+
+npm run test:qa-consultation-db-seed                 # ۱۷ / ۱۷
 npm run seed:consultation-commerce -- --bootstrap --reset
-npm run qa:consultation-db:verify
-npm run qa:consultation-db:api-smoke   # فقط وقتی بکاند روی همان DB بالا است
+npm run qa:consultation-db:verify                    # ۹۲ / ۹۲
 npm run seed:consultation-commerce -- --list
+
+# بکاند را روی همان DB بالا بیاور (پورت ۳۱۰۰، DB_SYNCHRONIZE=false)
+npm run qa:consultation-db:api-smoke                 # ۹۲ / ۹۲ / ۰ Limitation
+npm run qa:launch-e2e                               # ۲۳ / ۲۳
+```
+
+> **ترتیب مهم:** `api-smoke` و `launch-e2e` روی DB مینویسند (capability denial، metric،
+> پروندهٔ E2E، مصرف Trial). برای تحویل یک DB دستنخورده به تست دستی، **آخرین دستور**
+> حتماً `npm run seed:consultation-commerce -- --bootstrap --reset` باشد و بعد از آن فقط
+> `qa:consultation-db:verify` اجرا شود.
+
+پاکسازی:
+
+```bash
+npm run seed:consultation-commerce -- --cleanup --yes
 npm run seed:consultation-commerce -- --cleanup-all --yes
 ```
 
-متغیرهای قابل تنظیم:
-
-```text
-QA_DB_HOST, QA_DB_PORT, QA_DB_USERNAME, QA_DB_PASSWORD, QA_DB_NAME,
-QA_PASSWORD, MEDICAL_DATA_KEY
-```
-
-راهنمای کامل و گامبهگام فارسی در فایل ریشهٔ workspace:
-
-```text
-/home/user/YARA_BACKEND_CONSULTATION_DB_SEED_GUIDE_FA.md
-```
-
-قواعد سخت:
-
-- فقط `127.0.0.1` / `localhost` / `::1` و نام DB با پیشوند `yara_consultation_qa`.
-- `NODE_ENV=production` رد میشود.
-- هیچ Migrationـای روی Staging/Production اجرا نمیشود.
-- هیچ Commit / Push / Merge / Deploy انجام نشده است.
-- قیمت و مدت Pro، متن حقوقی، سهم پلتفرم/متخصص، اعتبار هدیه، PSP، Scanner، TTL نمایشگر، مانیتورینگ و قالب اعلان جعل نشدهاند. مقادیر عددی SLA طبق سند جامع تصمیمگیری شدهاند.
-- هیچ پرداخت، فایل `clean`، Grant نمایشگر، Refund، Notification یا ردیف Audit ساختگی ساخته نشده است.
-- سناریوهای ۵۰۰ / ۴۰۱ / ۴۲۹ ذاتاً Transport هستند و بهصورت ردیف DB جعل نشدهاند.
-- وضعیت نامعتبر `S18` فقط در دیتابیس جداگانهٔ `yara_consultation_qa_invalid` ساخته میشود.
-
-## Launch-readiness E2E (real PostgreSQL + real JWT)
+DB نامعتبر `S18` فقط جداگانه:
 
 ```bash
-# backend must already run against the seeded yara_consultation_qa DB on :3100
-npm run qa:launch-e2e
+npm run seed:consultation-commerce -- --invalid-db --bootstrap --reset --i-understand-contract-violation
+npm run qa:consultation-db:verify -- --invalid-db
 ```
 
-Covers: create case → pending order → no pre-acceptance consumption →
-eligible provider queue → two DIFFERENT concurrent providers → exactly one
-acceptance/consumption → chat start → structured end → patient confirm →
-72h access → appeal → survey → report → cross-case rejection → cancel-after
-rejection → idempotent sweep → no duplicate earning → in-app dispatcher →
-operations health. No mock is used for transaction, RLS, authorization or
-ledger. No token/password/PHI is printed.
+## ۵) قواعد سخت (بدون استثناء)
+
+- فقط `127.0.0.1` / `localhost` / `::1` و نام DB با پیشوند `yara_consultation_qa`.
+- `NODE_ENV=production` رد میشود؛ هیچ Migrationـای روی Staging/Production اجرا نمیشود.
+- هیچ Commit / Push / Merge / Deploy در این مأموریت انجام نشده است.
+- **تصمیمات باز K01–K27 جعل نشدهاند**: سهم پلتفرم/متخصص، قیمت و مدت Pro، حق الزحمهٔ پزشک، متن حقوقی/رضایت/اورژانس، PSP و امضای Callback، Scanner، TTL نمایشگر، مانیتورینگ، آستانهٔ هشدار، مسئول شیفت، قالب/زبان اعلان، مجوز Staging/Production همچنان `null` / غیرفعال / Fail-Closedاند.
+- **تصمیمات قطعی مالک** که نصب شدهاند: `۳۰` دقیقه پذیرش، `۱۵` دقیقه پاسخ، `۲۴` ساعت چت، `۶۰` دقیقه هشدار، `۷۲` ساعت دسترسی به سوابق، `۷۲` ساعت اعتراض، تقویم تسویه `۱۴/۲۸`؛ پزشک `enabled=false, fee_minor=null, in_pro=false`.
+- هیچ پرداخت، فایل `clean`، Grant نمایشگر، Refund، اعلان ارسالشده، قالب اعلان، `wallet_holds` با مبلغ، Appeal/Survey/Report ساختگی و هیچ ردیف Audit/Workflow جعلی ساخته نمیشود.
+- سناریوهای `۵۰۰ / ۴۰۱ / ۴۲۹` ذاتاً Transport هستند و بهصورت ردیف DB جعل نشدهاند.
+- کاتالوگ QA (۵ Topic + ۲ Intent) عمداً **غیرفعال و فاقد تأیید محصول** است (K04)؛ پروندههای چرخهٔ عمر `topic_id/intent_id=NULL` (پرسش آزاد) دارند تا صف داروساز واقعی کار کند.
+- `POST /consultation-commerce/checkout-intents` قدیمی **410 Gone** است؛ تنها مسیر فعال `POST /consultation-lifecycle/patient/checkout-intents` است.
+- وضعیت نامعتبر `S18` فقط در `yara_consultation_qa_invalid` ساخته میشود.
+- PostgreSQL superuser بهطور پیشفرض RLS را bypass میکند؛ ایزولیشن با نقش `NOBYPASSRLS` اثبات شده است.
+- هیچ ادعای `Production Ready` / `fully secure` / «بدون باگ» صادر نمیشود. حکم کلی محصول: `READY FOR STAGING VALIDATION`.

@@ -19,3 +19,25 @@
 
 > نسخهٔ ریشهٔ workspace در پاکسازی نهایی حذف شد. توکن هرگز در فایلها،
 > `.git/config`، remote URL یا گزارشها ذخیره/چاپ نشد.
+
+---
+
+## مأموریت حاضر: رفع ارورهای مشاوره + صفحهٔ پریمیوم پشتیبانی
+
+| Repo | Branch | HEAD کامیت اصلی این مأموریت | Working Tree | Remote |
+|---|---|---|---|---|
+| `YARA_BACKEND` | `main` | `8591f71c6f0f2c62ce9857541a936138a714fb63` | clean | `https://github.com/ho3ain/YARA_BACKEND.git` |
+| `YARA_APP` | `main` | `53f7a9aabbe4a7130d89ce9cb8251e6126b63112` | clean | `https://github.com/ho3ain/YARA_APP.git` |
+| `YARA_PANEL` | `main` | `9b099ad62e70cb9e06fa1c6372e6f77d22b3e365` | clean | `https://github.com/ho3ain/YARA_PANEL.git` |
+| `YARA_WEBSITE` | `main` | `1eee38b3cf42539bdf062cde8d3a1aca4b168762` | بدون تغییر | `https://github.com/ho3ain/YARA_WEBSITE.git` |
+
+همهٔ هشها با `git ls-remote` تأیید شدند. `YARA_WEBSITE` بدون تغییر ماند
+(`Everything up-to-date`). بدون Merge/Deploy و بدون Migration انتشاری.
+
+> **خودارجاعی:** این سند خودش در یک کامیت «شواهد» قرار دارد؛ هش آن کامیت درون
+> همان فایل ثبت نمیشود. هش جاری هر ریپو را با `git -C <REPO> rev-parse HEAD`
+> بگیرید. جدول بالا هش کامیت اصلی کد/مستندات است، نه ادعای «آخرین HEAD مطلق».
+
+توکن فقط موقت در URL همان دستور `git push` استفاده شد؛ در فایلها، `.git/config`،
+remote URL و گزارشها ذخیره/چاپ نشد. `remote.origin.url` برای هر چهار ریپو پاک است.
+توکن کلاسیک ارائهشده باید فوراً توسط مالک Revoke شود.

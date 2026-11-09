@@ -1,3 +1,10 @@
+> ℹ️ **این سند نسخهٔ فنی مربوط به نسخهٔ قبلی هاب (Premium Hub) است.**
+> معماری نهایی فعلی در `YARA_SERVICE_HUB_EXECUTION_REPORT_FA.md` و رجیستری
+> `src/features/service-hub/catalog/serviceHubCatalog.ts` (در ریپوی APP) آمده است.
+> این فایل فقط برای ارجاع تاریخی نگهداری میشود.
+
+---
+
 > ⚙️ **این فایل مرجع فنی است، نه راهنمای اصلی تست دستی.**
 > نسخهٔ قابل خواندن برای مدیر محصول و QA:
 > `YARA_CONSULTATION_MANUAL_TEST_MASTER_FA.md` (همان پوشه).

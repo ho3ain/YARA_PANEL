@@ -3,6 +3,7 @@
 > **مرجع واحد تست دستی:** `docs/launch-readiness/YARA_CONSULTATION_MANUAL_TEST_MASTER_FA.md`
 > (در هر سه ریپوی `YARA_BACKEND` / `YARA_APP` / `YARA_PANEL` کپی شده است).
 > نسخهٔ فنی (مسیرها، شناسهها، اسکریپتها): `YARA_CONSULTATION_MANUAL_TEST_TECHNICAL_REFERENCE_FA.md`، همان پوشه — فقط برای تیم مهندسی.
+> معماری نهایی صفحهٔ خدمات: `YARA_SERVICE_HUB_EXECUTION_REPORT_FA.md` (همان پوشه) — شامل ماتریس ۱۲۴ قابلیت و وضعیت واقعی هرکدام.
 > سه راهنمای قدیمی `YARA_APP_CONSULTATION_MANUAL_TEST_FA.md`،
 > `YARA_APP_CONSULTATION_SEED_TEST_GUIDE_FA.md` و
 > `YARA_BACKEND_CONSULTATION_DB_SEED_GUIDE_FA.md` **منسوخ**اند و فقط برای ارجاع تاریخی

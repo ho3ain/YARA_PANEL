@@ -41,3 +41,26 @@
 توکن فقط موقت در URL همان دستور `git push` استفاده شد؛ در فایلها، `.git/config`،
 remote URL و گزارشها ذخیره/چاپ نشد. `remote.origin.url` برای هر چهار ریپو پاک است.
 توکن کلاسیک ارائهشده باید فوراً توسط مالک Revoke شود.
+
+---
+
+## مأموریت: YARA Care & Services Hub (بازطراحی کامل صفحهٔ خدمات)
+
+| Repo | Branch | HEAD کامیت اصلی کد/مستندات | Working Tree | Remote |
+|---|---|---|---|---|
+| `YARA_APP` | `main` | `eda888d669b46439702776a706f4efd65d453924` | clean | `https://github.com/ho3ain/YARA_APP.git` |
+| `YARA_BACKEND` | `main` | `e3ab56710940753dcd5921c179f608b893c5cbc1` | clean | `https://github.com/ho3ain/YARA_BACKEND.git` |
+| `YARA_PANEL` | `main` | `523dea6e9f02ba76c1ddb2c4118d217cd1f33c4b` | clean | `https://github.com/ho3ain/YARA_PANEL.git` |
+| `YARA_WEBSITE` | `main` | `1eee38b3cf42539bdf062cde8d3a1aca4b168762` | بدون تغییر | `https://github.com/ho3ain/YARA_WEBSITE.git` (`Everything up-to-date`) |
+
+همهٔ هشها با `git ls-remote` تأیید شدند. بدون Merge/Deploy و بدون Migration انتشاری.
+
+> **خودارجاعی:** این سند خودش در یک کامیت «شواهد» قرار دارد؛ هش آن کامیت درون
+> همان فایل ثبت نمیشود. هش جاری هر ریپو را با `git -C <REPO> rev-parse HEAD` بگیرید.
+
+توکن فقط موقت در URL همان دستور `git push` استفاده شد؛ در فایلها، `.git/config`،
+remote URL و گزارشها ذخیره/چاپ نشد. `remote.origin.url` پاک است. توکن کلاسیک
+ارائهشده باید فوراً توسط مالک Revoke شود.
+
+گزارش کامل اجرا: `YARA_SERVICE_HUB_EXECUTION_REPORT_FA.md` (همان پوشه) — شامل
+بخشهای A تا H، ماتریس ۱۲۴ قابلیت و حکم نهایی `COMPLETE WITH DISABLED FEATURES`.

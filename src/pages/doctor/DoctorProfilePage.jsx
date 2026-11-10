@@ -1,3 +1,5 @@
+import ProfessionalPublicEditor from "../../components/professionals/ProfessionalPublicEditor";
+
 import { useState } from "react";
 import {
   Alert,
@@ -12,10 +14,7 @@ import {
   Typography,
 } from "@mui/material";
 
-import {
-  useDoctorProfile,
-  useDoctorProfileMutation,
-} from "../../api/hooks";
+import { useDoctorProfile, useDoctorProfileMutation } from "../../api/hooks";
 
 const VERIFICATION_LABELS = {
   PENDING: { label: "در انتظار بررسی", severity: "warning" },
@@ -32,14 +31,20 @@ const VERIFICATION_LABELS = {
  *     timestamp/note when present. There is no edit affordance, and the
  *     save path never carries verification fields (the backend whitelist
  *     would strip them anyway; the UI must not even pretend).
- *   - The contract carries NO specialty field (documented OPS-080
- *     mismatch). The page says so explicitly instead of rendering a fake
- *     «ثبت نشده» that implies an empty-but-writable value.
+ *   - Canonical identity has no specialty field. The separate public editor
+ *     owns self-declared activity areas, resume and media; it never changes
+ *     platform verification or enables booking.
  *   - Edits cover exactly what the backend accepts: first/last name and
  *     license number. One form, explicit save, rollback on failure.
  */
 export default function DoctorProfilePage() {
-  const { data: profile, isPending, isError, error, refetch } = useDoctorProfile();
+  const {
+    data: profile,
+    isPending,
+    isError,
+    error,
+    refetch,
+  } = useDoctorProfile();
   const save = useDoctorProfileMutation();
   const [formError, setFormError] = useState(null);
   const [saved, setSaved] = useState(false);
@@ -52,22 +57,18 @@ export default function DoctorProfilePage() {
     );
   }
 
-  if (isError) {
+  if (isError && error?.status !== 404) {
     return (
       <Box sx={{ maxWidth: 720, mx: "auto", mt: 4 }}>
         <Alert
-          severity={error?.status === 404 ? "info" : "error"}
+          severity="error"
           action={
-            error?.status !== 404 ? (
-              <Button color="inherit" size="small" onClick={() => refetch()}>
-                تلاش مجدد
-              </Button>
-            ) : undefined
+            <Button color="inherit" size="small" onClick={() => refetch()}>
+              تلاش مجدد
+            </Button>
           }
         >
-          {error?.status === 404
-            ? "پروفایل پزشک هنوز ساخته نشده است؛ با اولین ذخیرهٔ همین صفحه پروفایل شما ثبت می‌شود."
-            : "دریافت پروفایل ناموفق بود."}
+          دریافت پروفایل ناموفق بود.
         </Alert>
       </Box>
     );
@@ -106,13 +107,22 @@ export default function DoctorProfilePage() {
         پروفایل پزشک
       </Typography>
 
+      {error?.status === 404 && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          پروفایل پزشک هنوز ساخته نشده است؛ نام و پروانه را تکمیل و ذخیره کنید.
+        </Alert>
+      )}
       {formError && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {formError}
         </Alert>
       )}
       {saved && (
-        <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSaved(false)}>
+        <Alert
+          severity="success"
+          sx={{ mb: 2 }}
+          onClose={() => setSaved(false)}
+        >
           پروفایل با موفقیت ذخیره شد.
         </Alert>
       )}
@@ -136,6 +146,7 @@ export default function DoctorProfilePage() {
             />
             <TextField
               name="license_number"
+              helperText="تغییر نام یا پروانه نیازمند بررسی مجدد هویت است و نمایش عمومی را تا تأیید متوقف می‌کند."
               label="شماره پروانه پزشکی"
               defaultValue={profile?.license_number ?? ""}
               required
@@ -147,7 +158,9 @@ export default function DoctorProfilePage() {
                 variant="contained"
                 disabled={save.isPending}
                 startIcon={
-                  save.isPending ? <CircularProgress size={18} color="inherit" /> : null
+                  save.isPending ? (
+                    <CircularProgress size={18} color="inherit" />
+                  ) : null
                 }
               >
                 {save.isPending ? "در حال ذخیره…" : "ذخیرهٔ تغییرات"}
@@ -182,15 +195,18 @@ export default function DoctorProfilePage() {
           </Typography>
         )}
         {profile?.verified_note && (
-          <Typography variant="body2">یادداشت بررسی: {profile.verified_note}</Typography>
+          <Typography variant="body2">
+            یادداشت بررسی: {profile.verified_note}
+          </Typography>
         )}
 
         <Divider sx={{ my: 2 }} />
         <Typography variant="body2" color="text.secondary">
-          تخصص: در قرارداد فعلی (OPS-013/OPS-080) فیلد تخصص ارائه نمی‌شود؛
-          نمایش مقدار ساختگی مجاز نیست.
+          تأیید این بخش مربوط به هویت حرفه‌ای است. معرفی، سوابق و حوزه‌های
+          فعالیت عمومی در بخش جداگانهٔ زیر مدیریت می‌شوند.
         </Typography>
       </Paper>
+      {profile && <ProfessionalPublicEditor />}
     </Box>
   );
 }

@@ -3,8 +3,15 @@ import userEvent from "@testing-library/user-event";
 
 import UserProfilePage from "./UserProfilePage";
 import * as userProfileApi from "../../api/userProfileApi";
-import { renderWithAuth, aPharmacistUser } from "../../testUtils/renderWithAuth";
+import {
+  renderWithAuth,
+  aPharmacistUser,
+} from "../../testUtils/renderWithAuth";
 
+jest.mock(
+  "../../components/professionals/ProfessionalPublicEditor",
+  () => () => <div data-testid="public-professional-editor" />,
+);
 jest.mock("../../api/userProfileApi");
 
 /** The normalized error envelope the real API client rejects with. */
@@ -54,7 +61,10 @@ describe("UserProfilePage — PHR Phase-3 (current user only, honest capabilitie
     userProfileApi.getPharmacistProfile.mockResolvedValue({ data: PROFILE });
     let resolveSave;
     userProfileApi.updatePharmacistProfile.mockImplementation(
-      () => new Promise((resolve) => { resolveSave = resolve; }),
+      () =>
+        new Promise((resolve) => {
+          resolveSave = resolve;
+        }),
     );
 
     renderWithAuth(<UserProfilePage />, { user: aPharmacistUser() });
@@ -74,7 +84,9 @@ describe("UserProfilePage — PHR Phase-3 (current user only, honest capabilitie
     });
 
     resolveSave({ data: { ...PROFILE, first_name: "مریم" } });
-    expect(await screen.findByText("پروفایل شما ذخیره شد.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("پروفایل شما ذخیره شد."),
+    ).toBeInTheDocument();
   });
 
   it("a failed save surfaces the honest server message — never a fake success, the value stays for retry", async () => {
@@ -99,7 +111,7 @@ describe("UserProfilePage — PHR Phase-3 (current user only, honest capabilitie
     expect(screen.getByDisplayValue("راد")).toBeInTheDocument();
   });
 
-  it("§44/§46/§49 truthfulness: national id, avatar and password change are NOT faked — no inputs, an honest NOT_AVAILABLE list instead", async () => {
+  it("§44/§46/§49 truthfulness: private identity and password remain honest; public media has a dedicated editor", async () => {
     userProfileApi.getPharmacistProfile.mockResolvedValue({ data: PROFILE });
 
     renderWithAuth(<UserProfilePage />, { user: aPharmacistUser() });
@@ -117,9 +129,15 @@ describe("UserProfilePage — PHR Phase-3 (current user only, honest capabilitie
     expect(screen.queryByLabelText(/آواتار/)).toBeNull();
 
     // the honest announcement IS there
-    expect(screen.getByText(/کد ملی — فیلدی برای آن در مدل داده وجود ندارد/)).toBeInTheDocument();
-    expect(screen.getByText(/آواتار — هیچ زیرساخت بارگذاری\/ذخیرهٔ فایل وجود ندارد/)).toBeInTheDocument();
-    expect(screen.getByText(/endpoint خودسرویس تغییر رمز وجود ندارد/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/کد ملی — فیلدی برای آن در مدل داده وجود ندارد/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId("public-professional-editor"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/endpoint خودسرویس تغییر رمز وجود ندارد/),
+    ).toBeInTheDocument();
     // phone is read-only with an honest note (login identity, no update path)
     expect(
       screen.getByText(/تغییر شماره تماس در حال حاضر پشتیبانی نمی‌شود/),
@@ -127,7 +145,9 @@ describe("UserProfilePage — PHR Phase-3 (current user only, honest capabilitie
   });
 
   it("a 404 (profile not created yet) renders the FIRST-SAVE form; the first PATCH creates the profile", async () => {
-    userProfileApi.getPharmacistProfile.mockRejectedValue(apiError("NOT_FOUND", 404));
+    userProfileApi.getPharmacistProfile.mockRejectedValue(
+      apiError("NOT_FOUND", 404),
+    );
     userProfileApi.updatePharmacistProfile.mockResolvedValue({ data: PROFILE });
 
     renderWithAuth(<UserProfilePage />, { user: aPharmacistUser() });
@@ -138,6 +158,10 @@ describe("UserProfilePage — PHR Phase-3 (current user only, honest capabilitie
 
     await userEvent.type(screen.getByLabelText("نام *"), "نیما");
     await userEvent.type(screen.getByLabelText("نام خانوادگی *"), "راد");
+    await userEvent.type(
+      screen.getByLabelText("شماره پروانه داروساز *"),
+      "PH-NEW",
+    );
     await userEvent.click(
       screen.getByRole("button", { name: /ذخیره و ساخت پروفایل/ }),
     );
@@ -146,19 +170,27 @@ describe("UserProfilePage — PHR Phase-3 (current user only, honest capabilitie
       expect(userProfileApi.updatePharmacistProfile).toHaveBeenCalledWith({
         first_name: "نیما",
         last_name: "راد",
+        license_number: "PH-NEW",
       }),
     );
   });
 
   it("the first-save form maps a duplicate license (409) to the exact Persian message — no fake profile", async () => {
-    userProfileApi.getPharmacistProfile.mockRejectedValue(apiError("NOT_FOUND", 404));
-    userProfileApi.updatePharmacistProfile.mockRejectedValue(apiError("CONFLICT", 409));
+    userProfileApi.getPharmacistProfile.mockRejectedValue(
+      apiError("NOT_FOUND", 404),
+    );
+    userProfileApi.updatePharmacistProfile.mockRejectedValue(
+      apiError("CONFLICT", 409),
+    );
 
     renderWithAuth(<UserProfilePage />, { user: aPharmacistUser() });
 
     await userEvent.type(await screen.findByLabelText("نام *"), "نیما");
     await userEvent.type(screen.getByLabelText("نام خانوادگی *"), "راد");
-    await userEvent.type(screen.getByLabelText("شماره پروانه داروساز"), "PH-TAKEN");
+    await userEvent.type(
+      screen.getByLabelText("شماره پروانه داروساز *"),
+      "PH-TAKEN",
+    );
     await userEvent.click(
       screen.getByRole("button", { name: /ذخیره و ساخت پروفایل/ }),
     );

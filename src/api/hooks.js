@@ -1855,8 +1855,10 @@ export function useDoctorProfileMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: updateDoctorProfile,
-    onSuccess: () =>
+    onSuccess: () => Promise.all([
       qc.invalidateQueries({ queryKey: queryKeys.doctorProfile(userId) }),
+      qc.invalidateQueries({ queryKey: ["public-professional", "me", userId] }),
+    ]),
   });
 }
 

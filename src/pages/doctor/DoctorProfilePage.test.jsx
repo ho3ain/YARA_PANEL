@@ -2,12 +2,20 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import DoctorProfilePage from "./DoctorProfilePage";
-import { renderWithAuth, aPharmacistUser } from "../../testUtils/renderWithAuth";
+import {
+  renderWithAuth,
+  aPharmacistUser,
+} from "../../testUtils/renderWithAuth";
 import * as doctorApi from "../../api/doctorApi";
 
+jest.mock(
+  "../../components/professionals/ProfessionalPublicEditor",
+  () => () => <div data-testid="public-professional-editor" />,
+);
 jest.mock("../../api/doctorApi");
 
-const aDoctor = () => aPharmacistUser({ role: "doctor", permissions: ["doctor.profile.manage"] });
+const aDoctor = () =>
+  aPharmacistUser({ role: "doctor", permissions: ["doctor.profile.manage"] });
 
 const PROFILE = {
   user_id: "u-1",
@@ -22,7 +30,9 @@ const PROFILE = {
 function mockProfile(payload = PROFILE, reject = null) {
   return jest
     .spyOn(doctorApi, "getDoctorProfile")
-    .mockImplementation(() => (reject ? Promise.reject(reject) : Promise.resolve({ data: payload })));
+    .mockImplementation(() =>
+      reject ? Promise.reject(reject) : Promise.resolve({ data: payload }),
+    );
 }
 
 describe("DoctorProfilePage — OPS-080 (real profile, read-only verification)", () => {
@@ -55,7 +65,9 @@ describe("DoctorProfilePage — OPS-080 (real profile, read-only verification)",
     await screen.findByDisplayValue("سارا");
     await userEvent.clear(screen.getByDisplayValue("سارا"));
     await userEvent.type(screen.getByDisplayValue(""), "نیما");
-    await userEvent.click(screen.getByRole("button", { name: /ذخیرهٔ تغییرات/ }));
+    await userEvent.click(
+      screen.getByRole("button", { name: /ذخیرهٔ تغییرات/ }),
+    );
 
     await waitFor(() => expect(updateSpy).toHaveBeenCalledTimes(1));
     const payload = updateSpy.mock.calls[0][0];
@@ -70,19 +82,23 @@ describe("DoctorProfilePage — OPS-080 (real profile, read-only verification)",
     renderWithAuth(<DoctorProfilePage />, { user: aDoctor() });
 
     expect(
-      await screen.findByText(/فیلد تخصص ارائه نمی‌شود/),
+      await screen.findByTestId("public-professional-editor"),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText(/تخصص/)).not.toBeInTheDocument();
   });
 
   it("a failed save surfaces an explicit error and the retry state stays honest", async () => {
-    jest.spyOn(doctorApi, "updateDoctorProfile").mockRejectedValue({ status: 500 });
+    jest
+      .spyOn(doctorApi, "updateDoctorProfile")
+      .mockRejectedValue({ status: 500 });
     mockProfile();
 
     renderWithAuth(<DoctorProfilePage />, { user: aDoctor() });
 
     await screen.findByDisplayValue("سارا");
-    await userEvent.click(screen.getByRole("button", { name: /ذخیرهٔ تغییرات/ }));
+    await userEvent.click(
+      screen.getByRole("button", { name: /ذخیرهٔ تغییرات/ }),
+    );
 
     expect(
       await screen.findByText(/ذخیرهٔ پروفایل ناموفق بود/),
@@ -105,7 +121,9 @@ describe("DoctorProfilePage — OPS-080 (real profile, read-only verification)",
 
     renderWithAuth(<DoctorProfilePage />, { user: aDoctor() });
 
-    expect(await screen.findByText(/دریافت پروفایل ناموفق بود/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/دریافت پروفایل ناموفق بود/),
+    ).toBeInTheDocument();
     expect(screen.queryByDisplayValue("MD-12345")).not.toBeInTheDocument();
     expect(spy).toHaveBeenCalledTimes(1);
   });

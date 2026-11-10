@@ -133,6 +133,13 @@ export const ENDPOINTS = {
     updateMe: { method: "PATCH", path: "/doctor/profile/me" },
   },
 
+  professionalPublic: {
+    me: { method: "GET", path: "/professionals/me" },
+    save: { method: "PATCH", path: "/professionals/me" },
+    uploadMedia: { method: "POST", path: "/professionals/me/media/{slot}" },
+    removeMedia: { method: "DELETE", path: "/professionals/me/media/{slot}" },
+  },
+
   profile: {
     pharmacistMe: { method: "GET", path: "/pharmacist/profile/me" },
     pharmacistUpdate: { method: "PATCH", path: "/pharmacist/profile/me" },

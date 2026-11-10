@@ -1,3 +1,5 @@
+import ProfessionalPublicEditor from "../../components/professionals/ProfessionalPublicEditor";
+
 import { useState } from "react";
 import {
   Alert,
@@ -33,7 +35,8 @@ import { describeProfileSaveError } from "../../utils/staffProfileErrors";
  *    a fake capability, so it is read-only with an honest note.
  *  - کد ملی: NOT_AVAILABLE — no national-id column exists anywhere in the
  *    data model. No dead input is rendered (never invented).
- *  - آواتار: NOT_AVAILABLE — no media/upload infrastructure exists
+ *  - Historical note (superseded): avatar upload is now in ProfessionalPublicEditor.
+ *    Previously there was no media/upload infrastructure
  *    (no upload endpoint, no storage); profile_picture_url is a bare URL
  *    column with nothing serving files, and a URL text box would be a fake
  *    avatar pipeline.
@@ -83,8 +86,8 @@ function CreateProfileForm({ onCreated, onError }) {
         ساخت پروفایل داروساز
       </Typography>
       <Alert severity="info" sx={{ mb: 2 }}>
-        پروفایل شما هنوز ساخته نشده است. با اولین ذخیره، پروفایل — و در صورت
-        ورود، شماره پروانهٔ داروسازی — به‌صورت رسمی ثبت می‌شود.
+        پروفایل شما هنوز ساخته نشده است. نام و شمارهٔ پروانهٔ داروسازی را وارد و
+        ذخیره کنید؛ سپس بخش پروفایل عمومی در دسترس خواهد بود.
       </Alert>
       <form onSubmit={submit}>
         <Stack spacing={2}>
@@ -104,15 +107,23 @@ function CreateProfileForm({ onCreated, onError }) {
           />
           <TextField
             label="شماره پروانه داروساز"
+            required
             value={form.license_number}
             disabled={saving}
-            onChange={(e) => setForm({ ...form, license_number: e.target.value })}
-            helperText="اختیاری — یکتا است؛ بعداً هم از همین مسیر قابل ثبت است."
+            onChange={(e) =>
+              setForm({ ...form, license_number: e.target.value })
+            }
+            helperText="الزامی و یکتا است؛ تأیید حرفه‌ای جداگانه توسط یارا انجام می‌شود."
           />
           <Button
             type="submit"
             variant="contained"
-            disabled={saving || !form.first_name.trim() || !form.last_name.trim()}
+            disabled={
+              saving ||
+              !form.first_name.trim() ||
+              !form.last_name.trim() ||
+              !form.license_number.trim()
+            }
           >
             {saving ? "در حال ذخیره…" : "ذخیره و ساخت پروفایل"}
           </Button>
@@ -141,9 +152,14 @@ export default function UserProfilePage() {
   const loadError = isError && !profileMissing;
 
   const invalidateProfile = () =>
-    queryClient.invalidateQueries({
-      queryKey: queryKeys.pharmacistProfile(user?.user_id ?? "anonymous"),
-    });
+    Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.pharmacistProfile(user?.user_id),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ["public-professional", "me", user?.user_id],
+      }),
+    ]);
 
   const saveField = async (field, value) => {
     setSaveError(null);
@@ -185,18 +201,29 @@ export default function UserProfilePage() {
   return (
     <Box sx={{ maxWidth: 700, mx: "auto", mt: 6 }}>
       {saveError && (
-        <Alert severity="error" sx={{ mb: 2 }} onClose={() => setSaveError(null)}>
+        <Alert
+          severity="error"
+          sx={{ mb: 2 }}
+          onClose={() => setSaveError(null)}
+        >
           {saveError}
         </Alert>
       )}
       {notice && (
-        <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice(null)}>
+        <Alert
+          severity="success"
+          sx={{ mb: 2 }}
+          onClose={() => setNotice(null)}
+        >
           {notice}
         </Alert>
       )}
 
       {profileMissing ? (
-        <CreateProfileForm onCreated={invalidateProfile} onError={setSaveError} />
+        <CreateProfileForm
+          onCreated={invalidateProfile}
+          onError={setSaveError}
+        />
       ) : (
         <Paper sx={{ p: 3, mb: 4 }}>
           <Typography variant="h6" gutterBottom>
@@ -217,11 +244,7 @@ export default function UserProfilePage() {
           <Typography variant="subtitle2" sx={{ mt: 3 }} gutterBottom>
             اطلاعات تماس (فقط خواندنی)
           </Typography>
-          <EditableField
-            label="ایمیل"
-            value={profile?.email}
-            readOnly
-          />
+          <EditableField label="ایمیل" value={profile?.email} readOnly />
           <EditableField
             label="شماره تماس"
             value={profile?.phone_number}
@@ -247,11 +270,6 @@ export default function UserProfilePage() {
           </li>
           <li>
             <Typography variant="body2">
-              آواتار — هیچ زیرساخت بارگذاری/ذخیرهٔ فایل وجود ندارد.
-            </Typography>
-          </li>
-          <li>
-            <Typography variant="body2">
               تغییر رمز عبور — endpoint خودسرویس تغییر رمز وجود ندارد (بازنشانی
               رمز فقط از مسیر مدیر کاربران ممکن است).
             </Typography>
@@ -259,7 +277,18 @@ export default function UserProfilePage() {
         </ul>
       </Paper>
 
-      <Button variant="outlined" onClick={() => navigate("/pharmacy/pharmacy-profile")}>
+      {!profileMissing && (
+        <Alert severity="info">
+          تغییر نام یا شمارهٔ پروانه نیازمند بررسی مجدد هویت است و نمایش عمومی
+          را تا تأیید متوقف می‌کند.
+        </Alert>
+      )}
+      {!profileMissing && <ProfessionalPublicEditor />}
+
+      <Button
+        variant="outlined"
+        onClick={() => navigate("/pharmacy/pharmacy-profile")}
+      >
         رفتن به پروفایل داروخانه
       </Button>
     </Box>

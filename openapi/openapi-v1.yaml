@@ -17530,6 +17530,233 @@ paths:
         - bearer: []
       tags:
         - consultation-commerce-provider
+  /professionals/me:
+    get:
+      operationId: ProfessionalOwnerController_me
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - professional-public-profile
+    patch:
+      operationId: ProfessionalOwnerController_save
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveProfessionalDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - professional-public-profile
+  /professionals/me/media/{slot}:
+    post:
+      operationId: ProfessionalOwnerController_upload
+      parameters:
+        - name: slot
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          description: Current owner revision; stale uploads return 409
+          required: true
+          schema:
+            type: integer
+            minimum: 0
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - professional-public-profile
+    delete:
+      operationId: ProfessionalOwnerController_remove
+      parameters:
+        - name: slot
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - professional-public-profile
+  /professionals:
+    get:
+      operationId: ProfessionalPublicController_directory
+      parameters:
+        - name: role
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - doctor
+              - pharmacist
+        - name: specialty
+          required: false
+          in: query
+          schema:
+            maxLength: 80
+            type: string
+        - name: city
+          required: false
+          in: query
+          schema:
+            maxLength: 100
+            type: string
+        - name: q
+          required: false
+          in: query
+          schema:
+            maxLength: 100
+            type: string
+        - name: page
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 10000
+            default: 1
+            type: integer
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 30
+            default: 20
+            type: integer
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfessionalDirectoryResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - professional-directory
+  /professionals/{id}:
+    get:
+      operationId: ProfessionalPublicController_detail
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicProfessionalResponseDto'
+        '404':
+          description: Absent, unpublished, unverified, suspended or no longer a professional
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - professional-directory
+  /professionals/{id}/media/{slot}:
+    get:
+      operationId: ProfessionalPublicController_image
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: slot
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - professional-directory
 info:
   title: Salamat API
   description: >-
@@ -19198,7 +19425,7 @@ components:
         profile_picture_url:
           type: string
           description: Profile picture URL
-          maxLength: 500
+          maxLength: 255
     UpdateDoctorProfileDto:
       type: object
       properties:
@@ -21760,6 +21987,189 @@ components:
     SyncPricingDto:
       type: object
       properties: {}
+    SaveProfessionalDto:
+      type: object
+      properties:
+        revision:
+          type: integer
+          minimum: 0
+        published:
+          type: boolean
+          default: false
+        headline:
+          type: string
+          maxLength: 160
+        about:
+          type: string
+          maxLength: 3000
+        city:
+          type: string
+          maxLength: 100
+        practice_address:
+          type: string
+          maxLength: 500
+        specialties:
+          maxItems: 12
+          type: array
+          items:
+            type: string
+        skills:
+          maxItems: 20
+          type: array
+          items:
+            type: string
+        languages:
+          maxItems: 12
+          type: array
+          items:
+            type: string
+        experience:
+          maxItems: 15
+          type: array
+          items:
+            $ref: '#/components/schemas/ResumeEntryDto'
+        education:
+          maxItems: 15
+          type: array
+          items:
+            $ref: '#/components/schemas/ResumeEntryDto'
+        awards:
+          maxItems: 15
+          type: array
+          items:
+            $ref: '#/components/schemas/ResumeEntryDto'
+      required:
+        - revision
+    ResumeEntryDto:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 160
+        organization:
+          type: string
+          maxLength: 160
+        period:
+          type: string
+          maxLength: 80
+        description:
+          type: string
+          maxLength: 1000
+      required:
+        - title
+        - organization
+        - period
+        - description
+    ProfessionalDirectoryResponseDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicProfessionalResponseDto'
+        total:
+          type: number
+        page:
+          type: number
+        limit:
+          type: number
+      required:
+        - items
+        - total
+        - page
+        - limit
+    PublicProfessionalResponseDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum:
+            - doctor
+            - pharmacist
+        display_name:
+          type: string
+        license_number:
+          type: string
+        identity_verified:
+          type: boolean
+          enum:
+            - true
+        headline:
+          type: string
+        about:
+          type: string
+        city:
+          type: string
+        practice_address:
+          type: string
+        specialties:
+          type: array
+          items:
+            type: string
+        skills:
+          type: array
+          items:
+            type: string
+        languages:
+          type: array
+          items:
+            type: string
+        experience:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResumeEntryDto'
+        education:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResumeEntryDto'
+        awards:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResumeEntryDto'
+        avatar_url:
+          type: string
+          nullable: true
+        banner_url:
+          type: string
+          nullable: true
+        claims_source:
+          type: string
+          enum:
+            - self_declared
+        consultation:
+          type: object
+          properties:
+            direct_booking_enabled:
+              type: boolean
+              enum:
+                - false
+            provider_selection_enabled:
+              type: boolean
+              enum:
+                - false
+      required:
+        - id
+        - role
+        - display_name
+        - license_number
+        - identity_verified
+        - headline
+        - about
+        - city
+        - practice_address
+        - specialties
+        - skills
+        - languages
+        - experience
+        - education
+        - awards
+        - avatar_url
+        - banner_url
+        - claims_source
+        - consultation
   responses:
     BadRequest:
       description: Bad request

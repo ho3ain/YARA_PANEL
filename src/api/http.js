@@ -2,13 +2,14 @@ import api, { AUTH_PATHS, clearSessionTokens, normalizeApiError } from "./client
 import { buildPath } from "./endpoints";
 
 /** Call a registered endpoint with concrete path params / query / body. */
-export function request(endpoint, { params = {}, query, data, paramsSerializer, headers } = {}) {
+export function request(endpoint, { params = {}, query, data, paramsSerializer, headers, responseType } = {}) {
   const path = buildPath(endpoint, params);
   return api.request({
     method: endpoint.method,
     url: path,
     params: query,
     data,
+    ...(responseType ? { responseType } : {}),
     // OPS-051 — repeatable query arrays (`status=OPEN&status=NEW`). axios'
     // default would send `status[]=…`, a key the backend DTO does not bind,
     // silently dropping the filter. Opt-in per call; existing callers are

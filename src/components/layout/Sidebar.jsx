@@ -34,6 +34,8 @@ import { workspacesForRole } from "../../auth/access";
  */
 const NAV_BY_WORKSPACE = {
   pharmacy: [
+    { label: "تکمیل پرونده حرفهای", path: "/pharmacy/provider-onboarding", icon: <FactCheckIcon fontSize="small" /> },
+    { label: "نمایه عمومی حرفهای", path: "/pharmacy/public-profile", icon: <PersonIcon fontSize="small" /> },
     { label: "داشبورد", path: "/pharmacy", icon: <DashboardIcon fontSize="small" /> },
     {
       label: "نسخه‌ها",
@@ -82,6 +84,10 @@ const NAV_BY_WORKSPACE = {
     },
   ],
   admin: [
+    { label: "نقش‌های بازبینی حرفه‌ای", path: "/admin/provider-roles", superOnly: true, permission: "provider.delegation.manage", icon: <FactCheckIcon fontSize="small" /> },
+    { label: "الزامات خدمات حرفه‌ای", path: "/admin/provider-requirements", permission: "provider.catalog.manage", icon: <FactCheckIcon fontSize="small" /> },
+    { label: "کاتالوگ تخصص و صلاحیت", path: "/admin/provider-catalog", permission: "provider.catalog.manage", icon: <FactCheckIcon fontSize="small" /> },
+    { label: "پرونده‌های حرفه‌ای", path: "/admin/provider-reviews", permission: "provider.review.read", icon: <FactCheckIcon fontSize="small" /> },
     { label: "نمای کلی", path: "/admin", icon: <DashboardIcon fontSize="small" /> },
     { label: "کاربران", path: "/admin/users", icon: <PeopleIcon fontSize="small" /> },
     { label: "مقاله‌ها", path: "/admin/content", icon: <ArticleIcon fontSize="small" /> },
@@ -112,6 +118,8 @@ const NAV_BY_WORKSPACE = {
     { label: "پرسش‌های متداول", path: "/support/faq", icon: <HelpOutlineIcon fontSize="small" /> },
   ],
   doctor: [
+    { label: "تکمیل پرونده حرفهای", path: "/doctor/provider-onboarding", icon: <FactCheckIcon fontSize="small" /> },
+    { label: "نمایه عمومی حرفهای", path: "/doctor/public-profile", icon: <PersonIcon fontSize="small" /> },
     { label: "فضای کاری پزشک", path: "/doctor", icon: <DashboardIcon fontSize="small" /> },
     { label: "بیماران من", path: "/doctor/patients", icon: <PeopleIcon fontSize="small" /> },
     { label: "گفتگوها", path: "/doctor/messages", icon: <ForumIcon fontSize="small" /> },
@@ -128,12 +136,14 @@ export default function Sidebar() {
   const workspaceKey = location.pathname.split("/")[1];
   const roleAllowedHere = workspacesForRole(user?.role).some((w) => w.key === workspaceKey);
   // OPS-123.7: راهنما در همهٔ کارپوشه‌ها — صفحه‌ای با منابع واقعی، نه placehobder.
+  const delegatedItems = (NAV_BY_WORKSPACE.admin ?? []).filter(item => (!item.superOnly || user?.role === "super_admin") && item.permission?.startsWith("provider.") && user?.permissions?.includes(item.permission));
   const items = roleAllowedHere
     ? [
-        ...(NAV_BY_WORKSPACE[workspaceKey] ?? []),
+        ...(workspaceKey !== "admin" ? delegatedItems : []),
+        ...(NAV_BY_WORKSPACE[workspaceKey] ?? []).filter((item) => (!item.superOnly || user?.role === "super_admin") && (!item.permission || user?.permissions?.includes(item.permission))),
         { label: "راهنما", path: "/help", icon: <HelpOutlineIcon fontSize="small" /> },
       ]
-    : [];
+    : delegatedItems;
 
   return (
     <Box

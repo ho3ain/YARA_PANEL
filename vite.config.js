@@ -40,6 +40,13 @@ export default defineConfig({
     allowedHosts: true,
     port,
     strictPort: true,
+    // Optional same-origin development proxy: browsers must never contact the
+    // sandbox's loopback address. Production still requires its real origin.
+    ...(process.env.DEV_API_PROXY_TARGET ? { proxy: { "/api": {
+      target: process.env.DEV_API_PROXY_TARGET,
+      changeOrigin: true,
+      rewrite: (path) => path.replace(/^\/api/, ""),
+    } } } : {}),
   },
   preview: {
     host: true,

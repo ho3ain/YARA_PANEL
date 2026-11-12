@@ -40,6 +40,13 @@ import AdminTaxonomyPage from "../pages/Admin/content/AdminTaxonomyPage";
 import AdminSegmentsPage from "../pages/Admin/content/AdminSegmentsPage";
 import AdminJourneysPage from "../pages/Admin/content/AdminJourneysPage";
 import AdminCampaignsPage from "../pages/Admin/content/AdminCampaignsPage";
+import ProviderRegisterPage from "../pages/Provider/ProviderRegisterPage";
+import ProviderOnboardingPage from "../pages/Provider/ProviderOnboardingPage";
+import ProviderPublicProfilePage from "../pages/Provider/ProviderPublicProfilePage";
+import ProviderRolesPage from "../pages/Admin/ProviderRolesPage";
+import ProviderReviewsPage from "../pages/Admin/ProviderReviewsPage";
+import ProviderRequirementsPage from "../pages/Admin/ProviderRequirementsPage";
+import ProviderCatalogPage from "../pages/Admin/ProviderCatalogPage";
 import AdminVerificationQueuePage from "../pages/Admin/AdminVerificationQueuePage";
 import ConsultationLifecyclePage from "../pages/ConsultationLifecycle/ConsultationLifecyclePage";
 import ConsultationOperationsPage from "../pages/ConsultationOperations/ConsultationOperationsPage";
@@ -87,6 +94,7 @@ export default function AppRouter() {
         {/* Public routes */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/register/provider" element={<ProviderRegisterPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         {/* The ONE authenticated shell with four guarded workspaces */}
@@ -235,6 +243,23 @@ export default function AppRouter() {
             }
           />
 
+          <Route path="/doctor/provider-onboarding" element={<RequireRole roles={["doctor"]}><ProviderOnboardingPage /></RequireRole>} />
+          <Route path="/doctor/public-profile" element={<RequireRole roles={["doctor"]}><RequirePermission codes={["provider.public_profile.manage"]}><ProviderPublicProfilePage /></RequirePermission></RequireRole>} />
+          <Route path="/pharmacy/provider-onboarding" element={<RequireRole roles={["pharmacist"]}><ProviderOnboardingPage /></RequireRole>} />
+          <Route path="/pharmacy/public-profile" element={<RequireRole roles={["pharmacist"]}><RequirePermission codes={["provider.public_profile.manage"]}><ProviderPublicProfilePage /></RequirePermission></RequireRole>} />
+          <Route path="/admin/provider-roles" element={<RequireRole roles={["super_admin"]}><RequirePermission codes={["provider.delegation.manage"]}><ProviderRolesPage /></RequirePermission></RequireRole>} />
+          <Route path="/admin/provider-requirements" element={<RequireRole roles={["admin", "super_admin", "support"]}><RequirePermission codes={["provider.catalog.manage"]}><ProviderRequirementsPage /></RequirePermission></RequireRole>} />
+          <Route path="/admin/provider-catalog" element={<RequireRole roles={["admin", "super_admin", "support"]}><RequirePermission codes={["provider.catalog.manage"]}><ProviderCatalogPage /></RequirePermission></RequireRole>} />
+          <Route
+            path="/admin/provider-reviews"
+            element={
+              <RequireRole roles={["admin","super_admin","support"]}>
+                <RequirePermission codes={["provider.review.read"]}>
+                  <ProviderReviewsPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
           <Route
             path="/admin/verifications"
             element={

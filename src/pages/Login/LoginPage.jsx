@@ -16,6 +16,8 @@ export default function LoginPage() {
             ساخت حساب کاربری
           </MuiLink>
           {" · "}
+          <MuiLink component={RouterLink} to="/register/provider" fontWeight={600}>ثبتنام پزشک یا داروساز</MuiLink>
+          {" · "}
           <MuiLink component={RouterLink} to="/reset-password" fontWeight={600}>
             بازنشانی با کد
           </MuiLink>

@@ -19,7 +19,10 @@ export default function MedicationAutocomplete({
 
       setOptions(res.data?.items || res.data || []);
     } catch (error) {
-      console.error("Medication search failed", error);
+      console.error(
+        "Medication search failed",
+        error instanceof Error ? error.message : "Unknown error",
+      );
     } finally {
       setLoading(false);
     }

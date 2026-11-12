@@ -9,6 +9,9 @@ export const registerPharmacist = (data) =>
 export const registerPatient = (data) =>
   request(ENDPOINTS.auth.registerPatient, { data });
 
+export const registerProvider = (data) =>
+  request(ENDPOINTS.auth.registerProvider, { data });
+
 /** GET /auth/me — the real identity contract (was wrongly POST before OPS-022). */
 export const getMe = () => request(ENDPOINTS.auth.me);
 

@@ -13,6 +13,52 @@
  * (decision: no code generator is wired into this CRA/JS repo — see report).
  */
 export const ENDPOINTS = {
+  providerCatalog: {
+    list: {method: "GET", path: "/admin/provider-catalog"},
+    detail: {method: "GET", path: "/admin/provider-catalog/{id}"},
+    create: {method: "POST", path: "/admin/provider-catalog"},
+    update: {method: "PATCH", path: "/admin/provider-catalog/{id}"},
+  },
+  providerRegistration: {
+    initialize: { method: "POST", path: "/provider-registration/me" },
+    me: { method: "GET", path: "/provider-registration/me" },
+    save: { method: "PATCH", path: "/provider-registration/me" },
+    submit: { method: "POST", path: "/provider-registration/me/submit" },
+    upload: { method: "POST", path: "/provider-registration/me/documents/{dimension}" },
+    activeCatalog: { method: "GET", path: "/provider/catalog/active" },
+  },
+  providerPublicProfile: {
+    me: { method: "GET", path: "/provider/public-profile/me" },
+    save: { method: "PATCH", path: "/provider/public-profile/me" },
+    publicDetail: { method: "GET", path: "/public/providers/{id}" },
+  },
+  providerAdministration: {
+    roles: { method: "GET", path: "/admin/provider-roles" },
+    role: { method: "GET", path: "/admin/provider-roles/{id}" },
+    createRole: { method: "POST", path: "/admin/provider-roles" },
+    updateRole: { method: "PATCH", path: "/admin/provider-roles/{id}" },
+    assign: { method: "POST", path: "/admin/provider-roles/{id}/memberships" },
+    activity: { method: "GET", path: "/admin/provider-activity/{id}" },
+    changeActivity: { method: "PATCH", path: "/admin/provider-activity/{id}" },
+  },
+  providerServices: {
+    requirements: { method: "GET", path: "/admin/provider-services/requirements" },
+    requirement: { method: "GET", path: "/admin/provider-services/requirements/{id}" },
+    createRequirement: { method: "POST", path: "/admin/provider-services/requirements" },
+    updateRequirement: { method: "PATCH", path: "/admin/provider-services/requirements/{id}" },
+    authorizations: { method: "GET", path: "/admin/provider-services/authorizations/{id}" },
+    saveAuthorization: { method: "POST", path: "/admin/provider-services/authorizations/{id}" },
+    serviceTypes: { method: "GET", path: "/pharmacist-services/admin/service-types" },
+  },
+  providerReview: {
+    policies: { method: "GET", path: "/admin/provider-reviews/policies" },
+    recordPolicies: { method: "POST", path: "/admin/provider-reviews/policies" },
+    validity: { method: "PATCH", path: "/admin/provider-reviews/claims/{id}/validity" },
+    queue: { method: "GET", path: "/admin/provider-reviews" },
+    detail: { method: "GET", path: "/admin/provider-reviews/{id}" },
+    decide: { method: "POST", path: "/admin/provider-reviews/{id}/decisions" },
+    document: { method: "GET", path: "/admin/provider-reviews/documents/{id}" },
+  },
   auth: {
     login: { method: "POST", path: "/auth/login" },
     refresh: { method: "POST", path: "/auth/refresh" },
@@ -22,6 +68,7 @@ export const ENDPOINTS = {
     passwordReset: { method: "POST", path: "/auth/password/reset" },
     registerPharmacist: { method: "POST", path: "/auth/register/pharmacist" },
     registerPatient: { method: "POST", path: "/auth/register/patient" },
+    registerProvider: { method: "POST", path: "/auth/register/provider" },
   },
 
   pharmacyStaff: {

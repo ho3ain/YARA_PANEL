@@ -15,6 +15,10 @@ export default function RegisterPage() {
           <MuiLink component={RouterLink} to="/login" fontWeight={600}>
             ورود
           </MuiLink>
+          {" · "}
+          <MuiLink component={RouterLink} to="/register/provider" fontWeight={600}>
+            ثبتنام پزشک یا داروساز
+          </MuiLink>
         </Typography>
       }
     >

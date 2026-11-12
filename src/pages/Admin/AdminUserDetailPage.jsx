@@ -1,3 +1,4 @@
+import ProfessionalActivityControl from "./ProfessionalActivityControl";
 import { useState } from "react";
 import {
   Alert,
@@ -465,6 +466,7 @@ export default function AdminUserDetailPage({ userId }) {
               }
             />
             <AccessActions userId={userId} />
+        <ProfessionalActivityControl key={userId} userId={userId} />
           </CardContent>
         </Card>
       )}

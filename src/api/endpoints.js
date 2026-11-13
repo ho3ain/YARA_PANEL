@@ -487,6 +487,89 @@ export const ENDPOINTS = {
       path: "/consultation-commerce/admin/admin-action-logs",
     },
   },
+
+  /** Phase 2 & 2.1: Clinical Intake Governance, Question Bank, Builder, Rules, Countries & Retention */
+  intakeGovernance: {
+    aiBoundaryStatus: { method: "GET", path: "/admin/intake/ai-boundary/status" },
+    governanceOverview: { method: "GET", path: "/admin/intake/governance/overview" },
+    governanceEvents: { method: "GET", path: "/admin/intake/governance/events" },
+
+    listCountries: { method: "GET", path: "/admin/intake/countries" },
+    upsertCountry: { method: "PUT", path: "/admin/intake/countries/{code}" },
+
+    listRetentionPolicies: { method: "GET", path: "/admin/intake/retention/policies" },
+    upsertRetentionPolicy: { method: "POST", path: "/admin/intake/retention/policies" },
+    approveRetentionPolicy: { method: "POST", path: "/admin/intake/retention/policies/{id}/approve" },
+    toggleRetentionPolicy: { method: "POST", path: "/admin/intake/retention/policies/{id}/active" },
+    listLegalHolds: { method: "GET", path: "/admin/intake/retention/legal-holds" },
+    placeLegalHold: { method: "POST", path: "/admin/intake/retention/legal-holds" },
+    releaseLegalHold: { method: "POST", path: "/admin/intake/retention/legal-holds/{id}/release" },
+    executeRetentionSweep: { method: "POST", path: "/admin/intake/retention/execute" },
+    listRetentionEvents: { method: "GET", path: "/admin/intake/retention/events" },
+
+    listTopics: { method: "GET", path: "/admin/intake/topics" },
+    createTopic: { method: "POST", path: "/admin/intake/topics" },
+    updateTopic: { method: "PATCH", path: "/admin/intake/topics/{id}" },
+    newTopicVersion: { method: "POST", path: "/admin/intake/topics/{id}/new-version" },
+    submitTopic: { method: "POST", path: "/admin/intake/topics/{id}/submit" },
+    publishTopic: { method: "POST", path: "/admin/intake/topics/{id}/publish" },
+    deprecateTopic: { method: "POST", path: "/admin/intake/topics/{id}/deprecate" },
+
+    listQuestions: { method: "GET", path: "/admin/intake/questions" },
+    createQuestion: { method: "POST", path: "/admin/intake/questions" },
+    updateQuestion: { method: "PATCH", path: "/admin/intake/questions/{id}" },
+    duplicateQuestion: { method: "POST", path: "/admin/intake/questions/{id}/duplicate" },
+    newQuestionVersion: { method: "POST", path: "/admin/intake/questions/{id}/new-version" },
+    submitQuestion: { method: "POST", path: "/admin/intake/questions/{id}/submit" },
+    publishQuestion: { method: "POST", path: "/admin/intake/questions/{id}/publish" },
+    deprecateQuestion: { method: "POST", path: "/admin/intake/questions/{id}/deprecate" },
+
+    listQuestionnaires: { method: "GET", path: "/admin/intake/questionnaires" },
+    createQuestionnaire: { method: "POST", path: "/admin/intake/questionnaires" },
+    updateQuestionnaire: { method: "PATCH", path: "/admin/intake/questionnaires/{id}" },
+    newQuestionnaireVersion: { method: "POST", path: "/admin/intake/questionnaires/{id}/new-version" },
+    submitQuestionnaire: { method: "POST", path: "/admin/intake/questionnaires/{id}/submit" },
+    publishQuestionnaire: { method: "POST", path: "/admin/intake/questionnaires/{id}/publish" },
+    suspendQuestionnaire: { method: "POST", path: "/admin/intake/questionnaires/{id}/suspend" },
+    deprecateQuestionnaire: { method: "POST", path: "/admin/intake/questionnaires/{id}/deprecate" },
+
+    listRules: { method: "GET", path: "/admin/intake/rules" },
+    createRule: { method: "POST", path: "/admin/intake/rules" },
+    updateRule: { method: "PATCH", path: "/admin/intake/rules/{id}" },
+    newRuleVersion: { method: "POST", path: "/admin/intake/rules/{id}/new-version" },
+    previewRule: { method: "POST", path: "/admin/intake/rules/preview" },
+    submitRule: { method: "POST", path: "/admin/intake/rules/{id}/submit" },
+    publishRule: { method: "POST", path: "/admin/intake/rules/{id}/publish" },
+    suspendRule: { method: "POST", path: "/admin/intake/rules/{id}/suspend" },
+    deprecateRule: { method: "POST", path: "/admin/intake/rules/{id}/deprecate" },
+    archiveRule: { method: "POST", path: "/admin/intake/rules/{id}/archive" },
+  },
+
+  /** Phase 2: Clinical Specialist Review & Proposal Surface (Doctors / Pharmacists) */
+  intakeClinicalReview: {
+    queue: { method: "GET", path: "/clinical-review/intake/queue" },
+    approvedQuestions: { method: "GET", path: "/clinical-review/intake/approved-questions" },
+    proposeQuestion: { method: "POST", path: "/clinical-review/intake/proposals/questions" },
+    startReview: { method: "POST", path: "/clinical-review/intake/{entity_type}/{id}/start" },
+    decideReview: { method: "POST", path: "/clinical-review/intake/{entity_type}/{id}/decide" },
+  },
+
+  /** Phase 2: Consultation-Bound Data Sharing Governance, Clinical Summary & Adherence */
+  dataSharing: {
+    adminAudit: { method: "GET", path: "/admin/data-sharing/audit" },
+    caseState: { method: "GET", path: "/service-cases/{case_id}/data-sharing" },
+    caseIntakeSummary: { method: "GET", path: "/service-cases/{case_id}/data-sharing/intake-summary" },
+    createRequest: { method: "POST", path: "/service-cases/{case_id}/data-sharing/requests" },
+    readSharedData: { method: "GET", path: "/service-cases/{case_id}/data-sharing/shared/{data_type}" },
+    sharedAttachmentSignedUrl: {
+      method: "GET",
+      path: "/service-cases/{case_id}/data-sharing/shared/attachments/{attachment_id}/signed-url",
+    },
+    sharedAttachmentContent: {
+      method: "GET",
+      path: "/service-cases/{case_id}/data-sharing/shared/attachments/{attachment_id}/content",
+    },
+  },
 };
 
 /** Substitute `{param}` placeholders with concrete values. */

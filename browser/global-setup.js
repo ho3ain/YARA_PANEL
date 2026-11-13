@@ -12,6 +12,7 @@
  */
 const fs = require("node:fs");
 const path = require("node:path");
+const zlib = require("node:zlib");
 const { Client } = require("pg");
 const bcrypt = require("bcryptjs");
 
@@ -30,6 +31,180 @@ const API = process.env.E2E_API_URL ?? "http://127.0.0.1:3300";
 const PASSWORD = `Ops112!${Math.random().toString(36).slice(2, 10)}Aa`;
 const SUPPORT_ORG_ID = "b3a1d0c5-4e2f-4a97-8b6d-1c0f2e3a4b5c";
 const SALT = "14".repeat(16);
+
+const crcTable = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n += 1) {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) {
+      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+
+function pngChunk(type, data) {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length, 0);
+  const typeBuf = Buffer.from(type, "ascii");
+  const body = Buffer.concat([typeBuf, data]);
+  let crc = 0xffffffff;
+  for (let i = 0; i < body.length; i += 1) {
+    crc = crcTable[(crc ^ body[i]) & 0xff] ^ (crc >>> 8);
+  }
+  const crcBuf = Buffer.alloc(4);
+  crcBuf.writeUInt32BE((crc ^ 0xffffffff) >>> 0, 0);
+  return Buffer.concat([len, body, crcBuf]);
+}
+
+function makeUniquePng(seed) {
+  const w = 64;
+  const h = 48;
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2; // RGB
+  const rowSize = 1 + w * 3;
+  const raw = Buffer.alloc(rowSize * h);
+  const r = (seed * 53 + 29) % 251;
+  const g = (seed * 97 + 61) % 251;
+  const b = (seed * 149 + 113) % 251;
+  for (let y = 0; y < h; y += 1) {
+    const off = y * rowSize;
+    raw[off] = 0;
+    for (let x = 0; x < w; x += 1) {
+      raw[off + 1 + x * 3] = r;
+      raw[off + 2 + x * 3] = g;
+      raw[off + 3 + x * 3] = b;
+    }
+  }
+  const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  return Buffer.concat([
+    sig,
+    pngChunk("IHDR", ihdr),
+    pngChunk("IDAT", zlib.deflateSync(raw)),
+    pngChunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+let docSeq = 0;
+async function apiJson(pathname, { method = "GET", token, headers = {}, body } = {}) {
+  const res = await fetch(`${API}${pathname}`, {
+    method,
+    headers: {
+      ...(body !== undefined ? { "content-type": "application/json" } : {}),
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...headers,
+    },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+  const text = await res.text();
+  let json = null;
+  try {
+    json = text ? JSON.parse(text) : null;
+  } catch {
+    json = text;
+  }
+  if (!res.ok) {
+    throw new Error(`${method} ${pathname} -> ${res.status}: ${JSON.stringify(json)}`);
+  }
+  return json;
+}
+
+async function verifyProviderViaCanonicalHttp(c, { user, reviewerToken, firstName, lastName, licenseNumber }) {
+  await c.query(
+    `INSERT INTO auth.provider_registration_channels (user_id, provider_type, channel)
+     VALUES ($1, $2, 'panel')
+     ON CONFLICT (user_id) DO NOTHING`,
+    [user.user_id, user.role],
+  );
+  const { access_token: providerToken } = await apiJson("/auth/login", {
+    method: "POST",
+    body: { email: user.email, password: PASSWORD },
+  });
+  const init = await apiJson("/provider-registration/me", { method: "POST", token: providerToken, body: {} });
+  let version = init.version;
+  const applicationId = init.application_id;
+
+  const docIds = {};
+  for (const dim of ["identity", "credential"]) {
+    docSeq += 1;
+    const form = new FormData();
+    form.append("file", new Blob([makeUniquePng(docSeq + Date.now() % 1000)], { type: "image/png" }), `${dim}.png`);
+    const upRes = await fetch(`${API}/provider-registration/me/documents/${dim}`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${providerToken}`,
+        "if-match": String(version),
+      },
+      body: form,
+    });
+    const upJson = await upRes.json();
+    if (!upRes.ok) {
+      throw new Error(`Upload ${dim} failed (${upRes.status}): ${JSON.stringify(upJson)}`);
+    }
+    version = upJson.version;
+    docIds[dim] = upJson.document.document_id;
+  }
+
+  const draft = await apiJson("/provider-registration/me", {
+    method: "PATCH",
+    token: providerToken,
+    body: {
+      expected_version: version,
+      draft: {
+        first_name: firstName,
+        last_name: lastName,
+        license_number: licenseNumber,
+        claims: [
+          { dimension: "identity", value: `${firstName} ${lastName}`, document_ids: [docIds.identity] },
+          { dimension: "credential", value: licenseNumber, document_ids: [docIds.credential] },
+        ],
+      },
+    },
+  });
+  version = draft.version;
+
+  const submitted = await apiJson("/provider-registration/me/submit", {
+    method: "POST",
+    token: providerToken,
+    body: { expected_version: version },
+  });
+  version = submitted.version;
+
+  const underReview = await apiJson(`/admin/provider-reviews/${applicationId}/decisions`, {
+    method: "POST",
+    token: reviewerToken,
+    body: {
+      expected_version: version,
+      state: "UNDER_REVIEW",
+      reason: "Playwright canonical verification started",
+      evidence_source: "Playwright uploaded PNG identity and credential documents",
+    },
+  });
+  version = underReview.version;
+
+  const detail = await apiJson(`/admin/provider-reviews/${applicationId}`, { token: reviewerToken });
+  const validFrom = new Date(Date.now() - 60_000).toISOString();
+  await apiJson(`/admin/provider-reviews/${applicationId}/decisions`, {
+    method: "POST",
+    token: reviewerToken,
+    body: {
+      expected_version: version,
+      state: "APPROVED",
+      reason: "Playwright canonical verification approved",
+      evidence_source: "Playwright uploaded PNG identity and credential documents",
+      claim_decisions: (detail.claims || []).map((cl) => ({
+        claim_id: cl.claim_id,
+        expected_version: cl.version,
+        status: "verified",
+        valid_from: validFrom,
+      })),
+    },
+  });
+}
 
 /** Every created row id — persisted so the teardown deletes exactly this run's data. */
 const ids = {
@@ -186,8 +361,13 @@ async function main() {
     ).rows[0].id;
     ids.refills.push(refill);
 
-    // ---- doctor: one connected patient + one deliberately unconnected ----
+    // ---- doctor: profile + one connected patient + one deliberately unconnected ----
     const doctor = await seedUser(c, "doctor", "Niloofar");
+    await c.query(
+      `INSERT INTO user_profiles.doctors (user_id, first_name, last_name, license_number)
+       VALUES ($1, $2, 'Ops112', $3)`,
+      [doctor.user_id, doctor.firstName, `LIC-${RUN}-D`],
+    );
     const docPatient = await seedUser(c, "patient", "Hassan");
     const docPatientId = await seedPatientProfile(c, docPatient);
     const foreignPatient = await seedUser(c, "patient", "Bahram");
@@ -201,8 +381,32 @@ async function main() {
     ).rows[0].id;
     ids.connections.push(connection);
 
-    // ---- admin (role registry permissions; no membership needed) ----
+    // ---- admin & super_admin reviewer (canonical provider verification via real HTTP) ----
     const admin = await seedUser(c, "admin", "Omid");
+    const superReviewer = await seedUser(c, "super_admin", "Reviewer");
+    const { access_token: reviewerToken } = await apiJson("/auth/login", {
+      method: "POST",
+      body: { email: superReviewer.email, password: PASSWORD },
+    });
+    await apiJson("/admin/provider-reviews/policies", {
+      method: "POST",
+      token: reviewerToken,
+      body: { approval_reference: `Playwright governance seed ${RUN}` },
+    });
+    await verifyProviderViaCanonicalHttp(c, {
+      user: pharmacist,
+      reviewerToken,
+      firstName: pharmacist.firstName,
+      lastName: "Ops112",
+      licenseNumber: `LIC-${RUN}-P`,
+    });
+    await verifyProviderViaCanonicalHttp(c, {
+      user: doctor,
+      reviewerToken,
+      firstName: doctor.firstName,
+      lastName: "Ops112",
+      licenseNumber: `LIC-${RUN}-D`,
+    });
 
     fs.writeFileSync(
       ARTIFACT,

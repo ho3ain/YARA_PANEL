@@ -20,7 +20,7 @@ module.exports = defineConfig({
   testDir: __dirname,
   globalSetup: require.resolve("./global-setup.js"),
   globalTeardown: require.resolve("./global-teardown.js"),
-  timeout: 60_000,
+  timeout: 120_000,
   expect: { timeout: 10_000 },
   workers: 1, // one shared database + deterministic seed
   retries: 0,

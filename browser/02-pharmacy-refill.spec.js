@@ -19,7 +19,7 @@ test("FLOW B: pharmacist approves a pending refill and sees the refetched state"
     name: new RegExp(`درخواست تمدید #${refillId} — `),
   });
   await expect(card).toBeVisible();
-  await expect(card.getByText("PENDING", { exact: true })).toBeVisible();
+  await expect(card.getByText(/^(PENDING|در انتظار رسیدگی)$/)).toBeVisible();
 
   const approve = card.getByRole("button", { name: "تأیید", exact: true });
   await expect(approve).toBeVisible();
@@ -27,7 +27,7 @@ test("FLOW B: pharmacist approves a pending refill and sees the refetched state"
 
   // authoritative refetch: same card, new server status; the PENDING-only
   // تأیید action is withdrawn while رد stays (APPROVED→REJECTED is legal)
-  await expect(card.getByText("APPROVED", { exact: true })).toBeVisible();
+  await expect(card.getByText(/^(APPROVED|تأییدشده)$/)).toBeVisible();
   await expect(card.getByRole("button", { name: "تأیید", exact: true })).toBeHidden();
   await expect(card.getByRole("button", { name: "ثبت تحویل" })).toBeVisible();
 });

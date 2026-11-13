@@ -16,7 +16,7 @@ function actors() {
 async function login(page, actor) {
   await page.goto("/login");
   await page.getByLabel("ایمیل").fill(actor.email);
-  await page.getByLabel("رمز عبور").fill(actor.password);
+  await page.getByRole("textbox", { name: "رمز عبور" }).fill(actor.password);
   await page.getByRole("button", { name: "ورود" }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
 }

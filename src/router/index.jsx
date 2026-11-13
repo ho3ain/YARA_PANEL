@@ -50,6 +50,9 @@ import ProviderCatalogPage from "../pages/Admin/ProviderCatalogPage";
 import AdminVerificationQueuePage from "../pages/Admin/AdminVerificationQueuePage";
 import ConsultationLifecyclePage from "../pages/ConsultationLifecycle/ConsultationLifecyclePage";
 import ConsultationOperationsPage from "../pages/ConsultationOperations/ConsultationOperationsPage";
+import IntakeGovernancePage from "../pages/Admin/IntakeGovernancePage";
+import DataSharingAuditPage from "../pages/Admin/DataSharingAuditPage";
+import ClinicalIntakeReviewPage from "../pages/Provider/ClinicalIntakeReviewPage";
 
 import ForbiddenPage from "../pages/Errors/ForbiddenPage";
 import NotFoundPage from "../pages/Errors/NotFoundPage";
@@ -251,6 +254,26 @@ export default function AppRouter() {
           <Route path="/admin/provider-requirements" element={<RequireRole roles={["admin", "super_admin", "support"]}><RequirePermission codes={["provider.catalog.manage"]}><ProviderRequirementsPage /></RequirePermission></RequireRole>} />
           <Route path="/admin/provider-catalog" element={<RequireRole roles={["admin", "super_admin", "support"]}><RequirePermission codes={["provider.catalog.manage"]}><ProviderCatalogPage /></RequirePermission></RequireRole>} />
           <Route
+            path="/admin/intake-governance"
+            element={
+              <RequireRole roles={["admin", "super_admin"]}>
+                <RequirePermission codes={["intake.topic.manage"]}>
+                  <IntakeGovernancePage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/admin/data-sharing-audit"
+            element={
+              <RequireRole roles={["admin", "super_admin"]}>
+                <RequirePermission codes={["data_sharing.governance.read"]}>
+                  <DataSharingAuditPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+          <Route
             path="/admin/provider-reviews"
             element={
               <RequireRole roles={["admin","super_admin","support"]}>
@@ -411,6 +434,16 @@ export default function AppRouter() {
               </RequireRole>
             }
           />
+          <Route
+            path="/doctor/clinical-review"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.doctor.roles}>
+                <RequirePermission codes={["intake.clinical.review"]}>
+                  <ClinicalIntakeReviewPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
 
 
           {/* Pharmacy workspace — the workspace with real Phase-2 features */}
@@ -500,6 +533,16 @@ export default function AppRouter() {
             element={
               <RequireRole roles={WORKSPACE_BY_KEY.pharmacy.roles}>
                 <ConsultationLifecyclePage mode="pharmacy" />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/pharmacy/clinical-review"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.pharmacy.roles}>
+                <RequirePermission codes={["intake.clinical.review"]}>
+                  <ClinicalIntakeReviewPage />
+                </RequirePermission>
               </RequireRole>
             }
           />

@@ -27,7 +27,12 @@ module.exports = async function globalTeardown() {
       [`DELETE FROM connections WHERE id = ANY($1)`, ids.connections],
       [`DELETE FROM user_profiles.patients WHERE patient_id = ANY($1)`, ids.patients],
       [`DELETE FROM pharmacy.pharmacies WHERE pharmacy_id = ANY($1)`, ids.pharmacies],
-      [`DELETE FROM user_profiles.pharmacists WHERE pharmacist_id = ANY($1)`, ids.pharmacists],
+      [
+        `DELETE FROM user_profiles.pharmacists p
+         WHERE p.pharmacist_id = ANY($1)
+           AND NOT EXISTS (SELECT 1 FROM user_profiles.provider_applications pa WHERE pa.user_id = p.user_id)`,
+        ids.pharmacists,
+      ],
       [
         `DELETE FROM organization.organization_member WHERE organization_id = ANY($1) AND organization_id <> 'b3a1d0c5-4e2f-4a97-8b6d-1c0f2e3a4b5c'`,
         ids.orgs,
@@ -37,11 +42,27 @@ module.exports = async function globalTeardown() {
     ].map(([stmt, target]) => [stmt, one(target)])) {
       await c.query(stmt, target);
     }
-    // auth.users is self-referencing (users.invited_by) — cut that first
+    // auth.users is self-referencing (users.invited_by) — skip canonical provider-evidence accounts
+    await c.query(
+      `DELETE FROM auth.provider_registration_channels prc
+       WHERE prc.user_id = ANY($1::uuid[])
+         AND NOT EXISTS (SELECT 1 FROM user_profiles.provider_applications pa WHERE pa.user_id = prc.user_id)`,
+      [ids.users],
+    );
     await c.query(`UPDATE auth.users SET invited_by = NULL WHERE invited_by = ANY($1)`, [ids.users]);
     await c.query(`DELETE FROM organization.organization_member WHERE user_id = ANY($1)`, [ids.users]);
     await c.query(`DELETE FROM notification.notifications WHERE user_id = ANY($1)`, [ids.users]);
-    await c.query(`DELETE FROM auth.users WHERE user_id = ANY($1)`, [ids.users]);
+    await c.query(
+      `DELETE FROM auth.users u
+       WHERE u.user_id = ANY($1::uuid[])
+         AND NOT EXISTS (SELECT 1 FROM user_profiles.provider_applications pa WHERE pa.user_id = u.user_id)
+         AND NOT EXISTS (SELECT 1 FROM user_profiles.provider_reviews pr WHERE pr.reviewer_id = u.user_id)
+         AND NOT EXISTS (SELECT 1 FROM user_profiles.provider_claims pc WHERE pc.reviewed_by = u.user_id)
+         AND NOT EXISTS (SELECT 1 FROM user_profiles.provider_governance_policies pgp WHERE pgp.approved_by = u.user_id)
+         AND NOT EXISTS (SELECT 1 FROM intake.governance_events ge WHERE ge.actor_user_id = u.user_id)
+         AND NOT EXISTS (SELECT 1 FROM auth.provider_registration_channels prc WHERE prc.user_id = u.user_id)`,
+      [ids.users],
+    );
     fs.unlinkSync(ARTIFACT);
     process.stderr.write(`[ops112] cleaned run ${state.run}\n`);
   } finally {

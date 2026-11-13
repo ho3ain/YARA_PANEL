@@ -57,6 +57,7 @@ import {
   runLifecycleSweep,
   startLifecycleChat,
 } from "../../api/consultationLifecycleApi";
+import CaseClinicalSharingPanel from "../../components/consultation/CaseClinicalSharingPanel";
 
 const END_REASONS = [
   "ANSWERED",
@@ -437,6 +438,7 @@ export default function ConsultationLifecyclePage({ mode = "admin" }) {
               </Button>
             </Stack>
           </Paper>
+          <CaseClinicalSharingPanel caseId={endForm.caseId} />
         </>
       ) : (
         <>

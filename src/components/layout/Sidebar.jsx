@@ -82,12 +82,20 @@ const NAV_BY_WORKSPACE = {
       path: "/pharmacy/consultation-lifecycle",
       icon: <ForumIcon fontSize="small" />,
     },
+    {
+      label: "بازبینی بالینی شرح‌حال",
+      path: "/pharmacy/clinical-review",
+      permission: "intake.clinical.review",
+      icon: <FactCheckIcon fontSize="small" />,
+    },
   ],
   admin: [
     { label: "نقش‌های بازبینی حرفه‌ای", path: "/admin/provider-roles", superOnly: true, permission: "provider.delegation.manage", icon: <FactCheckIcon fontSize="small" /> },
     { label: "الزامات خدمات حرفه‌ای", path: "/admin/provider-requirements", permission: "provider.catalog.manage", icon: <FactCheckIcon fontSize="small" /> },
     { label: "کاتالوگ تخصص و صلاحیت", path: "/admin/provider-catalog", permission: "provider.catalog.manage", icon: <FactCheckIcon fontSize="small" /> },
     { label: "پرونده‌های حرفه‌ای", path: "/admin/provider-reviews", permission: "provider.review.read", icon: <FactCheckIcon fontSize="small" /> },
+    { label: "حاکمیت شرح‌حال و فرم‌ساز", path: "/admin/intake-governance", permission: "intake.topic.manage", icon: <FactCheckIcon fontSize="small" /> },
+    { label: "ممیزی اشتراک داده", path: "/admin/data-sharing-audit", permission: "data_sharing.governance.read", icon: <VerifiedIcon fontSize="small" /> },
     { label: "نمای کلی", path: "/admin", icon: <DashboardIcon fontSize="small" /> },
     { label: "کاربران", path: "/admin/users", icon: <PeopleIcon fontSize="small" /> },
     { label: "مقاله‌ها", path: "/admin/content", icon: <ArticleIcon fontSize="small" /> },
@@ -123,6 +131,12 @@ const NAV_BY_WORKSPACE = {
     { label: "فضای کاری پزشک", path: "/doctor", icon: <DashboardIcon fontSize="small" /> },
     { label: "بیماران من", path: "/doctor/patients", icon: <PeopleIcon fontSize="small" /> },
     { label: "گفتگوها", path: "/doctor/messages", icon: <ForumIcon fontSize="small" /> },
+    {
+      label: "بازبینی بالینی شرح‌حال",
+      path: "/doctor/clinical-review",
+      permission: "intake.clinical.review",
+      icon: <FactCheckIcon fontSize="small" />,
+    },
     { label: "پروفایل پزشک", path: "/doctor/profile", icon: <PersonIcon fontSize="small" /> },
   ],
 };

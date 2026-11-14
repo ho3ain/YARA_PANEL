@@ -21242,6 +21242,2077 @@ paths:
       summary: Inspect data sharing governance metadata, grants, and immutable access logs
       tags:
         - admin-data-sharing
+  /safety/pre-intake-guidance:
+    get:
+      operationId: SafetyController_getPreIntakeGuidance
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      summary: >-
+        Pre-Intake Safety control: 115 emergency warnings, Iran scope, conservative missing-data notice, and 7-control
+        lifecycle map
+      tags:
+        - safety
+  /safety/policy:
+    get:
+      operationId: SafetyController_getPolicy
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      summary: Active deterministic Phase 3 safety policy (Iran active jurisdiction, AI disabled)
+      tags:
+        - safety
+  /safety/evaluate:
+    post:
+      operationId: SafetyController_evaluate
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvaluateSafetyDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      summary: Run 7-layer deterministic safety evaluation and persist immutable SafetyAssessment
+      tags:
+        - safety
+  /safety/assessments/{assessmentId}:
+    get:
+      operationId: SafetyController_getAssessment
+      parameters:
+        - name: assessmentId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      summary: Fetch SafetyAssessment with 7-layer evaluation results (owner or authorized safety ops)
+      tags:
+        - safety
+  /safety/policies/history:
+    get:
+      operationId: SafetyController_listPolicyHistory
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/policies:
+    post:
+      operationId: SafetyController_updatePolicy
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSafetyPolicyDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/protocols:
+    get:
+      operationId: SafetyController_listProtocols
+      parameters:
+        - name: status
+          required: true
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+    post:
+      operationId: SafetyController_createProtocol
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSafetyProtocolDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/protocols/{protocolId}:
+    patch:
+      operationId: SafetyController_updateProtocol
+      parameters:
+        - name: protocolId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSafetyProtocolDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/protocols/{protocolId}/submit:
+    post:
+      operationId: SafetyController_submitProtocol
+      parameters:
+        - name: protocolId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/protocols/{protocolId}/claim-review:
+    post:
+      operationId: SafetyController_claimProtocolReview
+      parameters:
+        - name: protocolId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/protocols/{protocolId}/review-decision:
+    post:
+      operationId: SafetyController_decideProtocolReview
+      parameters:
+        - name: protocolId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SafetyGovernanceReviewDecisionDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/protocols/{protocolId}/publish:
+    post:
+      operationId: SafetyController_publishProtocol
+      parameters:
+        - name: protocolId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/rules:
+    get:
+      operationId: SafetyController_listRules
+      parameters:
+        - name: status
+          required: true
+          in: query
+          schema:
+            type: string
+        - name: layer
+          required: true
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+    post:
+      operationId: SafetyController_createRule
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSafetyRuleDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/rules/{ruleId}:
+    patch:
+      operationId: SafetyController_updateRule
+      parameters:
+        - name: ruleId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSafetyRuleDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/rules/{ruleId}/submit:
+    post:
+      operationId: SafetyController_submitRule
+      parameters:
+        - name: ruleId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/rules/{ruleId}/claim-review:
+    post:
+      operationId: SafetyController_claimRuleReview
+      parameters:
+        - name: ruleId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/rules/{ruleId}/review-decision:
+    post:
+      operationId: SafetyController_decideRuleReview
+      parameters:
+        - name: ruleId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SafetyGovernanceReviewDecisionDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/rules/{ruleId}/publish:
+    post:
+      operationId: SafetyController_publishRule
+      parameters:
+        - name: ruleId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/rules/{ruleId}/suspend:
+    post:
+      operationId: SafetyController_suspendRule
+      parameters:
+        - name: ruleId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SafetyGovernanceReasonDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/rules/validate:
+    post:
+      operationId: SafetyController_validateRule
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ValidateSafetyRuleDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/protocols/validate:
+    post:
+      operationId: SafetyController_validateProtocol
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ValidateSafetyProtocolDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/protocols/{protocolId}/deprecate:
+    post:
+      operationId: SafetyController_deprecateProtocol
+      parameters:
+        - name: protocolId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SafetyGovernanceReasonDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/protocols/{protocolId}/archive:
+    post:
+      operationId: SafetyController_archiveProtocol
+      parameters:
+        - name: protocolId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SafetyGovernanceReasonDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/rules/{ruleId}/deprecate:
+    post:
+      operationId: SafetyController_deprecateRule
+      parameters:
+        - name: ruleId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SafetyGovernanceReasonDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/rules/{ruleId}/archive:
+    post:
+      operationId: SafetyController_archiveRule
+      parameters:
+        - name: ruleId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SafetyGovernanceReasonDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/escalations/overdue:
+    get:
+      operationId: SafetyController_listOverdueEscalations
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/governance/review-due:
+    get:
+      operationId: SafetyController_listReviewDue
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/escalations:
+    get:
+      operationId: SafetyController_listEscalations
+      parameters:
+        - name: status
+          required: true
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/escalations/{escalationId}/claim:
+    post:
+      operationId: SafetyController_claimEscalation
+      parameters:
+        - name: escalationId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/escalations/{escalationId}/resolve:
+    post:
+      operationId: SafetyController_resolveEscalation
+      parameters:
+        - name: escalationId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveSafetyEscalationDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/incidents:
+    get:
+      operationId: SafetyController_listIncidents
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+    post:
+      operationId: SafetyController_createIncident
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSafetyIncidentDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/incidents/{incidentId}:
+    patch:
+      operationId: SafetyController_updateIncident
+      parameters:
+        - name: incidentId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSafetyIncidentDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /safety/incidents/report:
+    post:
+      operationId: SafetyController_reportSafetyComplaint
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportSafetyComplaintDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      summary: 'System-Level Safety: patient or provider reports safety complaint or high-risk breach'
+      tags:
+        - safety
+  /safety/sessions/{serviceCaseId}/deterioration:
+    post:
+      operationId: SafetyController_reportInSessionDeterioration
+      parameters:
+        - name: serviceCaseId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportInSessionDeteriorationDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      summary: 'In-Session Safety: report patient clinical deterioration during active ServiceCase and escalate immediately'
+      tags:
+        - safety
+  /safety/sessions/{serviceCaseId}/followups:
+    post:
+      operationId: SafetyController_createFollowup
+      parameters:
+        - name: serviceCaseId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSafetyFollowupDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      summary: 'Post-Consultation Safety: create safety warning & clinical follow-up plan for a ServiceCase'
+      tags:
+        - safety
+    get:
+      operationId: SafetyController_listSessionFollowups
+      parameters:
+        - name: serviceCaseId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      summary: 'Post-Consultation Safety: list follow-up & red-flag guidance entries for a ServiceCase'
+      tags:
+        - safety
+  /safety/followups:
+    get:
+      operationId: SafetyController_listOperationalFollowups
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      summary: 'Post-Consultation Safety: operational list of safety follow-ups and post-session alerts'
+      tags:
+        - safety
+  /safety/followups/{followupId}/respond:
+    post:
+      operationId: SafetyController_respondToFollowup
+      parameters:
+        - name: followupId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RespondSafetyFollowupDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      summary: 'Post-Consultation Safety: acknowledge follow-up guidance or escalate post-consultation deterioration'
+      tags:
+        - safety
+  /safety/governance-events:
+    get:
+      operationId: SafetyController_listGovernanceEvents
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - safety
+  /matching/providers/{providerUserId}/selection-eligibility:
+    get:
+      operationId: MatchingController_getProviderEligibility
+      parameters:
+        - name: providerUserId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      summary: Check Specific Provider eligibility & available slots (never bypasses Safety Gate)
+      tags:
+        - matching
+  /matching/providers/by-profile/{profileId}/eligibility:
+    get:
+      operationId: MatchingController_getProviderEligibilityByProfile
+      parameters:
+        - name: profileId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      summary: Check Specific Provider eligibility by PublicProfessional profile ID without leaking user_id
+      tags:
+        - matching
+  /matching/care-requests:
+    post:
+      operationId: MatchingController_createCareRequest
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCareRequestDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      summary: Create CareRequest (5 modes) and optionally run 7-layer Safety + 4-stage Matching
+      tags:
+        - matching
+    get:
+      operationId: MatchingController_listCareRequests
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/care-requests/{careRequestId}:
+    get:
+      operationId: MatchingController_getCareRequest
+      parameters:
+        - name: careRequestId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/care-requests/{careRequestId}/evaluate-and-match:
+    post:
+      operationId: MatchingController_evaluateAndMatch
+      parameters:
+        - name: careRequestId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvaluateCareRequestDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/care-requests/{careRequestId}/shortlist/select:
+    post:
+      operationId: MatchingController_selectShortlistCandidate
+      parameters:
+        - name: careRequestId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SelectShortlistCandidateDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/offers/{offerId}/patient-confirm:
+    post:
+      operationId: MatchingController_patientConfirmOffer
+      parameters:
+        - name: offerId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientConfirmOfferDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/care-requests/{careRequestId}/cancel:
+    post:
+      operationId: MatchingController_cancelCareRequest
+      parameters:
+        - name: careRequestId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelCareRequestDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/assignments/{assignmentId}/start-session:
+    post:
+      operationId: MatchingController_startCareSession
+      parameters:
+        - name: assignmentId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartCareSessionDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/care-requests/{careRequestId}/preferences:
+    patch:
+      operationId: MatchingController_updatePreferences
+      parameters:
+        - name: careRequestId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCareRequestPreferencesDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/care-requests/{careRequestId}/history:
+    get:
+      operationId: MatchingController_getHistory
+      parameters:
+        - name: careRequestId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/assignments/{assignmentId}/cancel:
+    post:
+      operationId: MatchingController_cancelAssignment
+      parameters:
+        - name: assignmentId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelAssignmentDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/providers/{providerUserId}/availability:
+    get:
+      operationId: MatchingController_getProviderAvailability
+      parameters:
+        - name: providerUserId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/ops/requests:
+    get:
+      operationId: MatchingController_listActiveRequests
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/provider/eligibility:
+    get:
+      operationId: MatchingController_getMyProviderEligibility
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/provider/operational-profile:
+    get:
+      operationId: MatchingController_getMyOperationalProfile
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+    put:
+      operationId: MatchingController_upsertMyOperationalProfile
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertOperationalProfileDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/provider/availability-windows:
+    put:
+      operationId: MatchingController_replaceWindows
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplaceAvailabilityWindowsDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/provider/slots:
+    post:
+      operationId: MatchingController_createSlots
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAvailabilitySlotsDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/provider/slots/{slotId}:
+    delete:
+      operationId: MatchingController_deleteSlot
+      parameters:
+        - name: slotId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/provider/offers:
+    get:
+      operationId: MatchingController_listProviderOffers
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/provider/offers/{offerId}/respond:
+    post:
+      operationId: MatchingController_providerRespondOffer
+      parameters:
+        - name: offerId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderRespondOfferDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/provider/assignments:
+    get:
+      operationId: MatchingController_listProviderAssignments
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/policies:
+    get:
+      operationId: MatchingController_listPolicies
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+    post:
+      operationId: MatchingController_updatePolicy
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMatchingPolicyDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/ops/requests/{careRequestId}/trace:
+    get:
+      operationId: MatchingController_getOpsTrace
+      parameters:
+        - name: careRequestId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/ops/offers/sweep-expired:
+    post:
+      operationId: MatchingController_sweepExpired
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/ops/outbox:
+    get:
+      operationId: MatchingController_listOutbox
+      parameters:
+        - name: limit
+          required: true
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
+  /matching/ops/outbox/dispatch:
+    post:
+      operationId: MatchingController_dispatchOutbox
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - matching
 info:
   title: Salamat API
   description: >-
@@ -27039,6 +29110,872 @@ components:
       properties:
         reason:
           type: string
+    SafetyAnswerSignalDto:
+      type: object
+      properties:
+        question_key:
+          type: string
+        answer_status:
+          type: string
+          enum:
+            - ANSWERED
+            - NONE_OF_THE_ABOVE
+            - UNKNOWN
+            - DECLINED
+            - DECLINED_TO_ANSWER
+            - NOT_ANSWERED
+            - INVALIDATED
+        value:
+          type: object
+        safety_critical:
+          type: boolean
+        required:
+          type: boolean
+      required:
+        - question_key
+        - answer_status
+    EvaluateSafetyDto:
+      type: object
+      properties:
+        care_request_id:
+          type: string
+        intake_session_id:
+          type: string
+        topic_id:
+          type: string
+        physical_country_code:
+          type: string
+          example: IR
+        provider_type_target:
+          type: string
+          enum:
+            - doctor
+            - pharmacist
+            - any_eligible
+        service_modality:
+          type: string
+          enum:
+            - text_consultation
+            - phone_consultation
+            - video_consultation
+            - in_person
+            - unsure
+        urgency_declared:
+          type: string
+          enum:
+            - routine
+            - urgent
+            - unsure
+            - emergency_flagged
+        emergency_red_flags:
+          type: array
+          items:
+            type: string
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/SafetyAnswerSignalDto'
+        medication_context_requested:
+          type: boolean
+        health_record_context_requested:
+          type: boolean
+        trigger_source:
+          type: string
+          enum:
+            - WIZARD_COMPATIBILITY
+            - INTAKE_SUBMIT
+            - CARE_REQUEST_SUBMIT
+            - ANSWER_RECONFIRMATION
+            - MANUAL_REEVALUATION
+      required:
+        - physical_country_code
+    UpdateSafetyPolicyDto:
+      type: object
+      properties:
+        config:
+          type: object
+      required:
+        - config
+    CreateSafetyProtocolDto:
+      type: object
+      properties:
+        protocol_key:
+          type: string
+        scenario_category:
+          type: string
+          enum:
+            - CARDIOPULMONARY_CHEST_PAIN
+            - NEUROLOGICAL_STROKE_SEIZURE
+            - ANAPHYLAXIS_AIRWAY
+            - BLEEDING_TRAUMA
+            - MENTAL_HEALTH_SELF_HARM
+            - PEDIATRIC_HIGH_RISK
+            - PREGNANCY_OBSTETRIC_RISK
+            - PREVENTIVE_DRUG_TOXICITY_OVERDOSE
+            - INFECTIOUS_SEPSIS_FEVER
+            - CHRONIC_DECOMPENSATION
+            - SENSITIVE_VULNERABLE_MINOR_REPRESENTATIVE
+            - OUT_OF_TELEMEDICINE_SCOPE
+        title_fa:
+          type: string
+        title_en:
+          type: string
+        description_fa:
+          type: string
+        description_en:
+          type: string
+        provider_type_scope:
+          type: string
+          enum:
+            - doctor
+            - pharmacist
+            - both
+        country_scope:
+          type: array
+          items:
+            type: string
+        default_routing_path:
+          type: string
+          enum:
+            - EMERGENCY
+            - URGENT_CLINICAL_REVIEW
+            - ROUTINE
+        escalation_policy:
+          type: object
+        emergency_notice_fa:
+          type: string
+        emergency_notice_en:
+          type: string
+        missing_answer_policy:
+          type: string
+          enum:
+            - CONSERVATIVE_HOLD
+            - RESTRICT_MODALITY
+            - REQUIRE_RECONFIRMATION
+            - ESCALATE_URGENT
+        is_template_only:
+          type: boolean
+        governance_blueprint:
+          type: object
+        change_summary:
+          type: string
+        clinical_source:
+          type: string
+        clinical_approver_name:
+          type: string
+        age_group_scope:
+          type: array
+          items:
+            type: string
+        service_type_scope:
+          type: array
+          items:
+            type: string
+        related_question_keys:
+          type: array
+          items:
+            type: string
+        trigger_definitions:
+          type: object
+        required_action:
+          type: string
+        user_guidance_fa:
+          type: string
+        user_guidance_en:
+          type: string
+        human_intervention_policy:
+          type: object
+        handoff_fields:
+          type: array
+          items:
+            type: string
+        followup_requirements:
+          type: object
+        legal_approval_status:
+          type: string
+        review_due_at:
+          type: string
+      required:
+        - protocol_key
+        - scenario_category
+        - title_fa
+        - title_en
+    UpdateSafetyProtocolDto:
+      type: object
+      properties:
+        title_fa:
+          type: string
+        title_en:
+          type: string
+        description_fa:
+          type: string
+        description_en:
+          type: string
+        provider_type_scope:
+          type: string
+          enum:
+            - doctor
+            - pharmacist
+            - both
+        country_scope:
+          type: array
+          items:
+            type: string
+        default_routing_path:
+          type: string
+          enum:
+            - EMERGENCY
+            - URGENT_CLINICAL_REVIEW
+            - ROUTINE
+        escalation_policy:
+          type: object
+        emergency_notice_fa:
+          type: string
+        emergency_notice_en:
+          type: string
+        is_template_only:
+          type: boolean
+        governance_blueprint:
+          type: object
+        change_summary:
+          type: string
+    SafetyGovernanceReviewDecisionDto:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum:
+            - APPROVE
+            - CHANGES_REQUESTED
+            - REJECT
+        notes:
+          type: string
+      required:
+        - decision
+        - notes
+    CreateSafetyRuleDto:
+      type: object
+      properties:
+        rule_key:
+          type: string
+        protocol_id:
+          type: string
+        scenario_category:
+          type: string
+          enum:
+            - CARDIOPULMONARY_CHEST_PAIN
+            - NEUROLOGICAL_STROKE_SEIZURE
+            - ANAPHYLAXIS_AIRWAY
+            - BLEEDING_TRAUMA
+            - MENTAL_HEALTH_SELF_HARM
+            - PEDIATRIC_HIGH_RISK
+            - PREGNANCY_OBSTETRIC_RISK
+            - PREVENTIVE_DRUG_TOXICITY_OVERDOSE
+            - INFECTIOUS_SEPSIS_FEVER
+            - CHRONIC_DECOMPENSATION
+            - SENSITIVE_VULNERABLE_MINOR_REPRESENTATIVE
+            - OUT_OF_TELEMEDICINE_SCOPE
+        safety_layer:
+          type: string
+          enum:
+            - L1_CRITICAL_RED_FLAG
+            - L2_SCOPE_JURISDICTION
+            - L3_CLINICAL_PROTOCOL
+            - L4_MISSING_CONTRADICTORY
+            - L5_MEDICATION_CONTRACT
+            - L6_CLINICAL_RECORD_CONTRACT
+            - L7_FINAL_DISPOSITION
+        rule_category:
+          type: string
+          enum:
+            - EMERGENCY_TRIGGER
+            - URGENT_REVIEW_TRIGGER
+            - MODALITY_RESTRICTION
+            - SCOPE_BOUNDARY
+            - MISSING_DATA_CONSERVATIVE
+            - MEDICATION_INTERACTION_CONTRACT
+            - RECORD_SIGNAL_CONTRACT
+            - CONTINUITY_GUARD
+        provider_type_scope:
+          type: string
+          enum:
+            - doctor
+            - pharmacist
+            - both
+        country_scope:
+          type: array
+          items:
+            type: string
+        topic_ids:
+          type: array
+          items:
+            type: string
+        priority:
+          type: number
+        title_fa:
+          type: string
+        title_en:
+          type: string
+        rationale:
+          type: string
+        condition_ast:
+          type: object
+        effect_payload:
+          type: object
+        routing_impact:
+          type: string
+          enum:
+            - EMERGENCY
+            - URGENT_CLINICAL_REVIEW
+            - ROUTINE
+            - FLAG_ONLY
+        is_template_only:
+          type: boolean
+        change_summary:
+          type: string
+        clinical_source:
+          type: string
+        clinical_approver_name:
+          type: string
+        age_group_scope:
+          type: array
+          items:
+            type: string
+        service_type_scope:
+          type: array
+          items:
+            type: string
+        required_action:
+          type: string
+        patient_guidance_fa:
+          type: string
+        patient_guidance_en:
+          type: string
+        human_intervention_policy:
+          type: object
+        review_due_at:
+          type: string
+      required:
+        - rule_key
+        - scenario_category
+        - safety_layer
+        - rule_category
+        - title_fa
+        - title_en
+        - condition_ast
+    UpdateSafetyRuleDto:
+      type: object
+      properties:
+        title_fa:
+          type: string
+        title_en:
+          type: string
+        rationale:
+          type: string
+        condition_ast:
+          type: object
+        effect_payload:
+          type: object
+        routing_impact:
+          type: string
+          enum:
+            - EMERGENCY
+            - URGENT_CLINICAL_REVIEW
+            - ROUTINE
+            - FLAG_ONLY
+        priority:
+          type: number
+        is_template_only:
+          type: boolean
+        change_summary:
+          type: string
+    SafetyGovernanceReasonDto:
+      type: object
+      properties:
+        reason:
+          type: string
+    ValidateSafetyRuleDto:
+      type: object
+      properties:
+        condition_ast:
+          type: object
+        safety_layer:
+          type: string
+          enum:
+            - L1_CRITICAL_RED_FLAG
+            - L2_SCOPE_JURISDICTION
+            - L3_CLINICAL_PROTOCOL
+            - L4_MISSING_CONTRADICTORY
+            - L5_MEDICATION_CONTRACT
+            - L6_CLINICAL_RECORD_CONTRACT
+            - L7_FINAL_DISPOSITION
+      required:
+        - condition_ast
+    ValidateSafetyProtocolDto:
+      type: object
+      properties:
+        scenario_category:
+          type: string
+          enum:
+            - CARDIOPULMONARY_CHEST_PAIN
+            - NEUROLOGICAL_STROKE_SEIZURE
+            - ANAPHYLAXIS_AIRWAY
+            - BLEEDING_TRAUMA
+            - MENTAL_HEALTH_SELF_HARM
+            - PEDIATRIC_HIGH_RISK
+            - PREGNANCY_OBSTETRIC_RISK
+            - PREVENTIVE_DRUG_TOXICITY_OVERDOSE
+            - INFECTIOUS_SEPSIS_FEVER
+            - CHRONIC_DECOMPENSATION
+            - SENSITIVE_VULNERABLE_MINOR_REPRESENTATIVE
+            - OUT_OF_TELEMEDICINE_SCOPE
+        governance_blueprint:
+          type: object
+        related_question_keys:
+          type: array
+          items:
+            type: string
+      required:
+        - scenario_category
+    ResolveSafetyEscalationDto:
+      type: object
+      properties:
+        action:
+          type: string
+          enum:
+            - CLEARED_FOR_MATCHING
+            - ESCALATED_EMERGENCY
+            - REFERRED_EXTERNAL
+            - CLOSED_WITHDRAWN
+        notes:
+          type: string
+      required:
+        - action
+        - notes
+    CreateSafetyIncidentDto:
+      type: object
+      properties:
+        escalation_id:
+          type: string
+        assessment_id:
+          type: string
+        care_request_id:
+          type: string
+        scenario_category:
+          type: string
+          enum:
+            - CARDIOPULMONARY_CHEST_PAIN
+            - NEUROLOGICAL_STROKE_SEIZURE
+            - ANAPHYLAXIS_AIRWAY
+            - BLEEDING_TRAUMA
+            - MENTAL_HEALTH_SELF_HARM
+            - PEDIATRIC_HIGH_RISK
+            - PREGNANCY_OBSTETRIC_RISK
+            - PREVENTIVE_DRUG_TOXICITY_OVERDOSE
+            - INFECTIOUS_SEPSIS_FEVER
+            - CHRONIC_DECOMPENSATION
+            - SENSITIVE_VULNERABLE_MINOR_REPRESENTATIVE
+            - OUT_OF_TELEMEDICINE_SCOPE
+        incident_type:
+          type: string
+          enum:
+            - CLINICAL_SAFETY_SIGNAL
+            - IN_SESSION_DETERIORATION
+            - SAFETY_COMPLAINT
+            - HIGH_RISK_BREACH
+            - POST_CONSULTATION_ALERT
+            - POLICY_OR_JURISDICTION_BREACH
+        service_case_id:
+          type: string
+        severity:
+          type: string
+          enum:
+            - CRITICAL
+            - HIGH
+            - MODERATE
+            - LOW
+        summary_non_phi:
+          type: string
+      required:
+        - severity
+        - summary_non_phi
+    UpdateSafetyIncidentDto:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - INVESTIGATING
+            - MITIGATED
+            - CLOSED
+        notes:
+          type: string
+      required:
+        - status
+    ReportSafetyComplaintDto:
+      type: object
+      properties:
+        care_request_id:
+          type: string
+        service_case_id:
+          type: string
+        incident_type:
+          type: string
+          enum:
+            - SAFETY_COMPLAINT
+            - HIGH_RISK_BREACH
+        severity:
+          type: string
+          enum:
+            - HIGH
+            - CRITICAL
+            - MODERATE
+        summary_non_phi:
+          type: string
+      required:
+        - incident_type
+        - severity
+        - summary_non_phi
+    ReportInSessionDeteriorationDto:
+      type: object
+      properties:
+        severity_level:
+          type: string
+          enum:
+            - EMERGENCY
+            - URGENT_CLINICAL_REVIEW
+        red_flags:
+          type: array
+          items:
+            type: string
+        non_phi_summary:
+          type: string
+      required:
+        - severity_level
+        - non_phi_summary
+    CreateSafetyFollowupDto:
+      type: object
+      properties:
+        followup_type:
+          type: string
+          enum:
+            - POST_CONSULTATION_GUIDANCE
+            - SAFETY_CHECK_IN
+            - INCIDENT_FOLLOWUP
+        warning_signs_fa:
+          type: string
+        warning_signs_en:
+          type: string
+        action_plan_fa:
+          type: string
+        due_at:
+          type: string
+      required:
+        - warning_signs_fa
+        - action_plan_fa
+    RespondSafetyFollowupDto:
+      type: object
+      properties:
+        action:
+          type: string
+          enum:
+            - ACKNOWLEDGE
+            - REPORT_DETERIORATION
+            - COMPLETE
+        notes:
+          type: string
+      required:
+        - action
+    CreateCareRequestDto:
+      type: object
+      properties:
+        request_mode:
+          type: string
+          enum:
+            - SMART_INSTANT
+            - SMART_SHORTLIST
+            - SPECIFIC_PROVIDER
+            - GUIDED_ROUTING
+            - CONTINUITY_OF_CARE
+        requested_provider_type:
+          type: string
+          enum:
+            - doctor
+            - pharmacist
+            - any_eligible
+        target_provider_user_id:
+          type: string
+        target_public_profile_id:
+          type: string
+        intake_session_id:
+          type: string
+        topic_id:
+          type: string
+        service_modality:
+          type: string
+          enum:
+            - text_consultation
+            - phone_consultation
+            - video_consultation
+            - in_person
+            - unsure
+          default: text_consultation
+        physical_country_code:
+          type: string
+          example: IR
+        physical_city:
+          type: string
+          description: Patient physical city for geography restriction (Stage 1)
+        preferred_language:
+          type: string
+          default: fa
+        required_language:
+          type: string
+          description: Mandatory language required by patient to communicate safely (enforced as Stage 1 Hard Filter)
+        patient_age_band:
+          type: string
+          enum:
+            - under_18
+            - 18_39
+            - 40_64
+            - 65_plus
+        required_specialty_key:
+          type: string
+        pre_intake_acknowledged:
+          type: boolean
+          description: Patient acknowledgment of Pre-Intake emergency 115 & Iran scope warning
+        urgency_declared:
+          type: string
+          enum:
+            - routine
+            - urgent
+            - unsure
+            - emergency_flagged
+          default: routine
+        patient_preferences:
+          type: object
+        emergency_red_flags:
+          type: array
+          items:
+            type: string
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/SafetyAnswerSignalDto'
+        preferred_slot_id:
+          type: string
+        auto_evaluate:
+          type: boolean
+        medication_context_requested:
+          type: boolean
+        health_record_context_requested:
+          type: boolean
+        idempotency_key:
+          type: string
+      required:
+        - request_mode
+        - physical_country_code
+    EvaluateCareRequestDto:
+      type: object
+      properties:
+        emergency_red_flags:
+          type: array
+          items:
+            type: string
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/SafetyAnswerSignalDto'
+        urgency_declared:
+          type: string
+          enum:
+            - routine
+            - urgent
+            - unsure
+            - emergency_flagged
+    SelectShortlistCandidateDto:
+      type: object
+      properties:
+        provider_user_id:
+          type: string
+        slot_id:
+          type: string
+      required:
+        - provider_user_id
+    PatientConfirmOfferDto:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum:
+            - CONFIRM
+            - DECLINE
+        reason:
+          type: string
+      required:
+        - decision
+    CancelCareRequestDto:
+      type: object
+      properties:
+        reason:
+          type: string
+    StartCareSessionDto:
+      type: object
+      properties:
+        payment_order_id:
+          type: string
+        acknowledge_data_sharing_scope:
+          type: boolean
+        data_sharing_confirmed:
+          type: boolean
+        require_payment_verification:
+          type: boolean
+    UpdateCareRequestPreferencesDto:
+      type: object
+      properties:
+        preferred_language:
+          type: string
+        required_language:
+          type: string
+        patient_age_band:
+          type: string
+          enum:
+            - under_18
+            - 18_39
+            - 40_64
+            - 65_plus
+        required_specialty_key:
+          type: string
+        patient_preferences:
+          type: object
+        preferred_slot_id:
+          type: string
+        physical_city:
+          type: string
+    CancelAssignmentDto:
+      type: object
+      properties:
+        reason:
+          type: string
+    UpsertOperationalProfileDto:
+      type: object
+      properties:
+        accepting_requests:
+          type: boolean
+        allowed_modalities:
+          type: array
+          items:
+            type: string
+        allowed_country_codes:
+          example:
+            - IR
+          type: array
+          items:
+            type: string
+        advisory_max_active_cases:
+          type: number
+        supported_age_bands:
+          type: array
+          items:
+            type: string
+        supported_languages:
+          type: array
+          items:
+            type: string
+        requires_verified_specialty_for_topics:
+          type: boolean
+        service_city:
+          type: string
+          description: Provider service city for geography restriction (Stage 1)
+        service_location_note:
+          type: string
+        allowed_service_type_keys:
+          type: array
+          items:
+            type: string
+      required:
+        - accepting_requests
+    AvailabilityWindowItemDto:
+      type: object
+      properties:
+        weekday:
+          type: number
+          minimum: 0
+          maximum: 6
+        start_minute:
+          type: number
+          minimum: 0
+          maximum: 1439
+        end_minute:
+          type: number
+          minimum: 1
+          maximum: 1440
+        modality:
+          type: string
+          default: any
+      required:
+        - weekday
+        - start_minute
+        - end_minute
+    ReplaceAvailabilityWindowsDto:
+      type: object
+      properties:
+        windows:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailabilityWindowItemDto'
+      required:
+        - windows
+    AvailabilitySlotItemDto:
+      type: object
+      properties:
+        modality:
+          type: string
+          default: text_consultation
+        starts_at:
+          type: string
+        ends_at:
+          type: string
+      required:
+        - starts_at
+        - ends_at
+    CreateAvailabilitySlotsDto:
+      type: object
+      properties:
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailabilitySlotItemDto'
+      required:
+        - slots
+    ProviderRespondOfferDto:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum:
+            - ACCEPT
+            - DECLINE
+        reason:
+          type: string
+      required:
+        - decision
+    UpdateMatchingPolicyDto:
+      type: object
+      properties:
+        provider_type:
+          type: string
+          enum:
+            - doctor
+            - pharmacist
+        country_code:
+          type: string
+          default: IR
+        config:
+          type: object
+      required:
+        - provider_type
+        - config
   responses:
     BadRequest:
       description: Bad request

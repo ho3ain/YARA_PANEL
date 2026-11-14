@@ -570,6 +570,99 @@ export const ENDPOINTS = {
       path: "/service-cases/{case_id}/data-sharing/shared/attachments/{attachment_id}/content",
     },
   },
+
+  /** Phase 3: Safety Engine Governance & Urgent Clinical Escalation Queue */
+  safety: {
+    preIntakeGuidance: { method: "GET", path: "/safety/pre-intake-guidance" },
+    policy: { method: "GET", path: "/safety/policy" },
+    policyHistory: { method: "GET", path: "/safety/policies/history" },
+    updatePolicy: { method: "POST", path: "/safety/policies" },
+
+    protocols: { method: "GET", path: "/safety/protocols" },
+    createProtocol: { method: "POST", path: "/safety/protocols" },
+    updateProtocol: { method: "PATCH", path: "/safety/protocols/{protocolId}" },
+    submitProtocol: { method: "POST", path: "/safety/protocols/{protocolId}/submit" },
+    claimProtocolReview: { method: "POST", path: "/safety/protocols/{protocolId}/claim-review" },
+    decideProtocolReview: { method: "POST", path: "/safety/protocols/{protocolId}/review-decision" },
+    publishProtocol: { method: "POST", path: "/safety/protocols/{protocolId}/publish" },
+
+    rules: { method: "GET", path: "/safety/rules" },
+    createRule: { method: "POST", path: "/safety/rules" },
+    updateRule: { method: "PATCH", path: "/safety/rules/{ruleId}" },
+    submitRule: { method: "POST", path: "/safety/rules/{ruleId}/submit" },
+    claimRuleReview: { method: "POST", path: "/safety/rules/{ruleId}/claim-review" },
+    decideRuleReview: { method: "POST", path: "/safety/rules/{ruleId}/review-decision" },
+    publishRule: { method: "POST", path: "/safety/rules/{ruleId}/publish" },
+    suspendRule: { method: "POST", path: "/safety/rules/{ruleId}/suspend" },
+    validateRule: { method: "POST", path: "/safety/rules/validate" },
+    validateProtocol: { method: "POST", path: "/safety/protocols/validate" },
+    deprecateProtocol: {
+      method: "POST",
+      path: "/safety/protocols/{protocolId}/deprecate",
+    },
+    archiveProtocol: {
+      method: "POST",
+      path: "/safety/protocols/{protocolId}/archive",
+    },
+    deprecateRule: { method: "POST", path: "/safety/rules/{ruleId}/deprecate" },
+    archiveRule: { method: "POST", path: "/safety/rules/{ruleId}/archive" },
+    overdueEscalations: { method: "GET", path: "/safety/escalations/overdue" },
+    reviewDueGovernance: { method: "GET", path: "/safety/governance/review-due" },
+
+    escalations: { method: "GET", path: "/safety/escalations" },
+    claimEscalation: { method: "POST", path: "/safety/escalations/{escalationId}/claim" },
+    resolveEscalation: { method: "POST", path: "/safety/escalations/{escalationId}/resolve" },
+
+    incidents: { method: "GET", path: "/safety/incidents" },
+    createIncident: { method: "POST", path: "/safety/incidents" },
+    reportComplaint: { method: "POST", path: "/safety/incidents/report" },
+    updateIncident: { method: "PATCH", path: "/safety/incidents/{incidentId}" },
+
+    reportInSessionDeterioration: {
+      method: "POST",
+      path: "/safety/sessions/{serviceCaseId}/deterioration",
+    },
+    createFollowup: {
+      method: "POST",
+      path: "/safety/sessions/{serviceCaseId}/followups",
+    },
+    listSessionFollowups: {
+      method: "GET",
+      path: "/safety/sessions/{serviceCaseId}/followups",
+    },
+    listFollowups: { method: "GET", path: "/safety/followups" },
+    respondFollowup: {
+      method: "POST",
+      path: "/safety/followups/{followupId}/respond",
+    },
+
+    governanceEvents: { method: "GET", path: "/safety/governance-events" },
+  },
+
+  /** Phase 3: Care Matching Engine Policies, Provider Availability & Ops Trace */
+  careMatching: {
+    policies: { method: "GET", path: "/matching/policies" },
+    updatePolicy: { method: "POST", path: "/matching/policies" },
+
+    careRequests: { method: "GET", path: "/matching/care-requests" },
+    careRequestDetail: { method: "GET", path: "/matching/care-requests/{careRequestId}" },
+    listActiveRequests: { method: "GET", path: "/matching/ops/requests" },
+    opsTrace: { method: "GET", path: "/matching/ops/requests/{careRequestId}/trace" },
+    sweepExpiredOffers: { method: "POST", path: "/matching/ops/offers/sweep-expired" },
+    listOutbox: { method: "GET", path: "/matching/ops/outbox" },
+    dispatchOutbox: { method: "POST", path: "/matching/ops/outbox/dispatch" },
+
+    providerEligibility: { method: "GET", path: "/matching/provider/eligibility" },
+    providerProfile: { method: "GET", path: "/matching/provider/operational-profile" },
+    upsertProviderProfile: { method: "PUT", path: "/matching/provider/operational-profile" },
+    replaceProviderWindows: { method: "PUT", path: "/matching/provider/availability-windows" },
+    createProviderSlots: { method: "POST", path: "/matching/provider/slots" },
+    deleteProviderSlot: { method: "DELETE", path: "/matching/provider/slots/{slotId}" },
+    providerOffers: { method: "GET", path: "/matching/provider/offers" },
+    respondProviderOffer: { method: "POST", path: "/matching/provider/offers/{offerId}/respond" },
+    providerAssignments: { method: "GET", path: "/matching/provider/assignments" },
+    startCareSession: { method: "POST", path: "/matching/assignments/{assignmentId}/start-session" },
+  },
 };
 
 /** Substitute `{param}` placeholders with concrete values. */

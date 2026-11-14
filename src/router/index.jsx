@@ -53,6 +53,9 @@ import ConsultationOperationsPage from "../pages/ConsultationOperations/Consulta
 import IntakeGovernancePage from "../pages/Admin/IntakeGovernancePage";
 import DataSharingAuditPage from "../pages/Admin/DataSharingAuditPage";
 import ClinicalIntakeReviewPage from "../pages/Provider/ClinicalIntakeReviewPage";
+import SafetyGovernancePage from "../pages/Admin/SafetyGovernancePage";
+import MatchingOperationsPage from "../pages/Admin/MatchingOperationsPage";
+import ProviderMatchingWorkspacePage from "../pages/Provider/ProviderMatchingWorkspacePage";
 
 import ForbiddenPage from "../pages/Errors/ForbiddenPage";
 import NotFoundPage from "../pages/Errors/NotFoundPage";
@@ -326,6 +329,26 @@ export default function AppRouter() {
               </RequireRole>
             }
           />
+          <Route
+            path="/admin/safety-governance"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["safety.governance.read"]}>
+                  <SafetyGovernancePage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/admin/matching-operations"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["matching.operations.read"]}>
+                  <MatchingOperationsPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
 
           <Route
             path="/support"
@@ -444,6 +467,16 @@ export default function AppRouter() {
               </RequireRole>
             }
           />
+          <Route
+            path="/doctor/matching-workspace"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.doctor.roles}>
+                <RequirePermission codes={["provider.matching.work"]}>
+                  <ProviderMatchingWorkspacePage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
 
 
           {/* Pharmacy workspace — the workspace with real Phase-2 features */}
@@ -542,6 +575,16 @@ export default function AppRouter() {
               <RequireRole roles={WORKSPACE_BY_KEY.pharmacy.roles}>
                 <RequirePermission codes={["intake.clinical.review"]}>
                   <ClinicalIntakeReviewPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/pharmacy/matching-workspace"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.pharmacy.roles}>
+                <RequirePermission codes={["provider.matching.work"]}>
+                  <ProviderMatchingWorkspacePage />
                 </RequirePermission>
               </RequireRole>
             }

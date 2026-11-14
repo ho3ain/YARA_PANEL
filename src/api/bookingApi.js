@@ -1,0 +1,127 @@
+import { ENDPOINTS } from "./endpoints";
+import { request } from "./http";
+
+const unwrap = (res) => res?.data ?? res;
+
+/** Phase 4: Scheduling, Booking & Finance API (PANEL ops surface). */
+export const bookingApi = {
+  // ── Patient / provider ──────────────────────────────────────────────
+  createHold: (data, idempotencyKey) =>
+    request(ENDPOINTS.booking.createHold, {
+      data,
+      headers: idempotencyKey
+        ? { "Idempotency-Key": idempotencyKey }
+        : undefined,
+    }).then(unwrap),
+  listMine: () => request(ENDPOINTS.booking.myBookings).then(unwrap),
+  listProviderMine: () =>
+    request(ENDPOINTS.booking.providerBookings).then(unwrap),
+  getBooking: (bookingId) =>
+    request(ENDPOINTS.booking.bookingDetail, {
+      params: { bookingId },
+    }).then(unwrap),
+  cancelBooking: (bookingId, data) =>
+    request(ENDPOINTS.booking.cancelBooking, {
+      params: { bookingId },
+      data,
+    }).then(unwrap),
+  rescheduleBooking: (bookingId, data) =>
+    request(ENDPOINTS.booking.rescheduleBooking, {
+      params: { bookingId },
+      data,
+    }).then(unwrap),
+  recordAttendance: (bookingId, data) =>
+    request(ENDPOINTS.booking.recordAttendance, {
+      params: { bookingId },
+      data,
+    }).then(unwrap),
+  initiatePayment: (bookingId, idempotencyKey) =>
+    request(ENDPOINTS.booking.initiatePayment, {
+      params: { bookingId },
+      data: {},
+      headers: { "Idempotency-Key": idempotencyKey },
+    }).then(unwrap),
+  verifyPayment: (bookingId, data) =>
+    request(ENDPOINTS.booking.verifyPayment, {
+      params: { bookingId },
+      data,
+    }).then(unwrap),
+  getBookingPayment: (bookingId) =>
+    request(ENDPOINTS.booking.bookingPayment, {
+      params: { bookingId },
+    }).then(unwrap),
+  requestRefund: (bookingId, data, idempotencyKey) =>
+    request(ENDPOINTS.booking.requestRefund, {
+      params: { bookingId },
+      data,
+      headers: idempotencyKey
+        ? { "Idempotency-Key": idempotencyKey }
+        : undefined,
+    }).then(unwrap),
+
+  // ── Scheduling ──────────────────────────────────────────────────────
+  listAvailability: (providerUserId, query) =>
+    request(ENDPOINTS.booking.providerAvailability, {
+      params: { providerUserId },
+      query,
+    }).then(unwrap),
+  generateSlots: (providerUserId, data) =>
+    request(ENDPOINTS.booking.generateSlots, {
+      params: { providerUserId },
+      data,
+    }).then(unwrap),
+  replaceExceptions: (providerUserId, data) =>
+    request(ENDPOINTS.booking.replaceExceptions, {
+      params: { providerUserId },
+      data,
+    }).then(unwrap),
+
+  // ── Ops ─────────────────────────────────────────────────────────────
+  listOpsBookings: (query) =>
+    request(ENDPOINTS.booking.opsBookings, { query }).then(unwrap),
+  listOpsPayouts: (query) =>
+    request(ENDPOINTS.booking.opsPayouts, { query }).then(unwrap),
+  processPayout: (payoutId) =>
+    request(ENDPOINTS.booking.processPayout, {
+      params: { payoutId },
+      data: {},
+    }).then(unwrap),
+  confirmPayout: (payoutId, data) =>
+    request(ENDPOINTS.booking.confirmPayout, {
+      params: { payoutId },
+      data,
+    }).then(unwrap),
+  releasePayoutHold: (payoutId, data) =>
+    request(ENDPOINTS.booking.releasePayoutHold, {
+      params: { payoutId },
+      data,
+    }).then(unwrap),
+  listCommissions: (query) =>
+    request(ENDPOINTS.booking.opsCommissions, { query }).then(unwrap),
+  listPolicies: (kind) =>
+    request(ENDPOINTS.booking.listPolicies, { params: { kind } }).then(unwrap),
+  createPolicyVersion: (kind, data) =>
+    request(ENDPOINTS.booking.createPolicyVersion, {
+      params: { kind },
+      data,
+    }).then(unwrap),
+  activatePolicy: (kind, version, data) =>
+    request(ENDPOINTS.booking.activatePolicy, {
+      params: { kind, version },
+      data,
+    }).then(unwrap),
+  ensurePayout: (bookingId) =>
+    request(ENDPOINTS.booking.ensurePayout, {
+      params: { bookingId },
+      data: {},
+    }).then(unwrap),
+  ensureCommission: (bookingId, data) =>
+    request(ENDPOINTS.booking.ensureCommission, {
+      params: { bookingId },
+      data,
+    }).then(unwrap),
+  expireHolds: () =>
+    request(ENDPOINTS.booking.expireHolds, { data: {} }).then(unwrap),
+  expireStalePayments: () =>
+    request(ENDPOINTS.booking.expireStalePayments, { data: {} }).then(unwrap),
+};

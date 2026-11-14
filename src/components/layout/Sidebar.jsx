@@ -23,6 +23,10 @@ import VerifiedIcon from "@mui/icons-material/Verified";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import ConnectWithoutContactIcon from "@mui/icons-material/ConnectWithoutContact";
 import BookmarkIcon from "@mui/icons-material/Bookmark";
+import EventIcon from "@mui/icons-material/Event";
+import PaymentsIcon from "@mui/icons-material/Payments";
+import ScheduleIcon from "@mui/icons-material/Schedule";
+import PolicyIcon from "@mui/icons-material/Policy";
 
 import { useAuth } from "../../context/AuthContext";
 import { workspacesForRole } from "../../auth/access";
@@ -104,6 +108,10 @@ const NAV_BY_WORKSPACE = {
     { label: "ممیزی اشتراک داده", path: "/admin/data-sharing-audit", permission: "data_sharing.governance.read", icon: <VerifiedIcon fontSize="small" /> },
     { label: "حاکمیت موتور ایمنی", path: "/admin/safety-governance", permission: "safety.governance.read", icon: <VerifiedIcon fontSize="small" /> },
     { label: "عملیات تطبیق بالینی", path: "/admin/matching-operations", permission: "matching.operations.read", icon: <ConnectWithoutContactIcon fontSize="small" /> },
+    { label: "عملیات رزرو", path: "/admin/booking-operations", permission: "booking.operations.read", icon: <EventIcon fontSize="small" /> },
+    { label: "امور مالی رزرو", path: "/admin/booking-finance", permission: "booking.operations.read", icon: <PaymentsIcon fontSize="small" /> },
+    { label: "زمان‌بندی و ظرفیت", path: "/admin/scheduling", permission: "booking.operations.read", icon: <ScheduleIcon fontSize="small" /> },
+    { label: "سیاست‌های رزرو", path: "/admin/booking-policies", permission: "booking.operations.read", icon: <PolicyIcon fontSize="small" /> },
     { label: "نمای کلی", path: "/admin", icon: <DashboardIcon fontSize="small" /> },
     { label: "کاربران", path: "/admin/users", icon: <PeopleIcon fontSize="small" /> },
     { label: "مقاله‌ها", path: "/admin/content", icon: <ArticleIcon fontSize="small" /> },

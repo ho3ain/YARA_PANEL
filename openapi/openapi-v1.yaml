@@ -23313,6 +23313,938 @@ paths:
         - bearer: []
       tags:
         - matching
+  /booking/holds:
+    post:
+      operationId: BookingController_createHold
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBookingHoldDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking
+  /booking/mine:
+    get:
+      operationId: BookingController_myBookings
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking
+  /booking/provider/mine:
+    get:
+      operationId: BookingController_providerBookings
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking
+  /booking/providers/{providerUserId}/availability:
+    get:
+      operationId: BookingController_availability
+      parameters:
+        - name: providerUserId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: from
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: to
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: service_type_key
+          required: false
+          in: query
+          schema:
+            default: text_consultation
+            type: string
+        - name: display_timezone
+          required: false
+          in: query
+          description: IANA timezone for display (defaults to provider timezone)
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking
+  /booking/providers/{providerUserId}/slots/generate:
+    post:
+      operationId: BookingController_generateSlots
+      parameters:
+        - name: providerUserId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateSlotsDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking
+  /booking/providers/{providerUserId}/exceptions:
+    post:
+      operationId: BookingController_replaceExceptions
+      parameters:
+        - name: providerUserId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplaceScheduleExceptionsDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking
+  /booking/{bookingId}:
+    get:
+      operationId: BookingController_getBooking
+      parameters:
+        - name: bookingId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking
+  /booking/{bookingId}/cancel:
+    post:
+      operationId: BookingController_cancel
+      parameters:
+        - name: bookingId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelBookingDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking
+  /booking/{bookingId}/reschedule:
+    post:
+      operationId: BookingController_reschedule
+      parameters:
+        - name: bookingId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RescheduleBookingDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking
+  /booking/{bookingId}/attendance:
+    post:
+      operationId: BookingController_recordAttendance
+      parameters:
+        - name: bookingId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordAttendanceDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking
+  /booking/{bookingId}/payment/initiate:
+    post:
+      operationId: BookingController_initiatePayment
+      parameters:
+        - name: bookingId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InitiateBookingPaymentDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking
+  /booking/{bookingId}/payment/verify:
+    post:
+      operationId: BookingController_verifyPayment
+      parameters:
+        - name: bookingId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyBookingPaymentDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking
+  /booking/{bookingId}/payment:
+    get:
+      operationId: BookingController_paymentForBooking
+      parameters:
+        - name: bookingId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking
+  /booking/{bookingId}/refund:
+    post:
+      operationId: BookingController_requestRefund
+      parameters:
+        - name: bookingId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestRefundDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking
+  /booking/ops/bookings:
+    get:
+      operationId: BookingOpsController_listBookings
+      parameters:
+        - name: status
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: provider_user_id
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: patient_user_id
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            default: 50
+            type: number
+        - name: offset
+          required: false
+          in: query
+          schema:
+            default: 0
+            type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking Operations
+  /booking/ops/payouts:
+    get:
+      operationId: BookingOpsController_listPayouts
+      parameters:
+        - name: status
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: provider_user_id
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: patient_user_id
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            default: 50
+            type: number
+        - name: offset
+          required: false
+          in: query
+          schema:
+            default: 0
+            type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking Operations
+  /booking/ops/payouts/{payoutId}/process:
+    post:
+      operationId: BookingOpsController_processPayout
+      parameters:
+        - name: payoutId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking Operations
+  /booking/ops/payouts/{payoutId}/confirm:
+    post:
+      operationId: BookingOpsController_confirmPayout
+      parameters:
+        - name: payoutId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmPayoutDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking Operations
+  /booking/ops/payouts/{payoutId}/release-hold:
+    post:
+      operationId: BookingOpsController_releasePayoutHold
+      parameters:
+        - name: payoutId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReleasePayoutHoldDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking Operations
+  /booking/ops/commissions:
+    get:
+      operationId: BookingOpsController_listCommissions
+      parameters:
+        - name: status
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: provider_user_id
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: patient_user_id
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            default: 50
+            type: number
+        - name: offset
+          required: false
+          in: query
+          schema:
+            default: 0
+            type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking Operations
+  /booking/ops/policies/{kind}:
+    get:
+      operationId: BookingOpsController_listPolicies
+      parameters:
+        - name: kind
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking Operations
+    post:
+      operationId: BookingOpsController_createPolicyVersion
+      parameters:
+        - name: kind
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePolicyVersionDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking Operations
+  /booking/ops/policies/{kind}/{version}/activate:
+    post:
+      operationId: BookingOpsController_activatePolicy
+      parameters:
+        - name: kind
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: version
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivatePolicyDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking Operations
+  /booking/ops/promotions:
+    post:
+      operationId: BookingOpsController_createPromotion
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePromotionDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking Operations
+  /booking/ops/bookings/{bookingId}/ensure-payout:
+    post:
+      operationId: BookingOpsController_ensurePayout
+      parameters:
+        - name: bookingId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking Operations
+  /booking/ops/bookings/{bookingId}/ensure-commission:
+    post:
+      operationId: BookingOpsController_ensureCommission
+      parameters:
+        - name: bookingId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking Operations
+  /booking/ops/bookings/expire-holds:
+    post:
+      operationId: BookingOpsController_expireHolds
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking Operations
+  /booking/ops/payments/expire-stale:
+    post:
+      operationId: BookingOpsController_expireStalePayments
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - Booking Operations
 info:
   title: Salamat API
   description: >-
@@ -29976,6 +30908,228 @@ components:
       required:
         - provider_type
         - config
+    CreateBookingHoldDto:
+      type: object
+      properties:
+        provider_user_id:
+          type: string
+        slot_id:
+          type: string
+        service_type_key:
+          type: string
+          default: text_consultation
+        idempotency_key:
+          type: string
+          description: Idempotency key (also accepted via Idempotency-Key header)
+      required:
+        - provider_user_id
+        - slot_id
+    GenerateSlotsDto:
+      type: object
+      properties:
+        from_date:
+          type: string
+          description: ISO date (YYYY-MM-DD) in the provider timezone
+        days:
+          type: number
+          default: 14
+          maximum: 60
+        service_type_key:
+          type: string
+          default: text_consultation
+    ScheduleExceptionItemDto:
+      type: object
+      properties:
+        exception_date:
+          type: string
+          example: '2026-12-01'
+        exception_type:
+          type: string
+          enum:
+            - HOLIDAY
+            - LEAVE
+            - UNAVAILABLE
+        reason:
+          type: string
+      required:
+        - exception_date
+    ReplaceScheduleExceptionsDto:
+      type: object
+      properties:
+        exceptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduleExceptionItemDto'
+      required:
+        - exceptions
+    CancelBookingDto:
+      type: object
+      properties:
+        reason:
+          type: string
+    RescheduleBookingDto:
+      type: object
+      properties:
+        new_slot_id:
+          type: string
+        reason:
+          type: string
+      required:
+        - new_slot_id
+    RecordAttendanceDto:
+      type: object
+      properties:
+        event_type:
+          type: string
+          enum:
+            - PATIENT_JOINED
+            - PROVIDER_JOINED
+            - PATIENT_NO_SHOW
+            - PROVIDER_NO_SHOW
+            - PATIENT_DELAYED
+            - PROVIDER_DELAYED
+            - CONNECTION_INTERRUPTED
+            - CONNECTION_RECOVERED
+        note:
+          type: string
+      required:
+        - event_type
+    InitiateBookingPaymentDto:
+      type: object
+      properties:
+        idempotency_key:
+          type: string
+          description: Idempotency key (also accepted via Idempotency-Key header)
+    VerifyBookingPaymentDto:
+      type: object
+      properties:
+        paymentReference:
+          type: string
+        authority:
+          type: string
+        status:
+          type: string
+        signature:
+          type: string
+        gatewayTimestamp:
+          type: string
+      required:
+        - paymentReference
+    RequestRefundDto:
+      type: object
+      properties:
+        amount_minor:
+          type: number
+        reason:
+          type: string
+        idempotency_key:
+          type: string
+          description: Idempotency key (also accepted via Idempotency-Key header)
+      required:
+        - amount_minor
+        - reason
+    ConfirmPayoutDto:
+      type: object
+      properties:
+        payment_reference:
+          type: string
+        reason:
+          type: string
+      required:
+        - payment_reference
+        - reason
+    ReleasePayoutHoldDto:
+      type: object
+      properties:
+        reason:
+          type: string
+      required:
+        - reason
+    CreatePolicyVersionDto:
+      type: object
+      properties:
+        version:
+          type: number
+        active:
+          type: boolean
+        change_reason:
+          type: string
+        config:
+          type: object
+        discount_bps:
+          type: number
+        stacking:
+          type: string
+          enum:
+            - none
+            - pro_first
+            - promotion_first
+        enabled:
+          type: boolean
+        cancellation_fee_minor:
+          type: number
+        free_cancellation_until_minutes:
+          type: number
+        refund_mode:
+          type: string
+          enum:
+            - full
+            - partial
+            - none
+        reschedule_allowed:
+          type: boolean
+        reschedule_until_minutes:
+          type: number
+        duration_minutes:
+          type: number
+        buffer_before_minutes:
+          type: number
+        buffer_after_minutes:
+          type: number
+        capacity:
+          type: number
+        hold_ttl_minutes:
+          type: number
+        payment_timing:
+          type: string
+          enum:
+            - prepayment
+            - postpayment
+            - deferred
+        service_type_id:
+          type: string
+      required:
+        - version
+    ActivatePolicyDto:
+      type: object
+      properties:
+        reason:
+          type: string
+      required:
+        - reason
+    CreatePromotionDto:
+      type: object
+      properties:
+        code:
+          type: string
+        promotion_type:
+          type: string
+          enum:
+            - PERCENTAGE
+            - FIXED_AMOUNT
+        value_bps:
+          type: number
+        amount_minor:
+          type: number
+        max_uses:
+          type: number
+        starts_at:
+          type: string
+        ends_at:
+          type: string
+      required:
+        - code
+        - promotion_type
   responses:
     BadRequest:
       description: Bad request

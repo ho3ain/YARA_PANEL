@@ -55,6 +55,10 @@ import DataSharingAuditPage from "../pages/Admin/DataSharingAuditPage";
 import ClinicalIntakeReviewPage from "../pages/Provider/ClinicalIntakeReviewPage";
 import SafetyGovernancePage from "../pages/Admin/SafetyGovernancePage";
 import MatchingOperationsPage from "../pages/Admin/MatchingOperationsPage";
+import BookingOperationsPage from "../pages/Admin/BookingOperationsPage";
+import BookingFinancePage from "../pages/Admin/BookingFinancePage";
+import SchedulingPage from "../pages/Admin/SchedulingPage";
+import BookingPolicyPage from "../pages/Admin/BookingPolicyPage";
 import ProviderMatchingWorkspacePage from "../pages/Provider/ProviderMatchingWorkspacePage";
 
 import ForbiddenPage from "../pages/Errors/ForbiddenPage";
@@ -345,6 +349,50 @@ export default function AppRouter() {
               <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
                 <RequirePermission codes={["matching.operations.read"]}>
                   <MatchingOperationsPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/booking-operations"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["booking.operations.read"]}>
+                  <BookingOperationsPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/booking-finance"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["booking.operations.read"]}>
+                  <BookingFinancePage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/scheduling"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["booking.operations.read"]}>
+                  <SchedulingPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/booking-policies"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["booking.operations.read"]}>
+                  <BookingPolicyPage />
                 </RequirePermission>
               </RequireRole>
             }

@@ -663,6 +663,38 @@ export const ENDPOINTS = {
     providerAssignments: { method: "GET", path: "/matching/provider/assignments" },
     startCareSession: { method: "POST", path: "/matching/assignments/{assignmentId}/start-session" },
   },
+
+  /** Phase 4: Scheduling, Booking & Finance */
+  booking: {
+    createHold: { method: "POST", path: "/booking/holds" },
+    myBookings: { method: "GET", path: "/booking/mine" },
+    providerBookings: { method: "GET", path: "/booking/provider/mine" },
+    bookingDetail: { method: "GET", path: "/booking/{bookingId}" },
+    cancelBooking: { method: "POST", path: "/booking/{bookingId}/cancel" },
+    rescheduleBooking: { method: "POST", path: "/booking/{bookingId}/reschedule" },
+    recordAttendance: { method: "POST", path: "/booking/{bookingId}/attendance" },
+    initiatePayment: { method: "POST", path: "/booking/{bookingId}/payment/initiate" },
+    verifyPayment: { method: "POST", path: "/booking/{bookingId}/payment/verify" },
+    bookingPayment: { method: "GET", path: "/booking/{bookingId}/payment" },
+    requestRefund: { method: "POST", path: "/booking/{bookingId}/refund" },
+    providerAvailability: { method: "GET", path: "/booking/providers/{providerUserId}/availability" },
+    generateSlots: { method: "POST", path: "/booking/providers/{providerUserId}/slots/generate" },
+    replaceExceptions: { method: "POST", path: "/booking/providers/{providerUserId}/exceptions" },
+
+    opsBookings: { method: "GET", path: "/booking/ops/bookings" },
+    opsPayouts: { method: "GET", path: "/booking/ops/payouts" },
+    processPayout: { method: "POST", path: "/booking/ops/payouts/{payoutId}/process" },
+    confirmPayout: { method: "POST", path: "/booking/ops/payouts/{payoutId}/confirm" },
+    releasePayoutHold: { method: "POST", path: "/booking/ops/payouts/{payoutId}/release-hold" },
+    opsCommissions: { method: "GET", path: "/booking/ops/commissions" },
+    listPolicies: { method: "GET", path: "/booking/ops/policies/{kind}" },
+    createPolicyVersion: { method: "POST", path: "/booking/ops/policies/{kind}" },
+    activatePolicy: { method: "POST", path: "/booking/ops/policies/{kind}/{version}/activate" },
+    ensurePayout: { method: "POST", path: "/booking/ops/bookings/{bookingId}/ensure-payout" },
+    ensureCommission: { method: "POST", path: "/booking/ops/bookings/{bookingId}/ensure-commission" },
+    expireHolds: { method: "POST", path: "/booking/ops/bookings/expire-holds" },
+    expireStalePayments: { method: "POST", path: "/booking/ops/payments/expire-stale" },
+  },
 };
 
 /** Substitute `{param}` placeholders with concrete values. */

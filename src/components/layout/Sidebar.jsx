@@ -135,6 +135,30 @@ const NAV_BY_WORKSPACE = {
       path: "/admin/operations",
       icon: <FactCheckIcon fontSize="small" />,
     },
+    {
+      label: "درخواست‌های ایجاد جامعه",
+      path: "/admin/community-applications",
+      permission: "community.governance.manage",
+      icon: <GroupWorkIcon fontSize="small" />,
+    },
+    {
+      label: "مدیریت جامعه‌ها",
+      path: "/admin/community-management",
+      permission: "community.governance.manage",
+      icon: <GroupWorkIcon fontSize="small" />,
+    },
+    {
+      label: "گزارش‌ها و تخلفات جامعه",
+      path: "/admin/community-reports",
+      permission: "community.governance.manage",
+      icon: <FactCheckIcon fontSize="small" />,
+    },
+    {
+      label: "حسابرسی و اعتراضات نظارت",
+      path: "/admin/community-moderation-audit",
+      permission: "community.governance.manage",
+      icon: <VerifiedIcon fontSize="small" />,
+    },
   ],
   support: [
     { label: "فضای کاری پشتیبانی", path: "/support", icon: <DashboardIcon fontSize="small" /> },

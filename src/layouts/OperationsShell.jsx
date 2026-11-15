@@ -82,6 +82,15 @@ export const SEGMENT_LABELS = {
   financial: "گزارش مالی",
   settlements: "تسویهها",
   policy: "سیاست",
+  "consultation-operations": "عملیات مشاوره",
+  "clinical-records": "پرونده‌های بالینی",
+  referrals: "ارجاعات بالینی",
+  "follow-ups": "پیگیری‌های بالینی",
+  "consultation-audit": "حسابرسی مشاوره",
+  "community-applications": "درخواست‌های ایجاد جامعه",
+  "community-management": "مدیریت جامعه‌ها",
+  "community-reports": "گزارش‌ها و تخلفات جامعه",
+  "community-moderation-audit": "حسابرسی و اعتراضات نظارت",
 };
 
 /**

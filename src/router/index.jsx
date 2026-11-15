@@ -64,6 +64,10 @@ import ClinicalRecordsPage from "../pages/Admin/ClinicalRecordsPage";
 import ReferralsPage from "../pages/Admin/ReferralsPage";
 import FollowUpsPage from "../pages/Admin/FollowUpsPage";
 import ConsultationAuditPage from "../pages/Admin/ConsultationAuditPage";
+import CommunityApplicationsPage from "../pages/Admin/CommunityApplicationsPage";
+import CommunityManagementPage from "../pages/Admin/CommunityManagementPage";
+import CommunityReportsPage from "../pages/Admin/CommunityReportsPage";
+import CommunityModerationAuditPage from "../pages/Admin/CommunityModerationAuditPage";
 import ProviderMatchingWorkspacePage from "../pages/Provider/ProviderMatchingWorkspacePage";
 
 import ForbiddenPage from "../pages/Errors/ForbiddenPage";
@@ -453,6 +457,50 @@ export default function AppRouter() {
               <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
                 <RequirePermission codes={["consultation.read"]}>
                   <ConsultationAuditPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/community-applications"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["community.admin"]}>
+                  <CommunityApplicationsPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/community-management"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["community.admin"]}>
+                  <CommunityManagementPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/community-reports"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["community.moderate", "community.admin"]}>
+                  <CommunityReportsPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/community-moderation-audit"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["community.admin"]}>
+                  <CommunityModerationAuditPage />
                 </RequirePermission>
               </RequireRole>
             }

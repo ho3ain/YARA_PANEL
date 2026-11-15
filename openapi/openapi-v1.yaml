@@ -24245,6 +24245,980 @@ paths:
         - bearer: []
       tags:
         - Booking Operations
+  /consultation/clinical-records:
+    post:
+      operationId: ConsultationController_createClinicalRecord
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateClinicalRecordDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/clinical-records/{recordId}:
+    get:
+      operationId: ConsultationController_getClinicalRecord
+      parameters:
+        - name: recordId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/clinical-records/{recordId}/versions:
+    get:
+      operationId: ConsultationController_listClinicalRecordVersions
+      parameters:
+        - name: recordId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/clinical-records/{recordId}/update:
+    post:
+      operationId: ConsultationController_updateClinicalRecord
+      parameters:
+        - name: recordId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateClinicalRecordDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/clinical-records/{recordId}/finalize:
+    post:
+      operationId: ConsultationController_finalizeClinicalRecord
+      parameters:
+        - name: recordId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/clinical-records/{recordId}/amend:
+    post:
+      operationId: ConsultationController_amendClinicalRecord
+      parameters:
+        - name: recordId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateClinicalRecordDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/clinical-records/{recordId}/findings:
+    post:
+      operationId: ConsultationController_createFinding
+      parameters:
+        - name: recordId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateClinicalFindingDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+    get:
+      operationId: ConsultationController_listFindings
+      parameters:
+        - name: recordId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/clinical-records/{recordId}/care-plans:
+    post:
+      operationId: ConsultationController_createCarePlanItem
+      parameters:
+        - name: recordId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCarePlanDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+    get:
+      operationId: ConsultationController_listCarePlanItems
+      parameters:
+        - name: recordId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/conversations/{conversationId}/messages:
+    post:
+      operationId: ConsultationController_sendMessage
+      parameters:
+        - name: conversationId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+    get:
+      operationId: ConsultationController_listMessages
+      parameters:
+        - name: conversationId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/conversations/{conversationId}/close:
+    post:
+      operationId: ConsultationController_closeConversation
+      parameters:
+        - name: conversationId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/messages/{messageId}/delivered:
+    post:
+      operationId: ConsultationController_markDelivered
+      parameters:
+        - name: messageId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/messages/{messageId}/read:
+    post:
+      operationId: ConsultationController_markRead
+      parameters:
+        - name: messageId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/calls:
+    post:
+      operationId: ConsultationController_createCall
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCallSessionDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/calls/{callId}/transition:
+    post:
+      operationId: ConsultationController_transitionCall
+      parameters:
+        - name: callId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/referrals:
+    post:
+      operationId: ConsultationController_createReferral
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReferralDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/referrals/{referralId}/transition:
+    post:
+      operationId: ConsultationController_transitionReferral
+      parameters:
+        - name: referralId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/follow-ups:
+    post:
+      operationId: ConsultationController_createFollowUp
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFollowUpDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/follow-ups/{followUpId}/transition:
+    post:
+      operationId: ConsultationController_transitionFollowUp
+      parameters:
+        - name: followUpId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/consents:
+    post:
+      operationId: ConsultationController_createConsent
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/consents/{consentId}/revoke:
+    post:
+      operationId: ConsultationController_revokeConsent
+      parameters:
+        - name: consentId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/sessions/{serviceCaseId}/start:
+    post:
+      operationId: ConsultationController_startSession
+      parameters:
+        - name: serviceCaseId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/sessions/{serviceCaseId}/end:
+    post:
+      operationId: ConsultationController_endSession
+      parameters:
+        - name: serviceCaseId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/sessions/{serviceCaseId}:
+    get:
+      operationId: ConsultationController_getSession
+      parameters:
+        - name: serviceCaseId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/attachments/upload:
+    post:
+      operationId: ConsultationController_uploadAttachment
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/attachments/{attachmentId}/signed-url:
+    get:
+      operationId: ConsultationController_getSignedUrl
+      parameters:
+        - name: attachmentId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/attachments/case/{caseId}:
+    get:
+      operationId: ConsultationController_listAttachments
+      parameters:
+        - name: caseId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/attachments/{attachmentId}/download:
+    get:
+      operationId: ConsultationController_downloadAttachment
+      parameters:
+        - name: attachmentId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: sig
+          required: true
+          in: query
+          schema:
+            type: string
+        - name: exp
+          required: true
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/sessions/{serviceCaseId}/attendance:
+    post:
+      operationId: ConsultationController_recordAttendance
+      parameters:
+        - name: serviceCaseId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/sessions/{serviceCaseId}/delay:
+    post:
+      operationId: ConsultationController_recordDelay
+      parameters:
+        - name: serviceCaseId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/sessions/{serviceCaseId}/interruption:
+    post:
+      operationId: ConsultationController_recordInterruption
+      parameters:
+        - name: serviceCaseId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/sessions/{serviceCaseId}/recovery:
+    post:
+      operationId: ConsultationController_recordRecovery
+      parameters:
+        - name: serviceCaseId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/journeys/{patientUserId}:
+    get:
+      operationId: ConsultationController_getJourney
+      parameters:
+        - name: patientUserId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
+  /consultation/journeys:
+    post:
+      operationId: ConsultationController_createJourney
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Consultation
 info:
   title: Salamat API
   description: >-
@@ -31130,6 +32104,30 @@ components:
       required:
         - code
         - promotion_type
+    CreateClinicalRecordDto:
+      type: object
+      properties: {}
+    UpdateClinicalRecordDto:
+      type: object
+      properties: {}
+    CreateClinicalFindingDto:
+      type: object
+      properties: {}
+    CreateCarePlanDto:
+      type: object
+      properties: {}
+    SendMessageDto:
+      type: object
+      properties: {}
+    CreateCallSessionDto:
+      type: object
+      properties: {}
+    CreateReferralDto:
+      type: object
+      properties: {}
+    CreateFollowUpDto:
+      type: object
+      properties: {}
   responses:
     BadRequest:
       description: Bad request

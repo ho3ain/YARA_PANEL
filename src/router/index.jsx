@@ -59,6 +59,11 @@ import BookingOperationsPage from "../pages/Admin/BookingOperationsPage";
 import BookingFinancePage from "../pages/Admin/BookingFinancePage";
 import SchedulingPage from "../pages/Admin/SchedulingPage";
 import BookingPolicyPage from "../pages/Admin/BookingPolicyPage";
+import Phase5ConsultationOperationsPage from "../pages/Admin/Phase5ConsultationOperationsPage";
+import ClinicalRecordsPage from "../pages/Admin/ClinicalRecordsPage";
+import ReferralsPage from "../pages/Admin/ReferralsPage";
+import FollowUpsPage from "../pages/Admin/FollowUpsPage";
+import ConsultationAuditPage from "../pages/Admin/ConsultationAuditPage";
 import ProviderMatchingWorkspacePage from "../pages/Provider/ProviderMatchingWorkspacePage";
 
 import ForbiddenPage from "../pages/Errors/ForbiddenPage";
@@ -393,6 +398,61 @@ export default function AppRouter() {
               <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
                 <RequirePermission codes={["booking.operations.read"]}>
                   <BookingPolicyPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/consultation-operations"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["consultation.read"]}>
+                  <Phase5ConsultationOperationsPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/clinical-records"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["clinical.read"]}>
+                  <ClinicalRecordsPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/referrals"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["consultation.read"]}>
+                  <ReferralsPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/follow-ups"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["consultation.read"]}>
+                  <FollowUpsPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/consultation-audit"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["consultation.read"]}>
+                  <ConsultationAuditPage />
                 </RequirePermission>
               </RequireRole>
             }

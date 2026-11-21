@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>راهنمای جامع و مرجع نهایی آزمون دستی پلتفرم سلامت یارا (YARA Care Matching & Consultation Platform)</title>
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --primary-light: #e0f2fe;
+      --secondary: #0d9488;
+      --secondary-dark: #0f766e;
+      --secondary-light: #ccfbf1;
+      --accent: #6366f1;
+      --accent-dark: #4338ca;
+      --accent-light: #e0e7ff;
+      --purple: #9333ea;
+      --purple-light: #f3e8ff;
+      --success: #10b981;
+      --success-dark: #047857;
+      --success-light: #d1fae5;
+      --warning: #f59e0b;
+      --warning-dark: #b45309;
+      --warning-light: #fef3c7;
+      --danger: #ef4444;
+      --danger-dark: #b91c1c;
+      --danger-light: #fee2e2;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
+      --border: #e2e8f0;
+      --border-focus: #94a3b8;
+      --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+      --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Vazirmatn', 'Shabnam', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.85;
+      padding: 0;
+      scroll-behavior: smooth;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #0b1120 0%, #0369a1 40%, #0d9488 80%, #4338ca 100%);
+      color: white;
+      padding: 3rem 2rem;
+      text-align: center;
+      position: relative;
+      box-shadow: var(--shadow-lg);
+      border-bottom: 4px solid var(--secondary);
+    }
+
+    .header h1 {
+      font-size: 2.2rem;
+      font-weight: 900;
+      margin-bottom: 0.75rem;
+      letter-spacing: -0.5px;
+    }
+
+    .header p {
+      font-size: 1.15rem;
+      opacity: 0.95;
+      max-width: 950px;
+      margin: 0 auto;
+      line-height: 1.9;
+    }
+
+    .header .meta-badges {
+      display: flex;
+      justify-content: center;
+      gap: 0.85rem;
+      margin-top: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .meta-badge {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(10px);
+      padding: 0.4rem 1rem;
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    /* Layout */
+    .container {
+      max-width: 1440px;
+      margin: 2.5rem auto;
+      padding: 0 1.5rem;
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 2.2rem;
+    }
+
+    @media (max-width: 1100px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        display: none;
+      }
+    }
+
+    /* Sidebar Navigation */
+    .sidebar {
+      background: var(--surface);
+      border-radius: 1.25rem;
+      padding: 1.75rem 1.25rem;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 1.5rem;
+      height: calc(100vh - 3rem);
+      overflow-y: auto;
+      border: 1px solid var(--border);
+    }
+
+    .sidebar h3 {
+      font-size: 1.15rem;
+      color: var(--primary-dark);
+      margin-bottom: 1.2rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 2px solid var(--primary-light);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .sidebar-category {
+      margin-bottom: 1.25rem;
+    }
+
+    .sidebar-category-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      font-weight: 800;
+      color: var(--text-light);
+      margin-bottom: 0.5rem;
+      padding: 0 0.5rem;
+    }
+
+    .sidebar ul {
+      list-style: none;
+    }
+
+    .sidebar li {
+      margin-bottom: 0.35rem;
+    }
+
+    .sidebar a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.55rem 0.85rem;
+      color: var(--text-muted);
+      text-decoration: none;
+      border-radius: 0.6rem;
+      font-size: 0.88rem;
+      transition: all 0.2s ease;
+    }
+
+    .sidebar a:hover, .sidebar a.active {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      font-weight: 700;
+      transform: translateX(-3px);
+    }
+
+    /* Main Content */
+    .content {
+      display: flex;
+      flex-direction: column;
+      gap: 2.5rem;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border-radius: 1.25rem;
+      padding: 2.25rem;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-size: 1.65rem;
+      font-weight: 900;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      margin-bottom: 1.75rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .section-title.app-title { color: #0284c7; border-color: #bae6fd; }
+    .section-title.panel-title { color: #0d9488; border-color: #99f6e4; }
+    .section-title.sync-title { color: #6366f1; border-color: #c7d2fe; }
+
+    /* Test Case Block */
+    .test-case {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      margin-bottom: 2.2rem;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.25s ease;
+    }
+
+    .test-case:hover {
+      border-color: var(--border-focus);
+      box-shadow: var(--shadow);
+    }
+
+    .test-header {
+      background: #f8fafc;
+      padding: 1.35rem 1.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .test-header h4 {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .test-header-badges {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.3rem 0.75rem;
+      border-radius: 0.5rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .badge-role { background: #e2e8f0; color: #334155; }
+    .badge-screen { background: #e0f2fe; color: #0369a1; }
+    .badge-sync { background: #fae8ff; color: #86198f; }
+    .badge-admin { background: #fee2e2; color: #991b1b; }
+    .badge-doctor { background: #d1fae5; color: #065f46; }
+    .badge-pharmacy { background: #fef3c7; color: #92400e; }
+    .badge-intake { background: #fce7f3; color: #9d174d; }
+    .badge-matching { background: #ffedd5; color: #9a3412; }
+
+    .test-body {
+      padding: 1.75rem;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.2rem;
+      margin-bottom: 1.75rem;
+      background: #f8fafc;
+      padding: 1.25rem;
+      border-radius: 0.75rem;
+      border: 1px solid #edf2f7;
+    }
+
+    .info-item {
+      font-size: 0.92rem;
+    }
+
+    .info-item strong {
+      display: block;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      margin-bottom: 0.25rem;
+    }
+
+    /* Steps */
+    .steps-container {
+      margin-bottom: 1.75rem;
+    }
+
+    .steps-container h5 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin-bottom: 1rem;
+      color: var(--primary-dark);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .step-list {
+      list-style: none;
+      counter-reset: step-counter;
+    }
+
+    .step-list li {
+      position: relative;
+      padding-right: 2.5rem;
+      margin-bottom: 1.15rem;
+      font-size: 0.98rem;
+    }
+
+    .step-list li::before {
+      counter-increment: step-counter;
+      content: counter(step-counter);
+      position: absolute;
+      right: 0;
+      top: 0.15rem;
+      width: 1.8rem;
+      height: 1.8rem;
+      background: var(--primary);
+      color: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+
+    .step-code {
+      background: #f1f5f9;
+      padding: 0.2rem 0.5rem;
+      border-radius: 0.35rem;
+      font-family: monospace;
+      color: #0f172a;
+      direction: ltr;
+      display: inline-block;
+      font-size: 0.92rem;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+    }
+
+    /* Checklist & Outcomes */
+    .checklist-block {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .checklist-block h6 {
+      font-size: 0.95rem;
+      font-weight: 800;
+      margin-bottom: 0.75rem;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .checklist-items {
+      list-style: none;
+    }
+
+    .checklist-items li {
+      position: relative;
+      padding-right: 1.8rem;
+      margin-bottom: 0.55rem;
+      font-size: 0.93rem;
+      color: var(--text-muted);
+    }
+
+    .checklist-items li::before {
+      content: "👁️";
+      position: absolute;
+      right: 0;
+      top: 0;
+      font-size: 0.95rem;
+    }
+
+    .expected-outcome {
+      background: var(--success-light);
+      border-right: 5px solid var(--success);
+      padding: 1.25rem 1.5rem;
+      border-radius: 0 0.75rem 0.75rem 0;
+      font-size: 0.95rem;
+      color: #065f46;
+      margin-top: 1.25rem;
+    }
+
+    .expected-outcome strong {
+      display: block;
+      color: #047857;
+      font-size: 1rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .sync-callout {
+      background: #faf5ff;
+      border-right: 5px solid #a855f7;
+      padding: 1.25rem 1.5rem;
+      border-radius: 0 0.75rem 0.75rem 0;
+      margin-top: 1.25rem;
+      font-size: 0.95rem;
+      color: #581c87;
+    }
+
+    .sync-callout strong {
+      display: block;
+      color: #7e22ce;
+      font-size: 1rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .rule-callout {
+      background: #fff1f2;
+      border-right: 5px solid #f43f5e;
+      padding: 1rem 1.25rem;
+      border-radius: 0 0.5rem 0.5rem 0;
+      margin-top: 1rem;
+      font-size: 0.92rem;
+      color: #9f1239;
+    }
+
+    /* Table */
+    .table-container {
+      overflow-x: auto;
+      margin: 1.5rem 0;
+      border-radius: 0.75rem;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: right;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      padding: 1rem 1.2rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: #f1f5f9;
+      color: var(--text-main);
+      font-weight: 800;
+    }
+
+    tr:hover {
+      background: #f8fafc;
+    }
+
+    /* Tip box */
+    .tip-box {
+      background: #fffbeb;
+      border-right: 5px solid #f59e0b;
+      padding: 1.25rem 1.5rem;
+      border-radius: 0 0.75rem 0.75rem 0;
+      font-size: 0.95rem;
+      color: #92400e;
+      margin-bottom: 1.75rem;
+    }
+
+    .tip-box strong {
+      color: #b45309;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <h1>📘 راهنمای جامع و عملیاتی آزمون دستی پلتفرم سلامت یارا</h1>
+    <p>مرجع نهایی تست دستی سناریوهای پلتفرم تطبیق مراقبت و دوراپزشکی (YARA Care Matching & Consultation Platform) به تفکیک صفحات اپلیکیشن موبایل، پنل وب متخصصین و ممیزی‌های همزمان دوطرفه (Real-time Cross-Testing)</p>
+    <div class="meta-badges">
+      <span class="meta-badge">نسخه سند: ۱.۰.۰ مرجع قطعی</span>
+      <span class="meta-badge">اسپرینت: Care Matching & Consultation</span>
+      <span class="meta-badge">مخازن: YARA_BACKEND / YARA_APP / YARA_PANEL</span>
+      <span class="meta-badge">امنیت: E2E Encrypted + Force RLS</span>
+    </div>
+  </header>
+
+  <!-- Container -->
+  <div class="container">
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <h3>فهرست سناریوهای آزمون</h3>
+
+      <div class="sidebar-category">
+        <div class="sidebar-category-title">پایگاه داده و حساب‌ها</div>
+        <ul>
+          <li><a href="#accounts-section">🔑 ماتریس حساب‌های کاربری</a></li>
+          <li><a href="#rules-section">⚖️ قواعد طلایی و Fail-Closed</a></li>
+        </ul>
+      </div>
+
+      <div class="sidebar-category">
+        <div class="sidebar-category-title">بخش ۱: اپلیکیشن موبایل (YARA_APP)</div>
+        <ul>
+          <li><a href="#app-auth">۱.۱ ورود پیامکی و پین کد</a></li>
+          <li><a href="#app-service-hub">۱.۲ هاب جامع خدمات و مراقبت</a></li>
+          <li><a href="#app-directory">۱.۳ دایرکتوری و پروفایل متخصص</a></li>
+          <li><a href="#app-matching">۱.۴ تطبیق هوشمند و رزرو نوبت</a></li>
+          <li><a href="#app-intake">۱.۵ ویزارد پذیرش و تریاژ Red Flag</a></li>
+          <li><a href="#app-consent">۱.۶ مرکز اشتراک داده و رضایت‌نامه‌ها</a></li>
+          <li><a href="#app-wallet">۱.۷ کیف‌پول، پلن‌ها و اشتراک Pro</a></li>
+          <li><a href="#app-chat">۱.۸ چت امن، وویس و پیوست قرنطینه</a></li>
+          <li><a href="#app-call">۱.۹ تماس صوتی و تصویری WebRTC</a></li>
+          <li><a href="#app-emr">۱.۱۰ پرونده EMR، ارجاع و پیگیری</a></li>
+          <li><a href="#app-today">۱.۱۱ هاب امروز و ثبت علائم حیاتی</a></li>
+          <li><a href="#app-circle">۱.۱۲ شبکه مراقبت و اتصال QR</a></li>
+          <li><a href="#app-community">۱.۱۳ انجمن‌های تخصصی سلامت</a></li>
+          <li><a href="#app-progress">۱.۱۴ گزارش‌ها و خروجی رسمی PDF</a></li>
+        </ul>
+      </div>
+
+      <div class="sidebar-category">
+        <div class="sidebar-category-title">بخش ۲: پنل وب (YARA_PANEL)</div>
+        <ul>
+          <li><a href="#panel-auth">۲.۱ لاگین و گیت‌های RBAC</a></li>
+          <li><a href="#panel-doctor-intake">۲.۲ کارتابل پزشک و تریاژ پذیرش</a></li>
+          <li><a href="#panel-doctor-emr">۲.۳ نگارش و نهایی‌سازی EMR</a></li>
+          <li><a href="#panel-matching-ws">۲.۴ میزکار پذیرش درخواست و اسلات‌ها</a></li>
+          <li><a href="#panel-pharmacy">۲.۵ صف نسخه‌ها و تمدید دارو</a></li>
+          <li><a href="#panel-support">۲.۶ مرکز پشتیبانی و تیکت‌ها</a></li>
+          <li><a href="#panel-admin-gov">۲.۷ حاکمیت پذیرش و ایمنی بالینی</a></li>
+          <li><a href="#panel-admin-ops">۲.۸ عملیات رزرو و تسویه‌حساب مالی</a></li>
+          <li><a href="#panel-admin-audit">۲.۹ مرکز حسابرسی امنیتی RLS</a></li>
+        </ul>
+      </div>
+
+      <div class="sidebar-category">
+        <div class="sidebar-category-title">بخش ۳: آزمون‌های همزمان (Cross-Testing)</div>
+        <ul>
+          <li><a href="#sync-lifecycle">۳.۱ چرخه سفارش تا پذیرش و کسر کیف‌پول</a></li>
+          <li><a href="#sync-chat-live">۳.۲ چت زنده، وویس و دوتیک خوانده‌شدن</a></li>
+          <li><a href="#sync-call-live">۳.۳ تماس تصویری دوطرفه WebRTC</a></li>
+          <li><a href="#sync-intake-triage">۳.۴ پذیرش بیمار و ارزیابی پزشک</a></li>
+          <li><a href="#sync-prescription-app">۳.۵ تجویز نسخه و همگام‌سازی جعبه دارو</a></li>
+          <li><a href="#sync-consent-revoke">۳.۶ اعطا و ابطال بلادرنگ دسترسی پرونده</a></li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="content">
+
+      <!-- Accounts Section -->
+      <section id="accounts-section" class="card">
+        <h2 class="section-title">🔑 جدول حساب‌های کاربری و شناسه‌های آزمون دستی</h2>
+        <div class="tip-box">
+          💡 <strong>راهنمای سریع لاگین:</strong> کلیه حساب‌های زیر با کلمه عبور <code>Password123!</code> و کد OTP ثابت تستی <code>123456</code> در پایگاه داده مقداردهی شده‌اند.
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>نقش (Role)</th>
+                <th>نام و عنوان</th>
+                <th>شناسه ورود (ایمیل)</th>
+                <th>شماره موبایل</th>
+                <th>کلمه عبور</th>
+                <th>کد OTP</th>
+                <th>شناسه یکتا (UUID)</th>
+                <th>سناریوی تست</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="badge badge-role">بیمار اصلی</span></td>
+                <td>علی محمدی</td>
+                <td><code>patient@yara.care</code></td>
+                <td><code>+989121111111</code></td>
+                <td><code>Password123!</code></td>
+                <td><code>123456</code></td>
+                <td><code>10000000-0000-0000-0000-000000000001</code></td>
+                <td>دارای پرونده مشاوره فعال ۱ و پرونده تکمیل‌شده ۲</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-role">بیمار جدید</span></td>
+                <td>سارا رضایی</td>
+                <td><code>patient2@yara.care</code></td>
+                <td><code>+989121111112</code></td>
+                <td><code>Password123!</code></td>
+                <td><code>123456</code></td>
+                <td><code>10000000-0000-0000-0000-000000000002</code></td>
+                <td>تست ویزارد پذیرش هوشمند، رزرو نوبت و درخواست تازه</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-doctor">پزشک متخصص قلب</span></td>
+                <td>دکتر رضا رضایی</td>
+                <td><code>dr.rezaei@yara.care</code></td>
+                <td><code>+989122222221</code></td>
+                <td><code>Password123!</code></td>
+                <td><code>123456</code></td>
+                <td><code>20000000-0000-0000-0000-000000000001</code></td>
+                <td>کارتابل ویزیت، چت امن، امضای الکترونیک EMR</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-doctor">پزشک مغز و اعصاب</span></td>
+                <td>دکتر مریم تهرانی</td>
+                <td><code>dr.tehrani@yara.care</code></td>
+                <td><code>+989122222222</code></td>
+                <td><code>Password123!</code></td>
+                <td><code>123456</code></td>
+                <td><code>20000000-0000-0000-0000-000000000002</code></td>
+                <td>ارجاعات پزشکی تخصصی (Referral) و پرونده‌های موازی</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-pharmacy">داروساز مسئول فنی</span></td>
+                <td>دکتر حسین کریمی</td>
+                <td><code>pharmacist@yara.care</code></td>
+                <td><code>+989123333331</code></td>
+                <td><code>Password123!</code></td>
+                <td><code>123456</code></td>
+                <td><code>30000000-0000-0000-0000-000000000001</code></td>
+                <td>صف نسخه‌ها، تمدید دارو (Refill)، قالب‌های آماده</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-admin">مدیر ارشد سامانه</span></td>
+                <td>مدیر ارشد سیستم</td>
+                <td><code>admin@yara.care</code></td>
+                <td><code>+989129999991</code></td>
+                <td><code>Password123!</code></td>
+                <td><code>123456</code></td>
+                <td><code>90000000-0000-0000-0000-000000000001</code></td>
+                <td>حاکمیت پذیرش، ممیزی RLS، عملیات مالی و تطبیق</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Rules Section -->
+      <section id="rules-section" class="card">
+        <h2 class="section-title">⚖️ سه قانون طلایی و موازین Fail-Closed در ارزیابی تست</h2>
+        <div class="info-grid">
+          <div class="info-item">
+            <strong>قانون اول: عدم جعل داده</strong>
+            هیچ قیمت، متن هشدار، متن رضایت‌نامه، اسکن بدافزار یا پیام چت نباید به صورت ساختگی (Hardcode) نمایش داده شود؛ همه چیز منوط به پاسخ دیتابیس است.
+          </div>
+          <div class="info-item">
+            <strong>قانون دوم: رفتار Fail-Closed</strong>
+            اگر قابلیتی هنوز توسط تیم حقوقی/تأمین‌کننده نهایی نشده است، دکمه به صورت محترمانه «غیرفعال / به زودی» با توضیح است و نباید خطای کرش بدهد.
+          </div>
+          <div class="info-item">
+            <strong>قانون سوم: ایزولاسیون کامل RLS</strong>
+            بیمار فقط به رکوردهای خودش دسترسی دارد؛ پزشک فقط پرونده‌های ارجاع‌شده به خودش را می‌بیند؛ تلاش برای دسترسی نامعتبر با ۴۰۳ بلاک می‌شود.
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================================= -->
+      <!-- SECTION 1: YARA_APP DETAILED TESTS -->
+      <!-- ========================================================================= -->
+      <section id="section-app" class="card">
+        <h2 class="section-title app-title">📱 بخش ۱: سناریوهای فوق‌دقیق اپلیکیشن موبایل (YARA_APP)</h2>
+
+        <!-- APP 1.1 -->
+        <div id="app-auth" class="test-case">
+          <div class="test-header">
+            <h4>📱 سناریو ۱.۱: احراز هویت با شماره موبایل، لاگین با OTP تستی و تنظیم پین ورود</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-screen">صفحه: LoginScreen & PinScreen</span>
+              <span class="badge badge-role">نقش: بیمار</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="info-grid">
+              <div class="info-item"><strong>مسیر صفحه:</strong> <code>/auth/login</code> و <code>/auth/pin</code></div>
+              <div class="info-item"><strong>شماره موبایل:</strong> <code>09121111111</code></div>
+              <div class="info-item"><strong>کد ورود تستی (OTP):</strong> <code>123456</code></div>
+              <div class="info-item"><strong>پین کد نمونه:</strong> <code>1234</code></div>
+            </div>
+
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li>اپلیکیشن را باز کرده و در صفحه ورود، فیلد شماره موبایل را انتخاب کنید.</li>
+                <li>شماره موبایل <span class="step-code">09121111111</span> را وارد کرده و دکمه <strong>«دریافت کد تأیید»</strong> را لمس کنید.</li>
+                <li>در صفحه ورود کد، کد ۶ رقمی <span class="step-code">123456</span> را وارد نمایید.</li>
+                <li>پس از ورود به صفحه اصلی، وارد تب <strong>پروفایل -> تنظیمات امنیتی</strong> شوید.</li>
+                <li>گزینه «قفل ورود با پین کد» را فعال کرده و پین ۴ رقمی <span class="step-code">1234</span> را وارد و تکرار کنید.</li>
+                <li>اپ را کامل ببندید و دوباره باز کنید؛ صفحه ورود پین ظاهر می‌شود. پین را وارد کرده و ورود موفق را بررسی کنید.</li>
+              </ol>
+            </div>
+
+            <div class="checklist-block">
+              <h6>موارد و المان‌هایی که باید در صفحه دیده شوند:</h6>
+              <ul class="checklist-items">
+                <li>نمایش پرچم ایران و پیش‌شماره +۹۸ در فیلد شماره موبایل.</li>
+                <li>تایمر شمارش معکوس ۲ دقیقه‌ای برای درخواست مجدد کد.</li>
+                <li>صفحه‌کلید امنیتی با اعداد فارسی و بازخورد لرزشی (Haptic Feedback) در صفحه PIN.</li>
+              </ul>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              توکن‌های JWT ذخیره شده، هویت بیمار تأیید و کاربر مستقیماً به صفحه اصلی (Today) با نام «علی محمدی» وارد می‌شود.
+            </div>
+          </div>
+        </div>
+
+        <!-- APP 1.2 -->
+        <div id="app-service-hub" class="test-case">
+          <div class="test-header">
+            <h4>📱 سناریو ۱.۲: هاب جامع خدمات و مراقبت (Care & Services Hub) و کاشی‌های سریع</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-screen">صفحه: ServiceHubScreen (تب پشتیبانی/خدمات)</span>
+              <span class="badge badge-role">نقش: بیمار</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="info-grid">
+              <div class="info-item"><strong>مسیر دسترسی:</strong> تب دوم نوار پایین («پشتیبانی و خدمات»)</div>
+              <div class="info-item"><strong>کاشی‌های عملیاتی:</strong> مشاوره داروساز، پیگیری درخواست‌ها، تمدید دارو، شبکه مراقبت، تیکت‌ها</div>
+            </div>
+
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li>تب دوم نوار پایین (آیکون هدست/خدمات) را لمس کنید تا هاب خدمات باز شود.</li>
+                <li>سربرگ صفحه را بررسی کنید: نشانگر وضعیت Pro، آیکون زنگوله اعلانات و آیکون پیگیری پرونده‌ها.</li>
+                <li>کاشی‌های عملیات سریع (Quick Actions) را بررسی کنید؛ حداکثر ۶ کاشی برجسته باید دیده شود.</li>
+                <li>روی کاشی «مشاوره با داروساز» تپ کنید تا وارد جریان درخواست مشاوره شوید.</li>
+                <li>کاشی «فروشگاه» و «رزرو پزشک» را لمس کنید و مشاهده کنید برچسب «غیرفعال / به زودی» با پیام محترمانه نمایش می‌یابد.</li>
+              </ol>
+            </div>
+
+            <div class="checklist-block">
+              <h6>موارد و المان‌هایی که باید در صفحه دیده شوند:</h6>
+              <ul class="checklist-items">
+                <li>نمایش بج تعداد پرونده‌های در انتظار پیگیری در هدر هاب.</li>
+                <li>کاشی‌های فعال با آیکون‌های رنگی و کاشی‌های در حال توسعه با استایل خاکستری مات (Disabled).</li>
+                <li>بخش پیشنهادهای هوشمند با دکمه‌های «رد کردن» و «یادآوری بعداً».</li>
+              </ul>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              صفحه بدون هیچ باگ یا لینک شکسته‌ای باز شده و هدایت به بخش‌های آماده بدون تأخیر انجام می‌شود.
+            </div>
+          </div>
+        </div>
+
+        <!-- APP 1.3 -->
+        <div id="app-directory" class="test-case">
+          <div class="test-header">
+            <h4>📱 سناریو ۱.۳: دایرکتوری متخصصین و مشاهده پروفایل عمومی پزشک</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-screen">صفحه: ProfessionalDirectoryScreen & PublicProfessionalScreen</span>
+              <span class="badge badge-doctor">پزشک هدف: دکتر رضا رضایی</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="info-grid">
+              <div class="info-item"><strong>مسیر صفحه:</strong> <code>/professionals/directory</code></div>
+              <div class="info-item"><strong>پزشک مورد جستجو:</strong> دکتر رضا رضایی (متخصص قلب و عروق)</div>
+            </div>
+
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li>از هاب خدمات، بخش دایرکتوری پزشکان را انتخاب کنید.</li>
+                <li>تخصص «قلب و عروق» را از فیلترهای بالا انتخاب کنید.</li>
+                <li>کارت دکتر رضا رضایی را لمس کرده و وارد پروفایل عمومی وی شوید.</li>
+                <li>بیوگرافی، شماره نظام پزشکی (۱۲۳۴۵۶)، آدرس مطب تهران و نشان «پزشک تأییدشده یارا» را بررسی کنید.</li>
+                <li>دکمه آبی <strong>«درخواست مشاوره آنلاین»</strong> را لمس کنید تا وارد فرآیند ویزارد پذیرش شوید.</li>
+              </ol>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              پروفایل عمومی منتشرشده با داده‌های معتبر پایگاه داده بدون نقص لود شده و دکمه شروع مشاوره کاربر را به مرحله بعد می‌برد.
+            </div>
+          </div>
+        </div>
+
+        <!-- APP 1.4 -->
+        <div id="app-intake" class="test-case">
+          <div class="test-header">
+            <h4>📱 سناریو ۱.۴: پرسشنامه پذیرش هوشمند (Dynamic Intake) و ارزیابی تریاژ پرچم قرمز (Red Flag)</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-intake">موتور تریاژ هوشمند</span>
+              <span class="badge badge-screen">صفحه: DynamicIntakeSessionScreen</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="info-grid">
+              <div class="info-item"><strong>مسیر صفحه:</strong> <code>/consultation/intake-wizard</code></div>
+              <div class="info-item"><strong>سناریوی Red Flag:</strong> درد شدید قفسه سینه همراه با تعریق سرد</div>
+            </div>
+
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li>در گام اول پذیرش، سوال «علت اصلی مراجعه» را روی <span class="step-code">درد ناگهانی قفسه سینه</span> قرار دهید.</li>
+                <li>در سوال بعد گزینه «تعریق سرد و انتشار درد به بازوی چپ» را تیک بزنید.</li>
+                <li>مشاهده کنید که سیستم فوراً هشدار پرچم قرمز (Red Flag Alert) با پیام «شرایط شما ممکن است اورژانسی باشد، لطفاً فوراً با اورژانس ۱۱۵ تماس بگیرید» را نمایش می‌دهد.</li>
+                <li>سپس برای ادامه مشاوره غیراورژانسی، شکایت را به <span class="step-code">تپش قلب و خستگی پس از فعالیت</span> تغییر دهید.</li>
+                <li>در گام پیوست مدارک، یک فایل تصویر نوار قلب یا آزمایش خون را از گالری بارگذاری کنید.</li>
+                <li>دکمه «تأیید و ارسال به پزشک» را بزنید.</li>
+              </ol>
+            </div>
+
+            <div class="rule-callout">
+              <strong>🚨 قانون بالینی پرچم قرمز (Red Flag Guard):</strong>
+              در صورت فعال‌سازی علائم حاد قلبی، سیستم موظف به نمایش هشدار ۱۱۵ است و این رویداد در جدول ممیزی لاگ می‌شود.
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              پاسخ‌های پذیرش ثبت شده، فایل ضمیمه در وضعیت امن قرنطینه (Quarantined) قرار می‌گیرد و پرونده با وضعیت <code>intake_completed</code> ایجاد می‌شود.
+            </div>
+          </div>
+        </div>
+
+        <!-- APP 1.5 -->
+        <div id="app-consent" class="test-case">
+          <div class="test-header">
+            <h4>📱 سناریو ۱.۵: مرکز اشتراک داده و مدیریت رضایت‌نامه‌ها (Data Sharing & Consent Center)</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-screen">صفحه: DataSharingCenterScreen</span>
+              <span class="badge badge-role">نقش: بیمار</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="info-grid">
+              <div class="info-item"><strong>مسیر دسترسی:</strong> پروفایل -> حریم خصوصی و اشتراک داده‌ها</div>
+              <div class="info-item"><strong>دسترسی‌های فعال:</strong> پرونده‌های EMR، سوابق دارویی، علائم حیاتی</div>
+            </div>
+
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li>وارد مرکز رضایت‌نامه‌های اشتراک داده شوید.</li>
+                <li>لیست پزشکان دارای مجوز دسترسی (دکتر رضا رضایی) را بررسی کنید.</li>
+                <li>روی دکمه «مدیریت دسترسی‌ها» تپ کرده و سوئیچ دسترسی به «سوابق دارویی» را غیرفعال کنید.</li>
+                <li>دکمه «ذخیره و ابطال رضایت‌نامه (Revoke Consent)» را لمس نمایید.</li>
+              </ol>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              رضایت‌نامه با نسخه جدید در دیتابیس ثبت شده و سطح دسترسی پزشک بلافاصله در لایه RLS محدود می‌گردد.
+            </div>
+          </div>
+        </div>
+
+        <!-- APP 1.6 -->
+        <div id="app-wallet" class="test-case">
+          <div class="test-header">
+            <h4>📱 سناریو ۱.۶: کیف‌پول مشاوره، کسر اعتبار و سهمیه پلن Pro</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-screen">صفحه: ConsultationWalletScreen & ConsultationPlansScreen</span>
+              <span class="badge badge-role">نقش: بیمار</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="info-grid">
+              <div class="info-item"><strong>مسیر صفحه:</strong> <code>/consultation/wallet</code></div>
+              <div class="info-item"><strong>قانون تراکنش مالی:</strong> کسر اعتبار فقط هنگام پذیرش قطعی متخصص (Atomic on Acceptance)</div>
+            </div>
+
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li>وارد صفحه کیف‌پول مشاوره شوید.</li>
+                <li>موجودی واقعی و تاریخچه تراکنش‌های اخیر را بررسی کنید (هیچ عدد ساختگی نباید باشد).</li>
+                <li>تب «پلن‌های اشتراک Pro» را باز کنید و ویژگی‌های دسترسی به مشاوره‌های دوره‌ای را مشاهده نمایید.</li>
+              </ol>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              مانده کیف‌پول با موجودی سرور همگام است و فرآیند ثبت قصد پرداخت (Checkout Intent) بدون خطا اجرا می‌شود.
+            </div>
+          </div>
+        </div>
+
+        <!-- APP 1.7 -->
+        <div id="app-chat" class="test-case">
+          <div class="test-header">
+            <h4>📱 سناریو ۱.۷: چت امن دوطرفه، ارسال وویس و نمایش پیوست پزشکی</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-screen">صفحه: ConsultationChatScreen & SecureFileViewerScreen</span>
+              <span class="badge badge-role">نقش: بیمار</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="info-grid">
+              <div class="info-item"><strong>مسیر صفحه:</strong> <code>/consultation/chat/40000000-0000-0000-0000-000000000001</code></div>
+              <div class="info-item"><strong>رمزنگاری:</strong> AES-256-GCM End-to-End</div>
+            </div>
+
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li>وارد چت پرونده فعال با دکتر رضا رضایی شوید.</li>
+                <li>پیام متنی: <span class="step-code">سلام آقای دکتر، داروها رو طبق دستور مصرف کردم.</span> را بفرستید.</li>
+                <li>دکمه میکروفون را ۵ ثانیه نگه داشته و پیام صوتی ضبط و ارسال کنید.</li>
+                <li>روی آیکون گیره ضمیمه تپ کرده و فایل عکس نوار قلب را بفرستید و باز شدن امن آن در نمایشگر فایل را بررسی کنید.</li>
+              </ol>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              پیام‌ها با تک‌تیک تحویل و دوتیک خوانده‌شدن نمایش یافته و پلیر وویس بدون تاخیر صدا را پخش می‌کند.
+            </div>
+          </div>
+        </div>
+
+        <!-- APP 1.8 -->
+        <div id="app-call" class="test-case">
+          <div class="test-header">
+            <h4>📱 سناریو ۱.۸: تماس صوتی و تصویری امن WebRTC</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-screen">صفحه: CallScreen</span>
+              <span class="badge badge-role">نقش: بیمار</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li>در هدر چت مشاوره، روی دکمه «تماس تصویری امن» تپ کنید.</li>
+                <li>دسترسی‌های دوربین و میکروفون را تأیید کنید.</li>
+                <li>مشاهده کنید اتاق تماس از حالت <code>PREPARING</code> به <code>READY</code> و <code>ACTIVE</code> تبدیل می‌شود.</li>
+                <li>دکمه‌های قطع میکروفون (Mute)، تعویض دوربین و قطع تماس را تست کنید.</li>
+              </ol>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              ارتباط صوتی/تصویری همتا به همتا با موفقیت برقرار شده و زمان تماس در بالای صفحه شمارش می‌شود.
+            </div>
+          </div>
+        </div>
+
+        <!-- APP 1.9 -->
+        <div id="app-emr" class="test-case">
+          <div class="test-header">
+            <h4>📱 سناریو ۱.۹: پرونده الکترونیک سلامت (EMR)، ارجاع و برنامه پیگیری</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-screen">صفحه: ClinicalRecordScreen & ReferralScreen</span>
+              <span class="badge badge-role">نقش: بیمار</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li>از لیست مشاوره‌ها، پرونده شماره ۲ (چکاپ سالیانه) را باز کنید.</li>
+                <li>دکمه <strong>«مشاهده گزارش بالینی و دستورات پزشک (EMR)»</strong> را بزنید.</li>
+                <li>بخش‌های ارزیابی تشخیصی، یافته‌ها، برنامه‌های درمانی و ارجاع تخصصی به مغز و اعصاب را مرور کنید.</li>
+              </ol>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              گزارش نهایی پزشک با ساختار استاندارد EMR، تاریخ شمسی و امضای الکترونیک غیرقابل دستکاری نمایش می‌یابد.
+            </div>
+          </div>
+        </div>
+
+        <!-- APP 1.10 -->
+        <div id="app-today" class="test-case">
+          <div class="test-header">
+            <h4>📱 سناریو ۱.۱۰: هاب روزانه — ثبت مصرف دارو، فشار خون و پیگیری روتین</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-screen">صفحه: TodayScreen & MeasurementEntryScreen</span>
+              <span class="badge badge-role">نقش: بیمار</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li>در هاب «امروز»، دکمه تیک سبز داروی «متورال ۵۰» را لمس کنید.</li>
+                <li>روی دکمه «+» تپ کرده و فشار خون ۱۲۰/۸۰ و ضربان ۷۴ را ذخیره کنید.</li>
+                <li>نوار درصد پایبندی روزانه (Adherence) را چک کنید که به ۱۰۰٪ برسد.</li>
+              </ol>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              لاگ‌ها در دیتابیس ثبت و انیمیشن موفقیت و فیدبک لمسی اجرا می‌شود.
+            </div>
+          </div>
+        </div>
+
+        <!-- APP 1.11 -->
+        <div id="app-circle" class="test-case">
+          <div class="test-header">
+            <h4>📱 سناریو ۱.۱۱: شبکه مراقبت (Care Circle) — اتصال با QR و تعریف وظیفه مراقبتی</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-screen">صفحه: CareNetworkHomeScreen & CareTaskCreateScreen</span>
+              <span class="badge badge-role">نقش: بیمار / مراقب</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li>وارد بخش «شبکه مراقبت» شوید و دکمه «نمایش کد QR من» را باز کنید.</li>
+                <li>به بخش وظایف مراقبتی بروید و دکمه «تعریف وظیفه جدید» را بزنید.</li>
+                <li>عنوان: <span class="step-code">خرید دستگاه تست قند خون</span> را ثبت و به مراقب تخصیص دهید.</li>
+              </ol>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              وظیفه در لیست مشترک ثبت شده و اعلان برای مراقب ارسال می‌شود.
+            </div>
+          </div>
+        </div>
+
+        <!-- APP 1.12 -->
+        <div id="app-community" class="test-case">
+          <div class="test-header">
+            <h4>📱 سناریو ۱.۱۲: انجمن‌های سلامت — عضویت، ارسال پرسش و تعامل با کامنت‌ها</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-screen">صفحه: CommunityDetailScreen & CreatePostScreen</span>
+              <span class="badge badge-role">نقش: بیمار</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li>وارد انجمن سلامت قلب و عروق یارا شوید.</li>
+                <li>دکمه «ارسال پست» را بزنید و نوع را «پرسش جامعه (COMMUNITY_QA)» بگذارید.</li>
+                <li>عنوان: <span class="step-code">بهترین ساعت مصرف قرص آتورواستاتین</span> را منتشر کنید.</li>
+              </ol>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              پست در فید انجمن اضافه شده و قابلیت درج دیدگاه فعال می‌گردد.
+            </div>
+          </div>
+        </div>
+
+        <!-- APP 1.13 -->
+        <div id="app-progress" class="test-case">
+          <div class="test-header">
+            <h4>📱 سناریو ۱.۱۳: تحلیل پیشرفت، پالت‌های کوررنگی (CVD) و صدور PDF</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-screen">صفحه: ProgressScreen & ProgressExportPdfScreen</span>
+              <span class="badge badge-role">نقش: بیمار</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li>وارد تب «روند و گزارش‌ها» شوید و بازه ۳۰ روزه را انتخاب کنید.</li>
+                <li>از تنظیمات نمودار، پالت رنگی ویژه کوررنگی را فعال نمایید.</li>
+                <li>دکمه «صدور خروجی PDF جهت ارائه به پزشک» را لمس و فایل نهایی را دریافت کنید.</li>
+              </ol>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              سند رسمی PDF با هدر یارا، جداول شاخص‌های سلامت و نمودارها تولید می‌شود.
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ========================================================================= -->
+      <!-- SECTION 2: YARA_PANEL DETAILED TESTS -->
+      <!-- ========================================================================= -->
+      <section id="section-panel" class="card">
+        <h2 class="section-title panel-title">💻 بخش ۲: سناریوهای فوق‌دقیق پنل وب متخصصین و ادمین (YARA_PANEL)</h2>
+
+        <!-- PANEL 2.1 -->
+        <div id="panel-auth" class="test-case">
+          <div class="test-header">
+            <h4>💻 سناریو ۲.۱: ورود پزشک و اعتبارسنجی گیت‌های امنیتی روتر (RBAC Guards)</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-screen">صفحه: LoginPage & ForbiddenPage</span>
+              <span class="badge badge-doctor">نقش: پزشک متخصص</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="info-grid">
+              <div class="info-item"><strong>آدرس پنل:</strong> <code>http://localhost:5173/login</code></div>
+              <div class="info-item"><strong>ایمیل:</strong> <code>dr.rezaei@yara.care</code> / رمز: <code>Password123!</code></div>
+            </div>
+
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li>در مرورگر به آدرس <span class="step-code">http://localhost:5173/login</span> بروید.</li>
+                <li>با حساب پزشک لاگین کنید و هدایت خودکار به داشبورد پزشک (<span class="step-code">/doctor/dashboard</span>) را بررسی نمایید.</li>
+                <li>در آدرس‌بار، آدرس <span class="step-code">/admin/audit-center</span> را تایپ کنید؛ باید خطای ۴۰۳ (عدم دسترسی) ظاهر شود.</li>
+              </ol>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              پزشک فقط به ماژول‌های مجاز دسترسی دارد و از نفوذ به بخش‌های ادمین جلوگیری می‌شود.
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 2.2 -->
+        <div id="panel-doctor-intake" class="test-case">
+          <div class="test-header">
+            <h4>💻 سناریو ۲.۲: کارتابل بیماران و بررسی پاسخ‌های پذیرش بالینی (Clinical Intake Review)</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-screen">صفحه: DoctorPatientsPage & ClinicalIntakeReviewPage</span>
+              <span class="badge badge-doctor">نقش: پزشک متخصص</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li>از سایدبار، وارد منوی <strong>«بیماران من»</strong> شوید.</li>
+                <li>بیمار علی محمدی را انتخاب کرده و دکمه «مشاهده پذیرش و مدارک» را کلیک کنید.</li>
+                <li>شکایات اصلی، پاسخ‌های چندگزینه‌ای و فایل ضمیمه نوار قلب را بررسی کنید.</li>
+              </ol>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              پاسخ‌های بیمار بدون به‌هم‌ریختگی و مدارک با پیش‌نمایش امن بارگذاری می‌شوند.
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 2.3 -->
+        <div id="panel-doctor-emr" class="test-case">
+          <div class="test-header">
+            <h4>💻 سناریو ۲.۳: نگارش، اصلاح پیش‌نویس و نهایی‌سازی گزارش EMR</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-screen">صفحه: DoctorPatientOverviewPage</span>
+              <span class="badge badge-doctor">نقش: پزشک متخصص</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li>در پرونده بیمار، وارد تب «گزارش بالینی EMR» شوید.</li>
+                <li>ارزیابی پزشک را تکمیل کنید: <span class="step-code">ریتم سینوسی نرمال، توصیه به پایش علائم</span></li>
+                <li>دکمه سبز <strong>«نهایی‌سازی و امضای سند (Finalize)»</strong> را کلیک کنید.</li>
+              </ol>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              وضعیت پرونده به <code>FINALIZED</code> تبدیل شده و سند قفل و دارای مهر الکترونیک می‌شود.
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 2.4 -->
+        <div id="panel-matching-ws" class="test-case">
+          <div class="test-header">
+            <h4>💻 سناریو ۲.۴: میزکار تطبیق مراقبت و پذیرش درخواست‌های جدید (Matching Workspace)</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-matching">تطبیق هوشمند</span>
+              <span class="badge badge-screen">صفحه: ProviderMatchingWorkspacePage</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li>وارد منوی «میزکار تطبیق و درخواست‌های ورودی» شوید.</li>
+                <li>درخواست‌های مشاوره در انتظار را با مهلت پاسخ (SLA ۳۰ دقیقه) مشاهده کنید.</li>
+                <li>روی درخواست بیمار دکمه <strong>«پذیرش و شروع ویزیت (Accept)»</strong> را کلیک کنید.</li>
+              </ol>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              پرونده به حالت <code>in_consultation</code> تبدیل شده و اتاق گفتگوی پزشک و بیمار فعال می‌گردد.
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 2.5 -->
+        <div id="panel-pharmacy" class="test-case">
+          <div class="test-header">
+            <h4>💻 سناریو ۲.۵: میزکار داروساز — صف نسخه‌ها و تایید تمدید داروها</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-pharmacy">نقش: داروساز</span>
+              <span class="badge badge-screen">صفحه: RefillRequestsPage & PrescriptionsPage</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li>با حساب داروساز (<span class="step-code">pharmacist@yara.care</span>) لاگین کنید.</li>
+                <li>وارد بخش «درخواست‌های تمدید نسخه» شوید و داروی درخواستی بیمار را بررسی کنید.</li>
+                <li>دکمه <strong>«تأیید و صدور مجوز تمدید»</strong> را کلیک نمایید.</li>
+              </ol>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              وضعیت درخواست به <code>APPROVED</code> تغییر کرده و اعلان تحویل برای بیمار ارسال می‌شود.
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 2.6 -->
+        <div id="panel-support" class="test-case">
+          <div class="test-header">
+            <h4>💻 سناریو ۲.۶: مرکز پشتیبانی و پنل کانتکست اطلاعات کاربر (TicketContextPanel)</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-admin">پشتیبانی / ادمین</span>
+              <span class="badge badge-screen">صفحه: SupportInboxPage & TicketDetailPage</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li>از سایدبار، وارد منوی «صندوق تیکت‌های پشتیبانی» شوید.</li>
+                <li>تیکت بیمار با موضوع پرداخت را باز کنید و اطلاعات دستگاه و نسخه اپ وی را در پنل سمت راست بررسی کنید.</li>
+                <li>پاسخ رسمی را تایپ کرده و تیکت را به وضعیت «پاسخ‌داده‌شده» ببرید.</li>
+              </ol>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              پاسخ ذخیره شده و اعلان پاسخ برای اپلیکیشن بیمار ارسال می‌گردد.
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 2.7 -->
+        <div id="panel-admin-gov" class="test-case">
+          <div class="test-header">
+            <h4>💻 سناریو ۲.۷: حاکمیت پذیرش بالینی و سیاست‌های ایمنی و پرچم قرمز</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-admin">نقش: مدیر ارشد</span>
+              <span class="badge badge-screen">صفحه: IntakeGovernancePage & SafetyGovernancePage</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li>وارد منوی «حاکمیت پذیرش و قوانین بالینی» شوید.</li>
+                <li>قوانین تریاژ و هشدار پرچم قرمز قلب را بررسی و وضعیت فعال بودن آن را چک کنید.</li>
+              </ol>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              قوانین بالینی با نسخه فعال در موتور پذیرش اپلیکیشن موبایل اعمال می‌شوند.
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 2.8 -->
+        <div id="panel-admin-audit" class="test-case">
+          <div class="test-header">
+            <h4>💻 سناریو ۲.۸: مرکز حسابرسی و ممیزی لاگ‌های امنیتی و RLS</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-admin">نقش: مدیر ارشد</span>
+              <span class="badge badge-screen">صفحه: AuditCenterPage</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li>وارد منوی «مرکز حسابرسی و امنیت» شوید.</li>
+                <li>لاگ‌های دسترسی به رکوردهای پزشکی (EMR Access Logs) را فیلتر کنید.</li>
+                <li>شناسه کاربر (Actor ID)، آدرس IP و شناسه پرونده را بررسی نمایید.</li>
+              </ol>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              کلیه رویدادهای سیستمی با ساختار شفاف و غیرقابل دستکاری ثبت و قابل ممیزی هستند.
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ========================================================================= -->
+      <!-- SECTION 3: CONCURRENT CROSS-TESTING -->
+      <!-- ========================================================================= -->
+      <section id="section-sync" class="card">
+        <h2 class="section-title sync-title">🔄 بخش ۳: سناریوهای آزمون همزمان دوطرفه (Real-time Cross-Role)</h2>
+
+        <div class="tip-box">
+          💡 <strong>آماده‌سازی تست همزمان:</strong><br>
+          اپلیکیشن موبایل را با حساب بیمار (<code>patient@yara.care</code>) و پنل وب را در مرورگر با حساب پزشک (<code>dr.rezaei@yara.care</code>) در دو پنجره کنار هم باز کنید.
+        </div>
+
+        <!-- SYNC 3.1 -->
+        <div id="sync-lifecycle" class="test-case">
+          <div class="test-header">
+            <h4>🔄 سناریو ۳.۱: چرخه کامل سفارش مشاوره، پذیرش پزشک و کسر اتمیک اعتبار کیف‌پول</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-sync">تست همزمان: موبایل ↔ پنل</span>
+              <span class="badge badge-role">بیمار ۲ ↔ پزشک ۱</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li><strong>در موبایل (بیمار ۲):</strong> با حساب <span class="step-code">patient2@yara.care</span> درخواست مشاوره با دکتر رضایی را ثبت کنید (وضعیت: <code>pending_matching</code>).</li>
+                <li><strong>در پنل وب (پزشک ۱):</strong> وارد میزکار تطبیق (<span class="step-code">/provider/matching-workspace</span>) شوید و درخواست جدید سارا رضایی را مشاهده کنید.</li>
+                <li><strong>اقدام پزشک:</strong> روی دکمه «پذیرش درخواست (Accept)» کلیک کنید.</li>
+                <li><strong>بررسی اتمیک:</strong> سیستم در تراکنش دیتابیس اعتبار را کسر کرده، وضعیت را به <code>in_consultation</code> برده و در اپلیکیشن موبایل چت را باز می‌کند.</li>
+              </ol>
+            </div>
+
+            <div class="sync-callout">
+              <strong>🔄 راستی‌آزمایی همگام‌سازی بلادرنگ:</strong>
+              کسر وجه و باز شدن پرونده در کسری از ثانیه در هر دو محیط منعکس می‌شود.
+            </div>
+          </div>
+        </div>
+
+        <!-- SYNC 3.2 -->
+        <div id="sync-chat-live" class="test-case">
+          <div class="test-header">
+            <h4>🔄 سناریو ۳.۲: چت بلادرنگ، ارسال وویس، ضمیمه عکس و دوتیک خوانده‌شدن</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-sync">چت زنده سوکت</span>
+              <span class="badge badge-role">بیمار ۱ ↔ پزشک ۱</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li><strong>در موبایل (بیمار):</strong> چت مشاوره ۱ را باز کنید و تایپ کنید: <span class="step-code">سلام آقای دکتر، وضعیت ضربان قلب من چطور است؟</span></li>
+                <li><strong>در پنل (پزشک):</strong> صفحه چت را باز نگه دارید؛ پیام بیمار را بلافاصله بدون رفرش دریافت کنید.</li>
+                <li><strong>در پنل (پزشک):</strong> پاسخ دهید: <span class="step-code">سلام، ضربان شما در محدوده طبیعی است.</span></li>
+                <li><strong>در موبایل (بیمار):</strong> دریافت آنی پیام و تغییر وضعیت تیک از خاکستری به دوتیک آبی را بررسی کنید.</li>
+              </ol>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              پیام‌ها با وب‌سوکت بلادرنگ مبادله شده و تیک‌های تحویل و خوانده‌شدن در هر دو سمت همگام می‌شوند.
+            </div>
+          </div>
+        </div>
+
+        <!-- SYNC 3.3 -->
+        <div id="sync-call-live" class="test-case">
+          <div class="test-header">
+            <h4>🔄 سناریو ۳.۳: تماس تصویری دوطرفه WebRTC و اتصال امن اتاق</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-sync">WebRTC Video Call</span>
+              <span class="badge badge-role">بیمار ۱ ↔ پزشک ۱</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li><strong>در موبایل:</strong> دکمه تماس تصویری را لمس کرده و وارد اتاق انتظار شوید.</li>
+                <li><strong>در پنل وب:</strong> اعلان زنگ تماس ورودی پزشک ظاهر می‌شود؛ دکمه سبز «پاسخ به تماس» را بزنید.</li>
+                <li>تصویر دوطرفه و کیفیت صدا را در هر دو کلاینت بررسی کرده و سپس دکمه قطع تماس را لمس کنید.</li>
+              </ol>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              اتصال استریم صوتی/تصویری همتا به همتا بدون قطعی برقرار شده و پایان تماس به درستی لاگ می‌شود.
+            </div>
+          </div>
+        </div>
+
+        <!-- SYNC 3.4 -->
+        <div id="sync-prescription-app" class="test-case">
+          <div class="test-header">
+            <h4>🔄 سناریو ۳.۴: تجویز نسخه دارویی در پنل پزشک و تبدیل خودکار به جعبه داروی اپلیکیشن</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-sync">تجویز EMR ↔ جعبه داروی اپ</span>
+              <span class="badge badge-role">پزشک ۱ ↔ بیمار ۱</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li><strong>در پنل وب:</strong> در بخش برنامه درمانی EMR، داروی <span class="step-code">قرص آتورواستاتین ۲۰ - هر شب ساعت ۲۲:۰۰</span> را ثبت و پرونده را نهایی کنید.</li>
+                <li><strong>در اپلیکیشن:</strong> زنگوله اعلان را چک کنید؛ اعلان «دستور دارویی جدید توسط دکتر رضایی ثبت شد» ظاهر می‌شود.</li>
+                <li>وارد تب «درمان» شوید؛ داروی جدید با الگوی مصرف تجویزشده در بخش داروهای جاری قرار گرفته است.</li>
+              </ol>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              دستور درمانی به یادآور دارویی محلی تبدیل شده و در جدول زمان‌بندی روزانه بیمار قرار می‌گیرد.
+            </div>
+          </div>
+        </div>
+
+        <!-- SYNC 3.5 -->
+        <div id="sync-consent-revoke" class="test-case">
+          <div class="test-header">
+            <h4>🔄 سناریو ۳.۵: اعطای دسترسی پرونده و ابطال آنی در لایه دیتابیس (Consent Revocation)</h4>
+            <div class="test-header-badges">
+              <span class="badge badge-sync">ممیزی RLS ↔ حریم خصوصی</span>
+              <span class="badge badge-role">بیمار ۱ ↔ پزشک ۲</span>
+            </div>
+          </div>
+          <div class="test-body">
+            <div class="steps-container">
+              <h5>🔢 گام‌های عملیاتی قدم به قدم:</h5>
+              <ol class="step-list">
+                <li><strong>در اپلیکیشن:</strong> وارد مرکز اشتراک داده شوید و دسترسی دکتر تهرانی به سوابق را ابطال کنید.</li>
+                <li><strong>در پنل وب:</strong> با حساب دکتر تهرانی تلاش کنید پرونده EMR بیمار را باز کنید؛ سیستم پاسخ ۴۰۳ (عدم دسترسی) می‌دهد.</li>
+              </ol>
+            </div>
+
+            <div class="expected-outcome">
+              <strong>✅ نتیجه مورد انتظار سیستم:</strong>
+              سیاست امنیتی RLS بلافاصله دسترسی پزشک را قطع کرده و پیام خطای مجاز نبودن نمایش داده می‌شود.
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+
+</body>
+</html>

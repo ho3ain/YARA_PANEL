@@ -68,6 +68,7 @@ import CommunityApplicationsPage from "../pages/Admin/CommunityApplicationsPage"
 import CommunityManagementPage from "../pages/Admin/CommunityManagementPage";
 import CommunityReportsPage from "../pages/Admin/CommunityReportsPage";
 import CommunityModerationAuditPage from "../pages/Admin/CommunityModerationAuditPage";
+import AdminRecommendationsPage from "../pages/Admin/recommendations/AdminRecommendationsPage";
 import ProviderMatchingWorkspacePage from "../pages/Provider/ProviderMatchingWorkspacePage";
 
 import ForbiddenPage from "../pages/Errors/ForbiddenPage";
@@ -224,6 +225,14 @@ export default function AppRouter() {
             element={
               <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
                 <AdminArticleDetailPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/admin/recommendations"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <AdminRecommendationsPage />
               </RequireRole>
             }
           />

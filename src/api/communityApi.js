@@ -26,6 +26,36 @@ export const communityApi = {
       params: { communityId },
     }),
 
+  // ── Pending Publication Queue ──────────────────────────────────────
+  listPendingPosts: (params) =>
+    request(ENDPOINTS.community.pendingPosts, { query: params }),
+
+  reviewPendingPost: (postId, data) =>
+    request(ENDPOINTS.community.reviewPost, {
+      params: { postId },
+      data,
+    }),
+
+  // ── Author Policies ────────────────────────────────────────────────
+  listAuthorPolicies: () =>
+    request(ENDPOINTS.community.authorPolicies),
+
+  updateAuthorPolicy: (userId, data) =>
+    request(ENDPOINTS.community.updateAuthorPolicy, {
+      params: { userId },
+      data,
+    }),
+
+  // ── Scientific Reviewers ───────────────────────────────────────────
+  listReviewers: () =>
+    request(ENDPOINTS.community.reviewers),
+
+  updateReviewer: (userId, data) =>
+    request(ENDPOINTS.community.updateReviewer, {
+      params: { userId },
+      data,
+    }),
+
   // ── Reports & Content Moderation ───────────────────────────────────
   listAllReports: (params) =>
     request(ENDPOINTS.community.reports, { query: params }),
@@ -48,6 +78,28 @@ export const communityApi = {
       params: { appealId },
       data,
     }),
+
+  // ── Analysis & Knowledge Engines ───────────────────────────────────
+  analyzeSeo: (data) =>
+    request(ENDPOINTS.community.analyzeSeo, { data }),
+
+  analyzeReadability: (data) =>
+    request(ENDPOINTS.community.analyzeReadability, { data }),
+
+  analyzeMedicalSafety: (data) =>
+    request(ENDPOINTS.community.analyzeMedicalSafety, { data }),
+
+  getKnowledgeGraph: () =>
+    request(ENDPOINTS.community.knowledgeGraph),
+
+  getLinkSuggestions: (params) =>
+    request(ENDPOINTS.community.linkSuggestions, { query: params }),
+
+  getPostSeoMeta: (postId) =>
+    request(ENDPOINTS.community.postSeoMeta, { params: { postId } }),
+
+  getPostRevisions: (postId) =>
+    request(ENDPOINTS.community.postRevisions, { params: { postId } }),
 };
 
 export default communityApi;

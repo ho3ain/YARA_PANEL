@@ -732,7 +732,7 @@ export const ENDPOINTS = {
     createJourney: { method: "POST", path: "/consultation/journeys" },
   },
 
-  /** Phase 6: Care Community Foundation */
+  /** Phase 6: Care Community Foundation & Contents Engine */
   community: {
     applications: { method: "GET", path: "/admin/community/applications" },
     review: { method: "POST", path: "/admin/community/{communityId}/review" },
@@ -744,6 +744,19 @@ export const ENDPOINTS = {
     moderationActions: { method: "GET", path: "/admin/community/moderation-actions" },
     appeals: { method: "GET", path: "/admin/community/appeals" },
     reviewAppeal: { method: "POST", path: "/admin/community/appeals/{appealId}/review" },
+    analyzeSeo: { method: "POST", path: "/community/analyze/seo" },
+    analyzeReadability: { method: "POST", path: "/community/analyze/readability" },
+    analyzeMedicalSafety: { method: "POST", path: "/community/analyze/medical-safety" },
+    knowledgeGraph: { method: "GET", path: "/community/knowledge-graph" },
+    linkSuggestions: { method: "GET", path: "/community/link-suggestions" },
+    postSeoMeta: { method: "GET", path: "/community/posts/{postId}/seo-meta" },
+    postRevisions: { method: "GET", path: "/community/posts/{postId}/revisions" },
+    pendingPosts: { method: "GET", path: "/admin/community/pending-posts" },
+    reviewPost: { method: "POST", path: "/admin/community/posts/{postId}/review" },
+    authorPolicies: { method: "GET", path: "/admin/community/author-policies" },
+    updateAuthorPolicy: { method: "PATCH", path: "/admin/community/author-policies/{userId}" },
+    reviewers: { method: "GET", path: "/admin/community/reviewers" },
+    updateReviewer: { method: "PATCH", path: "/admin/community/reviewers/{userId}" },
   },
 };
 

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { communityApi } from "../../api/communityApi";
 
 export default function CommunityManagementPage() {
-  const [activeTab, setActiveTab] = useState("overview"); // overview, content, studio, pending, authors, reviewers, graph
+  const [activeTab, setActiveTab] = useState("overview"); // overview, content, studio, pending, authors, reviewers, graph, reports
   const [loading, setLoading] = useState(false);
 
   // Stats
@@ -185,6 +185,49 @@ export default function CommunityManagementPage() {
     },
   ]);
 
+  // Moderation Reports State
+  const [reportsList, setReportsList] = useState([
+    {
+      id: "rep-101",
+      targetType: "POST",
+      targetId: "post-101",
+      targetTitle: "نکته مصرف خودسرانه آنتی‌بیوتیک",
+      category: "DANGEROUS_MEDICATION",
+      categoryTitle: "توصیه دارویی پرخطر",
+      description: "نویسنده دوز داروی تجویزی را بدون ویزیت تغییر داده است.",
+      status: "OPEN",
+      reporter: "کاربر ناشناس (محرمانه)",
+      createdAt: "امروز ۱۱:۲۰",
+      internalNotes: "در دست بررسی داروساز بالینی",
+    },
+    {
+      id: "rep-102",
+      targetType: "POST",
+      targetId: "post-102",
+      targetTitle: "درمان معجزه‌آسای کبد چرب در ۷ روز",
+      category: "CURE_GUARANTEE",
+      categoryTitle: "ادعای درمان تضمینی و قطعی",
+      description: "ادعای درمان قطعی با معجون گیاهی بدون مراجعه به پزشک.",
+      status: "ACTION_REQUIRED",
+      reporter: "دکتر احسان باقری (همکار)",
+      createdAt: "دیروز ۱۴:۱۰",
+      internalNotes: "محتوا باید فوراً مخفی شود.",
+    },
+    {
+      id: "rep-103",
+      targetType: "POST",
+      targetId: "post-103",
+      targetTitle: "گزارش آزمایش خون بیمار",
+      category: "PRIVACY_VIOLATION",
+      categoryTitle: "افشای اطلاعات هویتی و کد ملی",
+      description: "کد ملی بیمار در تصویر آزمایش تار نشده است.",
+      status: "RESOLVED",
+      reporter: "سیستم هوشمند پایش حریم خصوصی",
+      createdAt: "۱۴۰۳/۰۸/۱۹",
+      internalNotes: "تصویر جایگزین شد و پرونده بسته شد.",
+    },
+  ]);
+
   // Content Studio / Editor State
   const [studioSubTab, setStudioSubTab] = useState("editor"); // editor, seo, readability, safety, references, revisions
   const [editorState, setEditorState] = useState({
@@ -309,9 +352,8 @@ export default function CommunityManagementPage() {
           ? {
               ...a,
               mandatoryApproval: !a.mandatoryApproval,
-              reason: !a.mandatoryApproval
-                ? "فعال‌سازی تأیید اجباری توسط ادمین"
-                : "لغو محدودیت — انتشار مستقیم مجاز",
+              reason: !a.mandatoryApproval ? "تغییر سیاست توسط ادمین: تایید اجباری فعال شد" : "تغییر سیاست: انتشار مستقیم فعال شد",
+              updatedAt: "هم‌اکنون",
             }
           : a
       )
@@ -324,7 +366,21 @@ export default function CommunityManagementPage() {
         r.id === id
           ? {
               ...r,
-              status: r.status === "QUALIFIED" ? "REVOKED" : "QUALIFIED",
+              status: r.status === "QUALIFIED" ? "SUSPENDED" : "QUALIFIED",
+            }
+          : r
+      )
+    );
+  };
+
+  const handleResolveReport = (reportId, actionType) => {
+    setReportsList((prev) =>
+      prev.map((r) =>
+        r.id === reportId
+          ? {
+              ...r,
+              status: "RESOLVED",
+              internalNotes: `اقدام نظارتی انجام شد: ${actionType}`,
             }
           : r
       )
@@ -332,15 +388,15 @@ export default function CommunityManagementPage() {
   };
 
   return (
-    <div dir="rtl" style={{ padding: "24px", maxWidth: "1320px", margin: "0 auto", fontFamily: "inherit" }}>
-      {/* Header */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
+    <div style={{ padding: "24px", direction: "rtl", fontFamily: "sans-serif", backgroundColor: "#f8fafc", minHeight: "100vh" }}>
+      {/* ── HEADER ─────────────────────────────────────────────────── */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
         <div>
-          <h1 style={{ fontSize: "24px", fontWeight: "bold", margin: "0 0 6px 0", color: "#111827" }}>
-            مدیریت دانش سلامت و تحریریه علمی یارا (Care Community & Contents Studio)
+          <h1 style={{ fontSize: "24px", fontWeight: "bold", color: "#111827", margin: "0 0 6px 0" }}>
+            مدیریت یکپارچه پایگاه دانش سلامت و جامعه یارا
           </h1>
-          <p style={{ color: "#6b7280", margin: 0, fontSize: "14px" }}>
-            سامانه یکپارچه نویسندگی ساختاریافته، استودیو سئو، خوانایی فارسی، کنترل کیفیت پزشکی، صف بازبینی ادمین و گراف دانش.
+          <p style={{ fontSize: "14px", color: "#6b7280", margin: 0 }}>
+            مرکز کنترل هوشمند انتشارات پزشکی، استودیو سئو، دستیار ایمنی بالینی، داوری علمی و نظارت بر محتوا.
           </p>
         </div>
         <div style={{ display: "flex", gap: "10px" }}>
@@ -349,80 +405,113 @@ export default function CommunityManagementPage() {
             style={{
               backgroundColor: "#00A389",
               color: "white",
-              border: "none",
               padding: "10px 18px",
               borderRadius: "8px",
-              cursor: "pointer",
               fontWeight: "bold",
+              border: "none",
+              cursor: "pointer",
               fontSize: "14px",
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
             }}
           >
-            <span>+ مقاله جدید در استودیو سئو</span>
+            + نگارش مقاله جدید در استودیو سئو
           </button>
         </div>
       </div>
 
-      {/* Primary Navigation Tabs */}
-      <div style={{ display: "flex", gap: "6px", borderBottom: "1px solid #e5e7eb", marginBottom: "24px", overflowX: "auto" }}>
+      {/* ── METRIC STATS ROW ───────────────────────────────────────── */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: "14px", marginBottom: "24px" }}>
         {[
-          { key: "overview", label: "داشبورد و آمار کلی" },
-          { key: "content", label: "کاتالوگ و مدیریت محتوا" },
-          { key: "studio", label: "استودیو نویسندگی و سئو" },
-          { key: "pending", label: `صف تأیید انتشار (${pendingQueue.length})` },
-          { key: "authors", label: "سیاست‌های نویسندگان" },
-          { key: "reviewers", label: "بازبین‌های علمی مجاز" },
-          { key: "graph", label: "گراف دانش و پیشنهادات لینک" },
-        ].map((t) => (
+          { label: "مقالات تخصصی", value: stats.totalArticles, color: "#00A389" },
+          { label: "پست‌ها و نکات", value: stats.totalPosts, color: "#2563eb" },
+          { label: "نظرسنجی‌ها", value: stats.totalPolls, color: "#7c3aed" },
+          { label: "صف تایید انتشار", value: stats.pendingApproval, color: "#d97706" },
+          { label: "گزارش‌های تخلف", value: stats.openReports, color: "#dc2626" },
+          { label: "داوران علمی فعال", value: stats.verifiedReviewers, color: "#059669" },
+        ].map((s, idx) => (
+          <div key={idx} style={{ backgroundColor: "white", borderRadius: "10px", padding: "16px", border: "1px solid #e5e7eb" }}>
+            <div style={{ fontSize: "12px", color: "#6b7280", marginBottom: "4px" }}>{s.label}</div>
+            <div style={{ fontSize: "22px", fontWeight: "bold", color: s.color }}>{s.value}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* ── MAIN TABS NAV ──────────────────────────────────────────── */}
+      <div style={{ display: "flex", gap: "8px", borderBottom: "2px solid #e5e7eb", marginBottom: "20px" }}>
+        {[
+          { id: "overview", label: "نمای کلی داشبورد" },
+          { id: "content", label: "کاتالوگ محتوا و مقالات" },
+          { id: "studio", label: "استودیو نگارش و سئو زنده" },
+          { id: "pending", label: `صف تایید پیش از انتشار (${pendingQueue.length})` },
+          { id: "reports", label: `گزارش‌های تخلف و نظارت (${reportsList.filter((r) => r.status !== "RESOLVED").length})` },
+          { id: "authors", label: "سیاست‌های انتشار نویسندگان" },
+          { id: "reviewers", label: "پزشکان ناظر و داوران علمی" },
+          { id: "graph", label: "گراف دانش و پیشنهادات لینک" },
+        ].map((tab) => (
           <button
-            key={t.key}
-            onClick={() => setActiveTab(t.key)}
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
             style={{
               padding: "12px 18px",
-              background: "none",
+              backgroundColor: "transparent",
               border: "none",
-              borderBottom: activeTab === t.key ? "3px solid #00A389" : "3px solid transparent",
-              color: activeTab === t.key ? "#00A389" : "#4b5563",
-              fontWeight: activeTab === t.key ? "bold" : "normal",
-              cursor: "pointer",
+              borderBottom: activeTab === tab.id ? "3px solid #00A389" : "3px solid transparent",
+              color: activeTab === tab.id ? "#00A389" : "#4b5563",
+              fontWeight: activeTab === tab.id ? "bold" : "normal",
               fontSize: "14px",
-              whiteSpace: "nowrap",
+              cursor: "pointer",
+              marginBottom: "-2px",
             }}
           >
-            {t.label}
+            {tab.label}
           </button>
         ))}
       </div>
 
       {/* ── TAB 1: OVERVIEW ────────────────────────────────────────── */}
       {activeTab === "overview" && (
-        <div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "16px", marginBottom: "24px" }}>
-            <div style={{ backgroundColor: "#ffffff", padding: "18px", borderRadius: "12px", border: "1px solid #e5e7eb" }}>
-              <span style={{ fontSize: "13px", color: "#6b7280" }}>کل مقالات علمی</span>
-              <h2 style={{ fontSize: "28px", margin: "8px 0 0 0", color: "#00A389" }}>{stats.totalArticles}</h2>
+        <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "20px" }}>
+          <div style={{ backgroundColor: "white", borderRadius: "12px", border: "1px solid #e5e7eb", padding: "20px" }}>
+            <h3 style={{ fontSize: "16px", fontWeight: "bold", margin: "0 0 16px 0", color: "#111827" }}>
+              تازه‌ترین مقالات منتشرشده در پایگاه دانش
+            </h3>
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              {contentList.slice(0, 3).map((item) => (
+                <div key={item.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px", backgroundColor: "#f9fafb", borderRadius: "8px" }}>
+                  <div>
+                    <div style={{ fontWeight: "bold", fontSize: "14px", color: "#111827" }}>{item.title}</div>
+                    <div style={{ fontSize: "12px", color: "#6b7280", marginTop: "4px" }}>
+                      {item.author} ({item.specialty}) • {item.publishedAt} • {item.views} بازدید • {item.likes} پسند
+                    </div>
+                  </div>
+                  <span style={{ fontSize: "12px", padding: "4px 8px", backgroundColor: "#dcfce7", color: "#15803d", borderRadius: "6px", fontWeight: "bold" }}>
+                    امتیاز سئو: {item.seoScore}
+                  </span>
+                </div>
+              ))}
             </div>
-            <div style={{ backgroundColor: "#ffffff", padding: "18px", borderRadius: "12px", border: "1px solid #e5e7eb" }}>
-              <span style={{ fontSize: "13px", color: "#6b7280" }}>پست‌های کوتاه آموزشی</span>
-              <h2 style={{ fontSize: "28px", margin: "8px 0 0 0", color: "#3b82f6" }}>{stats.totalPosts}</h2>
-            </div>
-            <div style={{ backgroundColor: "#ffffff", padding: "18px", borderRadius: "12px", border: "1px solid #e5e7eb" }}>
-              <span style={{ fontSize: "13px", color: "#6b7280" }}>نظرسنجی‌های سلامت</span>
-              <h2 style={{ fontSize: "28px", margin: "8px 0 0 0", color: "#8b5cf6" }}>{stats.totalPolls}</h2>
-            </div>
-            <div style={{ backgroundColor: "#ffffff", padding: "18px", borderRadius: "12px", border: "1px solid #e5e7eb" }}>
-              <span style={{ fontSize: "13px", color: "#6b7280" }}>در انتظار تأیید ادمین</span>
-              <h2 style={{ fontSize: "28px", margin: "8px 0 0 0", color: "#f59e0b" }}>{pendingQueue.length}</h2>
-            </div>
-            <div style={{ backgroundColor: "#ffffff", padding: "18px", borderRadius: "12px", border: "1px solid #e5e7eb" }}>
-              <span style={{ fontSize: "13px", color: "#6b7280" }}>بازبین‌های علمی معتبر</span>
-              <h2 style={{ fontSize: "28px", margin: "8px 0 0 0", color: "#10b981" }}>{stats.verifiedReviewers}</h2>
-            </div>
-            <div style={{ backgroundColor: "#ffffff", padding: "18px", borderRadius: "12px", border: "1px solid #e5e7eb" }}>
-              <span style={{ fontSize: "13px", color: "#6b7280" }}>یال‌های گراف دانش</span>
-              <h2 style={{ fontSize: "28px", margin: "8px 0 0 0", color: "#06b6d4" }}>{stats.internalLinksCount}</h2>
+          </div>
+
+          <div style={{ backgroundColor: "white", borderRadius: "12px", border: "1px solid #e5e7eb", padding: "20px" }}>
+            <h3 style={{ fontSize: "16px", fontWeight: "bold", margin: "0 0 16px 0", color: "#111827" }}>
+              وضعیت نظارت و سلامت محتوا
+            </h3>
+            <div style={{ display: "flex", flexDirection: "column", gap: "14px", fontSize: "13px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "#4b5563" }}>نرخ مقالات دارای بازبینی علمی:</span>
+                <strong style={{ color: "#00A389" }}>۷۸٪</strong>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "#4b5563" }}>میانگین امتیاز سئو مقالات:</span>
+                <strong style={{ color: "#2563eb" }}>۸۸ از ۱۰۰</strong>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "#4b5563" }}>زمان پاسخ به گزارشات تخلف:</span>
+                <strong style={{ color: "#059669" }}>کمتر از ۲ ساعت</strong>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ color: "#4b5563" }}>مقالات نیازمند بازبینی دوره‌ای:</span>
+                <strong style={{ color: "#d97706" }}>۴ مقاله (قدمت بالای ۱ سال)</strong>
+              </div>
             </div>
           </div>
         </div>
@@ -434,33 +523,46 @@ export default function CommunityManagementPage() {
           <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "right" }}>
             <thead>
               <tr style={{ backgroundColor: "#f9fafb", borderBottom: "1px solid #e5e7eb" }}>
-                <th style={{ padding: "14px 18px", fontSize: "13px" }}>عنوان مطلب</th>
-                <th style={{ padding: "14px 18px", fontSize: "13px" }}>نوع</th>
-                <th style={{ padding: "14px 18px", fontSize: "13px" }}>نویسنده</th>
-                <th style={{ padding: "14px 18px", fontSize: "13px" }}>تخصص</th>
-                <th style={{ padding: "14px 18px", fontSize: "13px" }}>امتیاز سئو</th>
-                <th style={{ padding: "14px 18px", fontSize: "13px" }}>وضعیت</th>
-                <th style={{ padding: "14px 18px", fontSize: "13px" }}>عملیات نظارتی</th>
+                <th style={{ padding: "14px 18px", fontSize: "13px", color: "#374151" }}>عنوان محتوا</th>
+                <th style={{ padding: "14px 18px", fontSize: "13px", color: "#374151" }}>نوع</th>
+                <th style={{ padding: "14px 18px", fontSize: "13px", color: "#374151" }}>نویسنده و تخصص</th>
+                <th style={{ padding: "14px 18px", fontSize: "13px", color: "#374151" }}>بازدید / لایک</th>
+                <th style={{ padding: "14px 18px", fontSize: "13px", color: "#374151" }}>سئو و خوانایی</th>
+                <th style={{ padding: "14px 18px", fontSize: "13px", color: "#374151" }}>بازبینی علمی</th>
+                <th style={{ padding: "14px 18px", fontSize: "13px", color: "#374151" }}>وضعیت</th>
+                <th style={{ padding: "14px 18px", fontSize: "13px", color: "#374151" }}>عملیات</th>
               </tr>
             </thead>
             <tbody>
               {contentList.map((item) => (
                 <tr key={item.id} style={{ borderBottom: "1px solid #f3f4f6" }}>
-                  <td style={{ padding: "14px 18px" }}>
-                    <div style={{ fontWeight: "bold", fontSize: "14px", color: "#111827" }}>{item.title}</div>
-                    <div style={{ fontSize: "12px", color: "#6b7280", marginTop: "2px" }}>زمان مطالعه: {item.readingTime} • {item.views} بازدید</div>
+                  <td style={{ padding: "14px 18px", fontWeight: "bold", fontSize: "14px", maxWidth: "260px" }}>
+                    {item.title}
                   </td>
-                  <td style={{ padding: "14px 18px", fontSize: "13px" }}>
-                    <span style={{ padding: "3px 8px", borderRadius: "6px", backgroundColor: "#f3f4f6", fontSize: "12px" }}>
+                  <td style={{ padding: "14px 18px" }}>
+                    <span style={{ fontSize: "12px", padding: "3px 8px", borderRadius: "4px", backgroundColor: "#f3f4f6", color: "#374151" }}>
                       {item.type}
                     </span>
                   </td>
-                  <td style={{ padding: "14px 18px", fontSize: "13px", color: "#4b5563" }}>{item.author}</td>
-                  <td style={{ padding: "14px 18px", fontSize: "13px", color: "#4b5563" }}>{item.specialty}</td>
                   <td style={{ padding: "14px 18px", fontSize: "13px" }}>
-                    <span style={{ fontWeight: "bold", color: item.seoScore >= 80 ? "#15803d" : "#b45309" }}>
-                      {item.seoScore}/۱۰۰
-                    </span>
+                    <div>{item.author}</div>
+                    <div style={{ color: "#6b7280", fontSize: "11px" }}>{item.specialty}</div>
+                  </td>
+                  <td style={{ padding: "14px 18px", fontSize: "13px", color: "#4b5563" }}>
+                    {item.views} / {item.likes}
+                  </td>
+                  <td style={{ padding: "14px 18px", fontSize: "13px" }}>
+                    <div style={{ color: item.seoScore >= 80 ? "#15803d" : "#b45309", fontWeight: "bold" }}>
+                      سئو: {item.seoScore}
+                    </div>
+                    <div style={{ color: "#6b7280", fontSize: "11px" }}>{item.readabilityGrade}</div>
+                  </td>
+                  <td style={{ padding: "14px 18px", fontSize: "12px" }}>
+                    {item.scientificReview ? (
+                      <span style={{ color: "#15803d", fontWeight: "bold" }}>✓ {item.scientificReview.reviewerName}</span>
+                    ) : (
+                      <span style={{ color: "#9ca3af" }}>فاقد بازبینی</span>
+                    )}
                   </td>
                   <td style={{ padding: "14px 18px" }}>
                     <span
@@ -470,39 +572,28 @@ export default function CommunityManagementPage() {
                         fontSize: "12px",
                         fontWeight: "bold",
                         backgroundColor: item.status === "PUBLISHED" ? "#dcfce7" : "#fee2e2",
-                        color: item.status === "PUBLISHED" ? "#15803d" : "#b91c1c",
+                        color: item.status === "PUBLISHED" ? "#15803d" : "#dc2626",
                       }}
                     >
-                      {item.status === "PUBLISHED" ? "منتشرشده" : "مخفی‌شده"}
+                      {item.status === "PUBLISHED" ? "منتشر شده" : "مخفی شده"}
                     </span>
                   </td>
                   <td style={{ padding: "14px 18px" }}>
-                    <div style={{ display: "flex", gap: "6px" }}>
+                    {item.status === "PUBLISHED" ? (
                       <button
-                        onClick={() => {
-                          setEditorState((prev) => ({ ...prev, title: item.title, slug: item.slug }));
-                          setActiveTab("studio");
-                        }}
-                        style={{ padding: "5px 10px", backgroundColor: "#f0fdf4", color: "#15803d", border: "1px solid #bbf7d0", borderRadius: "6px", cursor: "pointer", fontSize: "12px" }}
+                        onClick={() => handleToggleContentStatus(item.id, "HIDDEN")}
+                        style={{ padding: "4px 10px", fontSize: "12px", backgroundColor: "#fee2e2", color: "#dc2626", border: "1px solid #fecaca", borderRadius: "6px", cursor: "pointer" }}
                       >
-                        ویرایش در استودیو
+                        مخفی‌سازی
                       </button>
-                      {item.status === "PUBLISHED" ? (
-                        <button
-                          onClick={() => handleToggleContentStatus(item.id, "HIDDEN")}
-                          style={{ padding: "5px 10px", backgroundColor: "#fee2e2", color: "#dc2626", border: "1px solid #fca5a5", borderRadius: "6px", cursor: "pointer", fontSize: "12px" }}
-                        >
-                          مخفی‌سازی
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => handleToggleContentStatus(item.id, "PUBLISHED")}
-                          style={{ padding: "5px 10px", backgroundColor: "#dcfce7", color: "#16a34a", border: "1px solid #86efac", borderRadius: "6px", cursor: "pointer", fontSize: "12px" }}
-                        >
-                          بازگردانی
-                        </button>
-                      )}
-                    </div>
+                    ) : (
+                      <button
+                        onClick={() => handleToggleContentStatus(item.id, "PUBLISHED")}
+                        style={{ padding: "4px 10px", fontSize: "12px", backgroundColor: "#dcfce7", color: "#15803d", border: "1px solid #bbf7d0", borderRadius: "6px", cursor: "pointer" }}
+                      >
+                        بازیابی
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -511,268 +602,105 @@ export default function CommunityManagementPage() {
         </div>
       )}
 
-      {/* ── TAB 3: CONTENT STUDIO & SEO STUDIO ─────────────────────── */}
+      {/* ── TAB 3: CONTENT & SEO STUDIO ────────────────────────────── */}
       {activeTab === "studio" && (
-        <div style={{ backgroundColor: "#ffffff", borderRadius: "12px", border: "1px solid #e5e7eb", padding: "24px" }}>
-          {/* Studio Sub-tabs */}
-          <div style={{ display: "flex", gap: "8px", borderBottom: "1px solid #e5e7eb", marginBottom: "20px" }}>
-            {[
-              { key: "editor", label: "محتوا و ویرایشگر بلاک" },
-              { key: "seo", label: `استودیو سئو (${seoResult.score}/۱۰۰)` },
-              { key: "readability", label: "خوانایی فارسی" },
-              { key: "safety", label: "کنترل کیفیت پزشکی" },
-              { key: "references", label: `منابع و شواهد (${editorState.references.length})` },
-              { key: "revisions", label: `تاریخچه نسخه‌ها (${editorState.revisions.length})` },
-            ].map((sub) => (
-              <button
-                key={sub.key}
-                onClick={() => setStudioSubTab(sub.key)}
-                style={{
-                  padding: "8px 14px",
-                  borderRadius: "6px",
-                  border: "none",
-                  backgroundColor: studioSubTab === sub.key ? "#00A389" : "#f3f4f6",
-                  color: studioSubTab === sub.key ? "#ffffff" : "#374151",
-                  fontWeight: studioSubTab === sub.key ? "bold" : "normal",
-                  cursor: "pointer",
-                  fontSize: "13px",
-                }}
-              >
-                {sub.label}
-              </button>
-            ))}
-          </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: "20px" }}>
+          {/* Right: Structured Editor Pane */}
+          <div style={{ backgroundColor: "white", borderRadius: "12px", border: "1px solid #e5e7eb", padding: "20px" }}>
+            <h3 style={{ fontSize: "16px", fontWeight: "bold", margin: "0 0 16px 0", color: "#111827" }}>
+              ویرایشگر ساختاریافته مقاله
+            </h3>
 
-          {/* Subtab: Block Editor */}
-          {studioSubTab === "editor" && (
-            <div>
-              <div style={{ marginBottom: "16px" }}>
-                <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", marginBottom: "6px", color: "#374151" }}>
-                  عنوان مقاله:
-                </label>
+            <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+              <div>
+                <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", color: "#374151", marginBottom: "4px" }}>عنوان اصلی مقاله</label>
                 <input
                   type="text"
                   value={editorState.title}
                   onChange={(e) => setEditorState({ ...editorState, title: e.target.value })}
-                  style={{ width: "100%", padding: "10px 14px", borderRadius: "8px", border: "1px solid #d1d5db", fontSize: "15px" }}
+                  style={{ width: "100%", padding: "10px", borderRadius: "6px", border: "1px solid #d1d5db", fontSize: "14px" }}
                 />
               </div>
 
-              <div style={{ marginBottom: "16px" }}>
-                <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", marginBottom: "6px", color: "#374151" }}>
-                  خلاصه و پیام کلیدی:
-                </label>
-                <textarea
-                  rows={2}
-                  value={editorState.summary}
-                  onChange={(e) => setEditorState({ ...editorState, summary: e.target.value })}
-                  style={{ width: "100%", padding: "10px 14px", borderRadius: "8px", border: "1px solid #d1d5db", fontSize: "14px" }}
+              <div>
+                <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", color: "#374151", marginBottom: "4px" }}>کلمه کلیدی کانونی (Focus Keyword)</label>
+                <input
+                  type="text"
+                  value={editorState.focusKeyword}
+                  onChange={(e) => setEditorState({ ...editorState, focusKeyword: e.target.value })}
+                  style={{ width: "100%", padding: "10px", borderRadius: "6px", border: "1px solid #d1d5db", fontSize: "14px" }}
                 />
               </div>
 
-              {/* Editor Toolbar & Body */}
-              <div style={{ border: "1px solid #d1d5db", borderRadius: "8px", overflow: "hidden" }}>
-                <div style={{ backgroundColor: "#f9fafb", borderBottom: "1px solid #e5e7eb", padding: "8px 12px", display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                  <button style={{ padding: "4px 8px", backgroundColor: "#ffffff", border: "1px solid #d1d5db", borderRadius: "4px", fontSize: "12px", cursor: "pointer" }}>H2 تیتر</button>
-                  <button style={{ padding: "4px 8px", backgroundColor: "#ffffff", border: "1px solid #d1d5db", borderRadius: "4px", fontSize: "12px", cursor: "pointer" }}>H3 زیرتیتر</button>
-                  <button style={{ padding: "4px 8px", backgroundColor: "#ffffff", border: "1px solid #d1d5db", borderRadius: "4px", fontSize: "12px", cursor: "pointer", fontWeight: "bold" }}>B برجسته</button>
-                  <button style={{ padding: "4px 8px", backgroundColor: "#ffffff", border: "1px solid #d1d5db", borderRadius: "4px", fontSize: "12px", cursor: "pointer" }}>+ تصویر با Alt</button>
-                  <button style={{ padding: "4px 8px", backgroundColor: "#fef3c7", border: "1px solid #fcd34d", borderRadius: "4px", fontSize: "12px", cursor: "pointer", color: "#b45309" }}>باکس هشدار بالینی</button>
-                  <button style={{ padding: "4px 8px", backgroundColor: "#e0f2fe", border: "1px solid #bae6fd", borderRadius: "4px", fontSize: "12px", cursor: "pointer", color: "#0369a1" }}>باکس نکته مراقبت</button>
-                  <button style={{ padding: "4px 8px", backgroundColor: "#ffffff", border: "1px solid #d1d5db", borderRadius: "4px", fontSize: "12px", cursor: "pointer" }}>لیست شماره‌دار</button>
-                </div>
+              <div>
+                <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", color: "#374151", marginBottom: "4px" }}>متن بدنه مقاله (Markdown / AST Blocks)</label>
                 <textarea
-                  rows={14}
+                  rows={12}
                   value={editorState.body}
                   onChange={(e) => setEditorState({ ...editorState, body: e.target.value })}
-                  style={{ width: "100%", padding: "14px", border: "none", outline: "none", fontSize: "14px", lineHeight: "1.8", fontFamily: "inherit" }}
+                  style={{ width: "100%", padding: "10px", borderRadius: "6px", border: "1px solid #d1d5db", fontSize: "13px", lineHeight: "1.6", fontFamily: "monospace" }}
                 />
               </div>
-
-              <div style={{ marginTop: "16px", display: "flex", justifyContent: "flex-end", gap: "10px" }}>
-                <button style={{ padding: "8px 16px", backgroundColor: "#f3f4f6", color: "#374151", border: "1px solid #d1d5db", borderRadius: "6px", cursor: "pointer" }}>
-                  ذخیره پیش‌نویس (Draft)
-                </button>
-                <button style={{ padding: "8px 20px", backgroundColor: "#00A389", color: "#ffffff", border: "none", borderRadius: "6px", fontWeight: "bold", cursor: "pointer" }}>
-                  انتشار مقاله علمی
-                </button>
-              </div>
             </div>
-          )}
+          </div>
 
-          {/* Subtab: SEO Studio */}
-          {studioSubTab === "seo" && (
-            <div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
-                <div>
-                  <h3 style={{ fontSize: "15px", fontWeight: "bold", margin: "0 0 12px 0", color: "#111827" }}>
-                    تنظیمات سئو درون‌صفحه‌ای (On-Page SEO)
-                  </h3>
-                  <div style={{ marginBottom: "12px" }}>
-                    <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>کلمه کلیدی کانونی (Focus Keyword):</label>
-                    <input
-                      type="text"
-                      value={editorState.focusKeyword}
-                      onChange={(e) => setEditorState({ ...editorState, focusKeyword: e.target.value })}
-                      style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid #d1d5db", fontSize: "13px" }}
-                    />
-                  </div>
-                  <div style={{ marginBottom: "12px" }}>
-                    <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>عنوان سئو (SEO Title):</label>
-                    <input
-                      type="text"
-                      value={editorState.seoTitle}
-                      onChange={(e) => setEditorState({ ...editorState, seoTitle: e.target.value })}
-                      style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid #d1d5db", fontSize: "13px" }}
-                    />
-                  </div>
-                  <div style={{ marginBottom: "12px" }}>
-                    <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>توضیحات متا (Meta Description):</label>
-                    <textarea
-                      rows={3}
-                      value={editorState.seoDescription}
-                      onChange={(e) => setEditorState({ ...editorState, seoDescription: e.target.value })}
-                      style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid #d1d5db", fontSize: "13px" }}
-                    />
-                  </div>
+          {/* Left: Live SEO Studio & SERP Snippet Preview */}
+          <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+            {/* Google SERP Preview Box */}
+            <div style={{ backgroundColor: "white", borderRadius: "12px", border: "1px solid #e5e7eb", padding: "18px" }}>
+              <div style={{ fontSize: "13px", fontWeight: "bold", color: "#374151", marginBottom: "10px", display: "flex", justifyContent: "space-between" }}>
+                <span>پیش‌نمایش قطعه سرچ گوگل (SERP Snippet)</span>
+                <span style={{ color: "#00A389" }}>امتیاز سئو: {seoResult.score} / ۱۰۰</span>
+              </div>
+
+              <div style={{ padding: "14px", backgroundColor: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "8px", direction: "ltr", textAlign: "left" }}>
+                <div style={{ fontSize: "12px", color: "#202124" }}>https://yara.health › articles › {editorState.slug}</div>
+                <div style={{ fontSize: "18px", color: "#1a0dab", textDecoration: "underline", cursor: "pointer", margin: "2px 0 4px 0", fontWeight: "bold" }}>
+                  {editorState.seoTitle}
                 </div>
-
-                {/* Live Preview (SERP Snippet) */}
-                <div>
-                  <h3 style={{ fontSize: "15px", fontWeight: "bold", margin: "0 0 12px 0", color: "#111827" }}>
-                    پیش‌نمایش گوگل و نتایج جستجو (Google SERP Snippet)
-                  </h3>
-                  <div style={{ backgroundColor: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "16px", marginBottom: "16px" }}>
-                    <div style={{ fontSize: "12px", color: "#202124", direction: "ltr", textAlign: "left" }}>
-                      https://yara.health &gt; articles &gt; {editorState.slug}
-                    </div>
-                    <div style={{ fontSize: "17px", color: "#1a0dab", fontWeight: "500", marginTop: "4px", cursor: "pointer" }}>
-                      {editorState.seoTitle}
-                    </div>
-                    <div style={{ fontSize: "13px", color: "#4d5156", marginTop: "4px", lineHeight: "1.5" }}>
-                      {editorState.seoDescription}
-                    </div>
-                  </div>
-
-                  {/* Recommendations Checklist */}
-                  <div style={{ border: "1px solid #e5e7eb", borderRadius: "8px", padding: "14px" }}>
-                    <div style={{ fontSize: "13px", fontWeight: "bold", marginBottom: "8px", color: "#15803d" }}>
-                      ✓ چک‌لیست و بررسی سئو:
-                    </div>
-                    {seoResult.recommendations.map((rec) => (
-                      <div key={rec.id} style={{ fontSize: "12px", color: "#374151", marginBottom: "4px", display: "flex", alignItems: "center", gap: "6px" }}>
-                        <span style={{ color: "#16a34a", fontWeight: "bold" }}>✓</span>
-                        <span>{rec.text}</span>
-                      </div>
-                    ))}
-                  </div>
+                <div style={{ fontSize: "13px", color: "#4d5156", lineHeight: "1.4" }}>
+                  {editorState.seoDescription}
                 </div>
               </div>
             </div>
-          )}
 
-          {/* Subtab: Readability */}
-          {studioSubTab === "readability" && (
-            <div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "14px", marginBottom: "18px" }}>
-                <div style={{ backgroundColor: "#f9fafb", padding: "14px", borderRadius: "8px", border: "1px solid #e5e7eb" }}>
-                  <span style={{ fontSize: "12px", color: "#6b7280" }}>تعداد کلمات متن</span>
-                  <div style={{ fontSize: "20px", fontWeight: "bold", color: "#111827", marginTop: "4px" }}>۵۲۰ کلمه</div>
-                </div>
-                <div style={{ backgroundColor: "#f9fafb", padding: "14px", borderRadius: "8px", border: "1px solid #e5e7eb" }}>
-                  <span style={{ fontSize: "12px", color: "#6b7280" }}>میانگین طول جمله</span>
-                  <div style={{ fontSize: "20px", fontWeight: "bold", color: "#10b981", marginTop: "4px" }}>۱۶.۲ کلمه</div>
-                </div>
-                <div style={{ backgroundColor: "#f9fafb", padding: "14px", borderRadius: "8px", border: "1px solid #e5e7eb" }}>
-                  <span style={{ fontSize: "12px", color: "#6b7280" }}>سهم جملات طولانی</span>
-                  <div style={{ fontSize: "20px", fontWeight: "bold", color: "#3b82f6", marginTop: "4px" }}>۱۲٪ (مطلوب)</div>
-                </div>
-                <div style={{ backgroundColor: "#f9fafb", padding: "14px", borderRadius: "8px", border: "1px solid #e5e7eb" }}>
-                  <span style={{ fontSize: "12px", color: "#6b7280" }}>سطح خوانایی متن</span>
-                  <div style={{ fontSize: "20px", fontWeight: "bold", color: "#15803d", marginTop: "4px" }}>روان و استاندارد</div>
-                </div>
-              </div>
-              <p style={{ fontSize: "13px", color: "#4b5563" }}>
-                ✓ ساختار جملات و فاصله‌گذاری کلمات برای درک آسان بیماران و مخاطبان عمومی بهینه است.
-              </p>
-            </div>
-          )}
-
-          {/* Subtab: Medical Safety */}
-          {studioSubTab === "safety" && (
-            <div>
-              <div style={{ backgroundColor: "#f0fdf4", border: "1px solid #bbf7d0", padding: "16px", borderRadius: "8px", marginBottom: "16px" }}>
-                <h4 style={{ margin: "0 0 6px 0", color: "#15803d", fontSize: "14px" }}>
-                  ✓ وضعیت ایمنی محتوا: تأییدشده برای انتشار
-                </h4>
-                <p style={{ margin: 0, fontSize: "13px", color: "#166534" }}>
-                  هیچ ادعای غیرعلمی درمان قطعی، توصیه خطرناک دارویی یا نقض حریم خصوصی در متن شناسایی نشد.
-                </p>
+            {/* Checklist & Safety Findings */}
+            <div style={{ backgroundColor: "white", borderRadius: "12px", border: "1px solid #e5e7eb", padding: "18px" }}>
+              <h4 style={{ fontSize: "14px", fontWeight: "bold", margin: "0 0 10px 0", color: "#111827" }}>
+                چک‌لیست استانداردهای بالینی و سئو
+              </h4>
+              <div style={{ display: "flex", flexDirection: "column", gap: "8px", fontSize: "13px" }}>
+                {seoResult.recommendations.map((rec) => (
+                  <div key={rec.id} style={{ display: "flex", alignItems: "center", gap: "8px", color: rec.passed ? "#15803d" : "#dc2626" }}>
+                    <span>{rec.passed ? "✓" : "✗"}</span>
+                    <span>{rec.text}</span>
+                  </div>
+                ))}
               </div>
             </div>
-          )}
-
-          {/* Subtab: References */}
-          {studioSubTab === "references" && (
-            <div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
-                <h3 style={{ fontSize: "15px", fontWeight: "bold", margin: 0 }}>منابع علمی و شواهد بالینی متصل</h3>
-                <button style={{ padding: "6px 12px", backgroundColor: "#00A389", color: "white", border: "none", borderRadius: "6px", fontSize: "12px", cursor: "pointer" }}>
-                  + افزودن منبع با DOI
-                </button>
-              </div>
-              {editorState.references.map((ref) => (
-                <div key={ref.id} style={{ backgroundColor: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "14px", marginBottom: "10px" }}>
-                  <div style={{ fontWeight: "bold", fontSize: "14px", color: "#111827" }}>
-                    [{ref.citationIndex}] {ref.title}
-                  </div>
-                  <div style={{ fontSize: "12px", color: "#6b7280", marginTop: "4px" }}>
-                    {ref.journal} ({ref.year}) • DOI: {ref.doi} • PMID: {ref.pmid}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Subtab: Revisions */}
-          {studioSubTab === "revisions" && (
-            <div>
-              <h3 style={{ fontSize: "15px", fontWeight: "bold", margin: "0 0 12px 0" }}>تاریخچه ویرایش‌ها و نسخه‌بندی</h3>
-              {editorState.revisions.map((rev) => (
-                <div key={rev.id} style={{ backgroundColor: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "14px", marginBottom: "10px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <div>
-                    <div style={{ fontWeight: "bold", fontSize: "14px", color: "#111827" }}>
-                      نسخه {rev.number}: {rev.summary}
-                    </div>
-                    <div style={{ fontSize: "12px", color: "#6b7280", marginTop: "4px" }}>
-                      نویسنده: {rev.author} • تاریخ: {rev.date}
-                    </div>
-                  </div>
-                  <button style={{ padding: "6px 12px", backgroundColor: "#ffffff", border: "1px solid #d1d5db", borderRadius: "6px", fontSize: "12px", cursor: "pointer" }}>
-                    مشاهده تغییرات
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
+          </div>
         </div>
       )}
 
-      {/* ── TAB 4: PENDING APPROVAL QUEUE ──────────────────────────── */}
+      {/* ── TAB 4: PENDING QUEUE ────────────────────────────────────── */}
       {activeTab === "pending" && (
-        <div style={{ display: "grid", gap: "14px" }}>
+        <div style={{ backgroundColor: "white", borderRadius: "12px", border: "1px solid #e5e7eb", padding: "20px" }}>
+          <h3 style={{ fontSize: "16px", fontWeight: "bold", margin: "0 0 16px 0", color: "#111827" }}>
+            صف بررسی و تأیید پیش از انتشار مقالات
+          </h3>
+
           {pendingQueue.length === 0 ? (
-            <div style={{ backgroundColor: "#f9fafb", padding: "32px", borderRadius: "12px", textAlign: "center" }}>
-              <p style={{ color: "#6b7280" }}>هیچ مطلبی در صف بررسی ادمین وجود ندارد.</p>
+            <div style={{ textAlign: "center", padding: "40px", color: "#9ca3af" }}>
+              هیچ مطلبی در صف بررسی قرار ندارد.
             </div>
           ) : (
             pendingQueue.map((item) => (
               <div
                 key={item.id}
                 style={{
-                  backgroundColor: "white",
                   border: "1px solid #e5e7eb",
-                  borderRadius: "12px",
+                  borderRadius: "8px",
+                  marginBottom: "12px",
                   padding: "18px",
                   display: "flex",
                   justifyContent: "space-between",
@@ -807,7 +735,88 @@ export default function CommunityManagementPage() {
         </div>
       )}
 
-      {/* ── TAB 5: AUTHOR POLICIES ─────────────────────────────────── */}
+      {/* ── TAB 5: MODERATION REPORTS & CASES ──────────────────────── */}
+      {activeTab === "reports" && (
+        <div style={{ backgroundColor: "white", borderRadius: "12px", border: "1px solid #e5e7eb", overflow: "hidden" }}>
+          <div style={{ padding: "18px 24px", borderBottom: "1px solid #e5e7eb", backgroundColor: "#f9fafb", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div>
+              <h3 style={{ fontSize: "16px", fontWeight: "bold", margin: "0 0 4px 0", color: "#111827" }}>صندوق پرونده‌ها و گزارش‌های تخلف</h3>
+              <p style={{ fontSize: "13px", color: "#6b7280", margin: 0 }}>رسیدگی، انتساب کارشناس، یادداشت‌های داخلی و تصمیم‌گیری نظارتی بر محتواهای گزارش‌شده.</p>
+            </div>
+          </div>
+
+          <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "right" }}>
+            <thead>
+              <tr style={{ backgroundColor: "#f9fafb", borderBottom: "1px solid #e5e7eb" }}>
+                <th style={{ padding: "14px 18px", fontSize: "13px", color: "#374151" }}>عنوان هدف گزارش</th>
+                <th style={{ padding: "14px 18px", fontSize: "13px", color: "#374151" }}>دسته‌بندی تخلف</th>
+                <th style={{ padding: "14px 18px", fontSize: "13px", color: "#374151" }}>شرح گزارش کاربر</th>
+                <th style={{ padding: "14px 18px", fontSize: "13px", color: "#374151" }}>گزارش‌دهنده</th>
+                <th style={{ padding: "14px 18px", fontSize: "13px", color: "#374151" }}>وضعیت پرونده</th>
+                <th style={{ padding: "14px 18px", fontSize: "13px", color: "#374151" }}>اقدامات مدیریتی</th>
+              </tr>
+            </thead>
+            <tbody>
+              {reportsList.map((rep) => (
+                <tr key={rep.id} style={{ borderBottom: "1px solid #f3f4f6" }}>
+                  <td style={{ padding: "14px 18px", fontWeight: "bold", fontSize: "14px" }}>
+                    <div>{rep.targetTitle}</div>
+                    <div style={{ fontSize: "11px", color: "#6b7280", marginTop: "2px" }}>شناسه: {rep.targetId} • {rep.createdAt}</div>
+                  </td>
+                  <td style={{ padding: "14px 18px" }}>
+                    <span style={{ fontSize: "12px", padding: "4px 8px", borderRadius: "6px", backgroundColor: "#fee2e2", color: "#991b1b", fontWeight: "bold" }}>
+                      {rep.categoryTitle}
+                    </span>
+                  </td>
+                  <td style={{ padding: "14px 18px", fontSize: "13px", color: "#4b5563", maxWidth: "260px" }}>
+                    <div>{rep.description}</div>
+                    {rep.internalNotes && <div style={{ fontSize: "11px", color: "#00A389", marginTop: "4px" }}>یادداشت ادمین: {rep.internalNotes}</div>}
+                  </td>
+                  <td style={{ padding: "14px 18px", fontSize: "12px", color: "#6b7280" }}>
+                    {rep.reporter}
+                  </td>
+                  <td style={{ padding: "14px 18px" }}>
+                    <span
+                      style={{
+                        padding: "4px 8px",
+                        borderRadius: "6px",
+                        fontSize: "12px",
+                        fontWeight: "bold",
+                        backgroundColor: rep.status === "RESOLVED" ? "#dcfce7" : rep.status === "ACTION_REQUIRED" ? "#fee2e2" : "#fef3c7",
+                        color: rep.status === "RESOLVED" ? "#15803d" : rep.status === "ACTION_REQUIRED" ? "#dc2626" : "#b45309",
+                      }}
+                    >
+                      {rep.status === "RESOLVED" ? "حل شده" : rep.status === "ACTION_REQUIRED" ? "نیازمند اقدام فوری" : "در حال بررسی"}
+                    </span>
+                  </td>
+                  <td style={{ padding: "14px 18px" }}>
+                    {rep.status !== "RESOLVED" ? (
+                      <div style={{ display: "flex", gap: "6px" }}>
+                        <button
+                          onClick={() => handleResolveReport(rep.id, "مخفی‌سازی محتوا")}
+                          style={{ padding: "5px 10px", fontSize: "12px", backgroundColor: "#fee2e2", color: "#dc2626", border: "1px solid #fecaca", borderRadius: "6px", cursor: "pointer", fontWeight: "bold" }}
+                        >
+                          مخفی‌سازی
+                        </button>
+                        <button
+                          onClick={() => handleResolveReport(rep.id, "رد گزارش (فاقد تخلف)")}
+                          style={{ padding: "5px 10px", fontSize: "12px", backgroundColor: "#f3f4f6", color: "#4b5563", border: "1px solid #d1d5db", borderRadius: "6px", cursor: "pointer" }}
+                        >
+                          رد گزارش
+                        </button>
+                      </div>
+                    ) : (
+                      <span style={{ fontSize: "12px", color: "#15803d", fontWeight: "bold" }}>اقدام ثبت شد</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* ── TAB 6: AUTHOR POLICIES ─────────────────────────────────── */}
       {activeTab === "authors" && (
         <div style={{ backgroundColor: "white", borderRadius: "12px", border: "1px solid #e5e7eb", overflow: "hidden" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "right" }}>
@@ -864,7 +873,7 @@ export default function CommunityManagementPage() {
         </div>
       )}
 
-      {/* ── TAB 6: SCIENTIFIC REVIEWERS ────────────────────────────── */}
+      {/* ── TAB 7: SCIENTIFIC REVIEWERS ────────────────────────────── */}
       {activeTab === "reviewers" && (
         <div style={{ backgroundColor: "white", borderRadius: "12px", border: "1px solid #e5e7eb", overflow: "hidden" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "right" }}>
@@ -922,7 +931,7 @@ export default function CommunityManagementPage() {
         </div>
       )}
 
-      {/* ── TAB 7: KNOWLEDGE GRAPH ─────────────────────────────────── */}
+      {/* ── TAB 8: KNOWLEDGE GRAPH ─────────────────────────────────── */}
       {activeTab === "graph" && (
         <div style={{ backgroundColor: "white", borderRadius: "12px", border: "1px solid #e5e7eb", padding: "24px" }}>
           <h3 style={{ fontSize: "16px", fontWeight: "bold", margin: "0 0 10px 0", color: "#111827" }}>

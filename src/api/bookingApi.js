@@ -75,6 +75,85 @@ export const bookingApi = {
       params: { providerUserId },
       data,
     }).then(unwrap),
+  confirmBooking: (bookingId) =>
+    request(ENDPOINTS.booking.confirmBooking, {
+      params: { bookingId },
+      data: {},
+    }).then(unwrap),
+  rejectBooking: (bookingId, data) =>
+    request(ENDPOINTS.booking.rejectBooking, {
+      params: { bookingId },
+      data,
+    }).then(unwrap),
+  createDirectBooking: (data, idempotencyKey) =>
+    request(ENDPOINTS.booking.directBooking, {
+      data,
+      headers: idempotencyKey
+        ? { "Idempotency-Key": idempotencyKey }
+        : undefined,
+    }).then(unwrap),
+  getWeeklySchedule: (providerUserId) =>
+    request(ENDPOINTS.booking.weeklySchedule, {
+      params: { providerUserId },
+    }).then(unwrap),
+  updateWeeklySchedule: (providerUserId, data) =>
+    request(ENDPOINTS.booking.updateWeeklySchedule, {
+      params: { providerUserId },
+      data,
+    }).then(unwrap),
+  setDailyOverride: (providerUserId, data) =>
+    request(ENDPOINTS.booking.dailyOverride, {
+      params: { providerUserId },
+      data,
+    }).then(unwrap),
+  previewConflicts: (providerUserId, data) =>
+    request(ENDPOINTS.booking.previewConflicts, {
+      params: { providerUserId },
+      data,
+    }).then(unwrap),
+  listProviderWaitlist: (providerUserId) =>
+    request(ENDPOINTS.booking.providerWaitlist, {
+      params: { providerUserId },
+    }).then(unwrap),
+  processWaitlistRelease: (data) =>
+    request(ENDPOINTS.booking.processWaitlistRelease, {
+      data,
+    }).then(unwrap),
+  delegateStaff: (providerUserId, data) =>
+    request(ENDPOINTS.booking.delegateStaff, {
+      params: { providerUserId },
+      data,
+    }).then(unwrap),
+  listDelegatedStaff: (providerUserId) =>
+    request(ENDPOINTS.booking.listDelegatedStaff, {
+      params: { providerUserId },
+    }).then(unwrap),
+  listAccessibleProviders: () =>
+    request(ENDPOINTS.booking.accessibleProviders).then(unwrap),
+  getProviderAnalytics: (providerUserId, query) =>
+    request(ENDPOINTS.booking.providerAnalytics, {
+      params: { providerUserId },
+      query,
+    }).then(unwrap),
+  getOpsAnalytics: (query) =>
+    request(ENDPOINTS.booking.opsAnalytics, { query }).then(unwrap),
+  listProviderLocations: (providerUserId) =>
+    request(ENDPOINTS.booking.providerLocations, {
+      params: { providerUserId },
+    }).then(unwrap),
+  createProviderLocation: (providerUserId, data) =>
+    request(ENDPOINTS.booking.createProviderLocation, {
+      params: { providerUserId },
+      data,
+    }).then(unwrap),
+  deleteProviderLocation: (providerUserId, locationId) =>
+    request(ENDPOINTS.booking.deleteProviderLocation, {
+      params: { providerUserId, locationId },
+    }).then(unwrap),
+  getProviderServices: (providerUserId) =>
+    request(ENDPOINTS.booking.providerServices, {
+      params: { providerUserId },
+    }).then(unwrap),
 
   // ── Ops ─────────────────────────────────────────────────────────────
   listOpsBookings: (query) =>

@@ -18,6 +18,8 @@ import UserProfilePage from "../pages/UserProfile/UserProfilePage";
 
 import WorkspaceLanding from "../pages/workspace/WorkspaceLanding";
 import DoctorDashboardPage from "../pages/doctor/DoctorDashboardPage";
+import DoctorCalendarPage from "../pages/doctor/DoctorCalendarPage";
+import DoctorScheduleEditorPage from "../pages/doctor/DoctorScheduleEditorPage";
 import DoctorProfilePage from "../pages/doctor/DoctorProfilePage";
 import DoctorPatientsPage from "../pages/doctor/DoctorPatientsPage";
 import DoctorPatientOverviewPage from "../pages/doctor/DoctorPatientOverviewPage";
@@ -395,6 +397,28 @@ export default function AppRouter() {
           />
 
           <Route
+            path="/admin/calendar"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["booking.operations.read"]}>
+                  <DoctorCalendarPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/doctor-schedule"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["booking.operations.read"]}>
+                  <DoctorScheduleEditorPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
             path="/admin/scheduling"
             element={
               <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
@@ -559,6 +583,22 @@ export default function AppRouter() {
             element={
               <RequireRole roles={WORKSPACE_BY_KEY.doctor.roles}>
                 <DoctorDashboardPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/doctor/calendar"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.doctor.roles}>
+                <DoctorCalendarPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/doctor/schedule"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.doctor.roles}>
+                <DoctorScheduleEditorPage />
               </RequireRole>
             }
           />

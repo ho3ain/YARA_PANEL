@@ -61,6 +61,9 @@ export const SEGMENT_LABELS = {
   "booking-operations": "عملیات رزرو",
   "booking-finance": "امور مالی رزرو",
   scheduling: "زمان‌بندی و ظرفیت",
+  calendar: "تقویم و نوبت‌ها",
+  schedule: "برنامه کاری و ظرفیت",
+  "doctor-schedule": "برنامه کاری پزشک",
   "booking-policies": "سیاست‌های رزرو",
   "matching-workspace": "میزکار تطبیق و نوبت‌دهی",
   tickets: "تیکت‌ها",
@@ -91,6 +94,7 @@ export const SEGMENT_LABELS = {
   "community-management": "مدیریت جامعه‌ها",
   "community-reports": "گزارش‌ها و تخلفات جامعه",
   "community-moderation-audit": "حسابرسی و اعتراضات نظارت",
+  recommendations: "پیشنهادهای هوشمند",
 };
 
 /**

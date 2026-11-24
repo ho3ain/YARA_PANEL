@@ -169,6 +169,8 @@ const NAV_BY_WORKSPACE = {
     { label: "تکمیل پرونده حرفهای", path: "/doctor/provider-onboarding", icon: <FactCheckIcon fontSize="small" /> },
     { label: "نمایه عمومی حرفهای", path: "/doctor/public-profile", icon: <PersonIcon fontSize="small" /> },
     { label: "فضای کاری پزشک", path: "/doctor", icon: <DashboardIcon fontSize="small" /> },
+    { label: "تقویم و نوبت‌ها", path: "/doctor/calendar", icon: <EventIcon fontSize="small" /> },
+    { label: "برنامه کاری و ظرفیت", path: "/doctor/schedule", icon: <ScheduleIcon fontSize="small" /> },
     { label: "بیماران من", path: "/doctor/patients", icon: <PeopleIcon fontSize="small" /> },
     { label: "گفتگوها", path: "/doctor/messages", icon: <ForumIcon fontSize="small" /> },
     {

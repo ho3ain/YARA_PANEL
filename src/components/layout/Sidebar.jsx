@@ -148,6 +148,12 @@ const NAV_BY_WORKSPACE = {
       icon: <GroupWorkIcon fontSize="small" />,
     },
     {
+      label: "مدیریت فید و ناشران",
+      path: "/admin/community-feed",
+      permission: "community.governance.manage",
+      icon: <CategoryIcon fontSize="small" />,
+    },
+    {
       label: "گزارش‌ها و تخلفات جامعه",
       path: "/admin/community-reports",
       permission: "community.governance.manage",

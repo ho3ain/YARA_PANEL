@@ -775,6 +775,16 @@ export const ENDPOINTS = {
     updateAuthorPolicy: { method: "PATCH", path: "/admin/community/author-policies/{userId}" },
     reviewers: { method: "GET", path: "/admin/community/reviewers" },
     updateReviewer: { method: "PATCH", path: "/admin/community/reviewers/{userId}" },
+    feedOverview: { method: "GET", path: "/admin/community/feed/overview" },
+    publishers: { method: "GET", path: "/admin/community/publishers" },
+    decidePublisher: { method: "POST", path: "/admin/community/publishers/{userId}/decision" },
+    hashtagsAdmin: { method: "GET", path: "/admin/community/hashtags" },
+    saveHashtagAdmin: { method: "POST", path: "/admin/community/hashtags" },
+    mergeHashtagsAdmin: { method: "POST", path: "/admin/community/hashtags/merge" },
+    rankingConfig: { method: "GET", path: "/admin/community/ranking/config" },
+    rankingHistory: { method: "GET", path: "/admin/community/ranking/history" },
+    updateRankingConfig: { method: "PUT", path: "/admin/community/ranking/config" },
+    rollbackRankingConfig: { method: "POST", path: "/admin/community/ranking/config/rollback" },
   },
 };
 

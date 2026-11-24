@@ -98,6 +98,42 @@ export const communityApi = {
   getPostSeoMeta: (postId) =>
     request(ENDPOINTS.community.postSeoMeta, { params: { postId } }),
 
+  // ── Community Feed Management & Governance (Frozen V1) ───────────────
+  getFeedOverview: () =>
+    request(ENDPOINTS.community.feedOverview),
+
+  listPublishers: (params) =>
+    request(ENDPOINTS.community.publishers, { query: params }),
+
+  decidePublisher: (userId, data) =>
+    request(ENDPOINTS.community.decidePublisher, {
+      params: { userId },
+      data,
+    }),
+
+  listHashtagsAdmin: (params) =>
+    request(ENDPOINTS.community.hashtagsAdmin, { query: params }),
+
+  saveHashtagAdmin: (data) =>
+    request(ENDPOINTS.community.saveHashtagAdmin, { data }),
+
+  mergeHashtagsAdmin: (data) =>
+    request(ENDPOINTS.community.mergeHashtagsAdmin, { data }),
+
+  getRankingConfig: () =>
+    request(ENDPOINTS.community.rankingConfig),
+
+  getRankingHistory: () =>
+    request(ENDPOINTS.community.rankingHistory),
+
+  updateRankingConfig: (data) =>
+    request(ENDPOINTS.community.updateRankingConfig, { data }),
+
+  rollbackRankingConfig: (targetVersion) =>
+    request(ENDPOINTS.community.rollbackRankingConfig, {
+      data: { target_version: targetVersion },
+    }),
+
   getPostRevisions: (postId) =>
     request(ENDPOINTS.community.postRevisions, { params: { postId } }),
 };

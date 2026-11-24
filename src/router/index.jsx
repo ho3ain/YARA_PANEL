@@ -68,6 +68,7 @@ import FollowUpsPage from "../pages/Admin/FollowUpsPage";
 import ConsultationAuditPage from "../pages/Admin/ConsultationAuditPage";
 import CommunityApplicationsPage from "../pages/Admin/CommunityApplicationsPage";
 import CommunityManagementPage from "../pages/Admin/CommunityManagementPage";
+import CommunityFeedGovernancePage from "../pages/Admin/CommunityFeedGovernancePage";
 import CommunityReportsPage from "../pages/Admin/CommunityReportsPage";
 import CommunityModerationAuditPage from "../pages/Admin/CommunityModerationAuditPage";
 import AdminRecommendationsPage from "../pages/Admin/recommendations/AdminRecommendationsPage";
@@ -512,6 +513,17 @@ export default function AppRouter() {
               <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
                 <RequirePermission codes={["community.admin"]}>
                   <CommunityManagementPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/community-feed"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["community.admin"]}>
+                  <CommunityFeedGovernancePage />
                 </RequirePermission>
               </RequireRole>
             }

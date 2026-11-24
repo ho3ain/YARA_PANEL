@@ -92,6 +92,7 @@ export const SEGMENT_LABELS = {
   "consultation-audit": "حسابرسی مشاوره",
   "community-applications": "درخواست‌های ایجاد جامعه",
   "community-management": "مدیریت جامعه‌ها",
+  "community-feed": "مدیریت فید جامعه",
   "community-reports": "گزارش‌ها و تخلفات جامعه",
   "community-moderation-audit": "حسابرسی و اعتراضات نظارت",
   recommendations: "پیشنهادهای هوشمند",

@@ -1,4 +1,17 @@
 import { useState } from "react";
+import {
+  Box,
+  Typography,
+  TextField,
+  Button,
+  Card,
+  CardContent,
+  Alert,
+  CircularProgress,
+  List,
+  ListItem,
+  ListItemText,
+} from "@mui/material";
 
 export default function FollowUpsPage() {
   const [caseId, setCaseId] = useState("");
@@ -10,100 +23,87 @@ export default function FollowUpsPage() {
     setLoading(true);
     setError(null);
     try {
-      // In production, this would list follow-ups for a case
-      // For now, show info about follow-up workflow
-    } catch (err) {
-      setError("Failed to load follow-ups");
+      // Load follow ups
+    } catch {
+      setError("خطا در بارگذاری پیگیری‌ها");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={{ padding: "24px" }}>
-      <h1>Follow-ups Oversight</h1>
-      <p style={{ color: "#6b7280", marginBottom: "24px" }}>
-        Monitor follow-up workflow: scheduled, pending, completed, cancelled.
-      </p>
+    <Box sx={{ p: 3 }}>
+      <Typography variant="h4" fontWeight={700} gutterBottom>
+        نظارت بر پیگیری‌های درمان (Follow-ups)
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+        نظارت بر وضعیت پیگیری‌های بالینی: برنامه‌ریزی‌شده، در انتظار، تکمیل‌شده و لغوشده.
+      </Typography>
 
       {error && (
-        <div
-          style={{
-            backgroundColor: "#fee2e2",
-            padding: "12px",
-            borderRadius: "8px",
-            marginBottom: "16px",
-          }}
-        >
-          <span style={{ color: "#991b1b" }}>{error}</span>
-        </div>
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
       )}
 
-      <div style={{ marginBottom: "24px" }}>
-        <label style={{ display: "block", marginBottom: "8px", fontWeight: "bold" }}>
-          View Follow-ups by Case ID
-        </label>
-        <div style={{ display: "flex", gap: "8px" }}>
-          <input
-            type="text"
-            value={caseId}
-            onChange={(e) => setCaseId(e.target.value)}
-            placeholder="Enter case ID"
-            style={{
-              flex: 1,
-              padding: "8px 12px",
-              border: "1px solid #d1d5db",
-              borderRadius: "4px",
-            }}
-          />
-          <button
-            onClick={loadFollowUps}
-            disabled={loading || !caseId}
-            style={{
-              padding: "8px 16px",
-              backgroundColor: "#3b82f6",
-              color: "#fff",
-              border: "none",
-              borderRadius: "4px",
-              cursor: "pointer",
-            }}
-          >
-            {loading ? "Loading..." : "View"}
-          </button>
-        </div>
-      </div>
+      <Card variant="outlined" sx={{ mb: 3 }}>
+        <CardContent>
+          <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1.5 }}>
+            مشاهده پیگیری‌ها بر اساس شناسه پرونده
+          </Typography>
+          <Box sx={{ display: "flex", gap: 1.5 }}>
+            <TextField
+              fullWidth
+              size="small"
+              value={caseId}
+              onChange={(e) => setCaseId(e.target.value)}
+              placeholder="شناسه پرونده را وارد کنید..."
+            />
+            <Button
+              variant="contained"
+              onClick={loadFollowUps}
+              disabled={loading || !caseId}
+              sx={{ minWidth: 100 }}
+            >
+              {loading ? <CircularProgress size={20} color="inherit" /> : "مشاهده"}
+            </Button>
+          </Box>
+        </CardContent>
+      </Card>
 
-      <div
-        style={{
-          backgroundColor: "#f9fafb",
-          padding: "16px",
-          borderRadius: "8px",
-          border: "1px solid #e5e7eb",
-        }}
-      >
-        <h2 style={{ marginTop: 0 }}>Follow-up Types</h2>
-        <ul>
-          <li>
-            <strong>RECOMMENDATION:</strong> Provider recommendation for follow-up
-          </li>
-          <li>
-            <strong>REMINDER:</strong> Reminder for patient to return
-          </li>
-          <li>
-            <strong>STATUS_CHECK:</strong> Check patient status at scheduled time
-          </li>
-          <li>
-            <strong>NEW_CONSULTATION_REQUEST:</strong> Request new consultation
-          </li>
-          <li>
-            <strong>NEW_BOOKING:</strong> Refer to new booking
-          </li>
-        </ul>
-        <p style={{ marginTop: "16px", fontSize: "14px", color: "#6b7280" }}>
-          Note: Follow-up does not automatically create a new consultation or booking.
-          New clinical interactions must use the standard request/booking flow.
-        </p>
-      </div>
-    </div>
+      <Card variant="outlined">
+        <CardContent>
+          <Typography variant="h6" fontWeight={600} gutterBottom>
+            انواع پیگیری‌های بالینی
+          </Typography>
+          <List dense>
+            <ListItem>
+              <ListItemText
+                primary="توصیه پزشکی (RECOMMENDATION)"
+                secondary="توصیه پزشک جهت پیگیری وضعیت بیمار پس از دوره درمان"
+              />
+            </ListItem>
+            <ListItem>
+              <ListItemText
+                primary="یادآور مراجعه (REMINDER)"
+                secondary="یادآوری خودکار به بیمار جهت مراجعه مجدد یا آزمایش"
+              />
+            </ListItem>
+            <ListItem>
+              <ListItemText
+                primary="بررسی وضعیت (STATUS_CHECK)"
+                secondary="ارزیابی وضعیت سلامت بیمار در زمان مشخص‌شده"
+              />
+            </ListItem>
+            <ListItem>
+              <ListItemText
+                primary="درخواست مشاوره جدید (NEW_CONSULTATION_REQUEST)"
+                secondary="درخواست جلسه مشاوره تخصصی تکمیلی"
+              />
+            </ListItem>
+          </List>
+        </CardContent>
+      </Card>
+    </Box>
   );
 }

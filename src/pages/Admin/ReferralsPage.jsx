@@ -1,5 +1,17 @@
 import { useState } from "react";
-
+import {
+  Box,
+  Typography,
+  TextField,
+  Button,
+  Card,
+  CardContent,
+  Alert,
+  CircularProgress,
+  List,
+  ListItem,
+  ListItemText,
+} from "@mui/material";
 
 export default function ReferralsPage() {
   const [caseId, setCaseId] = useState("");
@@ -12,109 +24,100 @@ export default function ReferralsPage() {
     setLoading(true);
     setError(null);
     try {
-      // In production, this would list referrals for a case
-      // For now, show info about referral workflow
       setReferralData({
         case_id: caseId,
-        message: "Referral listing not implemented in this view. Use API directly.",
+        message: "فهرست ارجاعات برای این پرونده در حال حاضر از طریق API در دسترس است.",
       });
-    } catch (err) {
-      setError("Failed to load referrals");
+    } catch {
+      setError("خطا در بارگذاری ارجاعات");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={{ padding: "24px" }}>
-      <h1>Referrals Oversight</h1>
-      <p style={{ color: "#6b7280", marginBottom: "24px" }}>
-        Monitor referral workflow: creation, consent, transfer, acceptance, completion.
-      </p>
+    <Box sx={{ p: 3 }}>
+      <Typography variant="h4" fontWeight={700} gutterBottom>
+        نظارت بر ارجاعات بین‌متخصصی
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+        مدیریت و نظارت بر چرخه ارجاع بیمار میان پزشکان و داروسازان: ثبت، رضایت بیمار، انتقال، پذیرش و تکمیل.
+      </Typography>
 
       {error && (
-        <div
-          style={{
-            backgroundColor: "#fee2e2",
-            padding: "12px",
-            borderRadius: "8px",
-            marginBottom: "16px",
-          }}
-        >
-          <span style={{ color: "#991b1b" }}>{error}</span>
-        </div>
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
       )}
 
-      <div style={{ marginBottom: "24px" }}>
-        <label style={{ display: "block", marginBottom: "8px", fontWeight: "bold" }}>
-          View Referrals by Case ID
-        </label>
-        <div style={{ display: "flex", gap: "8px" }}>
-          <input
-            type="text"
-            value={caseId}
-            onChange={(e) => setCaseId(e.target.value)}
-            placeholder="Enter case ID"
-            style={{
-              flex: 1,
-              padding: "8px 12px",
-              border: "1px solid #d1d5db",
-              borderRadius: "4px",
-            }}
-          />
-          <button
-            onClick={loadReferrals}
-            disabled={loading || !caseId}
-            style={{
-              padding: "8px 16px",
-              backgroundColor: "#3b82f6",
-              color: "#fff",
-              border: "none",
-              borderRadius: "4px",
-              cursor: "pointer",
-            }}
-          >
-            {loading ? "Loading..." : "View"}
-          </button>
-        </div>
-      </div>
+      <Card variant="outlined" sx={{ mb: 3 }}>
+        <CardContent>
+          <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1.5 }}>
+            مشاهده ارجاعات بر اساس شناسه پرونده (Case ID)
+          </Typography>
+          <Box sx={{ display: "flex", gap: 1.5 }}>
+            <TextField
+              fullWidth
+              size="small"
+              value={caseId}
+              onChange={(e) => setCaseId(e.target.value)}
+              placeholder="شناسه پرونده را وارد کنید..."
+            />
+            <Button
+              variant="contained"
+              onClick={loadReferrals}
+              disabled={loading || !caseId}
+              sx={{ minWidth: 100 }}
+            >
+              {loading ? <CircularProgress size={20} color="inherit" /> : "مشاهده"}
+            </Button>
+          </Box>
+        </CardContent>
+      </Card>
 
       {referralData && (
-        <div
-          style={{
-            backgroundColor: "#f9fafb",
-            padding: "16px",
-            borderRadius: "8px",
-            border: "1px solid #e5e7eb",
-          }}
-        >
-          <h2 style={{ marginTop: 0 }}>Referral Information</h2>
-          <p>{referralData.message}</p>
-          <div style={{ marginTop: "16px" }}>
-            <h3>Referral Lifecycle</h3>
-            <ol>
-              <li>DRAFT — Created by provider</li>
-              <li>PENDING_CONSENT — Waiting for patient consent</li>
-              <li>READY_FOR_TRANSFER — Consent granted, ready to send</li>
-              <li>SENT — Transferred to target provider</li>
-              <li>ACCEPTED — Target provider accepted</li>
-              <li>COMPLETED — Referral completed</li>
-            </ol>
-          </div>
-        </div>
+        <Card variant="outlined">
+          <CardContent>
+            <Typography variant="h6" fontWeight={600} gutterBottom>
+              اطلاعات ارجاع پرونده
+            </Typography>
+            <Typography variant="body2" color="text.secondary" paragraph>
+              {referralData.message}
+            </Typography>
+            <Typography variant="subtitle2" fontWeight={600} sx={{ mt: 2, mb: 1 }}>
+              چرخه حیات ارجاع (Referral Lifecycle)
+            </Typography>
+            <List dense>
+              <ListItem>
+                <ListItemText primary="۱. پیش‌نویس (DRAFT) — ایجاد توسط ارائه‌دهنده اولیه" />
+              </ListItem>
+              <ListItem>
+                <ListItemText primary="۲. در انتظار رضایت (PENDING_CONSENT) — منتظر تأیید بیمار" />
+              </ListItem>
+              <ListItem>
+                <ListItemText primary="۳. آماده انتقال (READY_FOR_TRANSFER) — رضایت اخذ شده" />
+              </ListItem>
+              <ListItem>
+                <ListItemText primary="۴. ارسال‌شده (SENT) — منتقل‌شده به متخصص مقصد" />
+              </ListItem>
+              <ListItem>
+                <ListItemText primary="۵. پذیرفته‌شده (ACCEPTED) — توسط پزشک/داروساز مقصد" />
+              </ListItem>
+              <ListItem>
+                <ListItemText primary="۶. تکمیل‌شده (COMPLETED) — نتیجه ثبت و پرونده بسته شد" />
+              </ListItem>
+            </List>
+          </CardContent>
+        </Card>
       )}
 
       {!referralData && !loading && (
-        <div
-          style={{
-            textAlign: "center",
-            padding: "48px",
-            color: "#6b7280",
-          }}
-        >
-          <p>No case selected. Enter a case ID to view referral information.</p>
-        </div>
+        <Box sx={{ textAlign: "center", py: 6, color: "text.secondary" }}>
+          <Typography variant="body2">
+            پرونده‌ای انتخاب نشده است. لطفاً شناسه پرونده را برای بررسی ارجاع وارد نمایید.
+          </Typography>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

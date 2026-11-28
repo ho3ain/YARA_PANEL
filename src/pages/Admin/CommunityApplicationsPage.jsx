@@ -1,4 +1,20 @@
 import { useEffect, useState } from "react";
+import {
+  Box,
+  Typography,
+  Button,
+  Card,
+  CardContent,
+  Alert,
+  CircularProgress,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  TextField,
+  Chip,
+  Stack,
+} from "@mui/material";
 import { communityApi } from "../../api/communityApi";
 
 export default function CommunityApplicationsPage() {
@@ -14,8 +30,8 @@ export default function CommunityApplicationsPage() {
     try {
       const res = await communityApi.listPendingApplications({ limit: 50 });
       setApplications(res.data?.data?.items || res.data?.items || []);
-    } catch (err) {
-      setError("Failed to load community applications queue.");
+    } catch {
+      setError("خطا در بارگذاری صف درخواست‌های ایجاد جامعه");
     } finally {
       setLoading(false);
     }
@@ -30,8 +46,8 @@ export default function CommunityApplicationsPage() {
     try {
       await communityApi.reviewCommunity(communityId, { decision: "APPROVE" });
       await loadApplications();
-    } catch (err) {
-      setError("Failed to approve community.");
+    } catch {
+      setError("خطا در تأیید جامعه سلامت");
     } finally {
       setActionLoading(false);
     }
@@ -43,141 +59,114 @@ export default function CommunityApplicationsPage() {
     try {
       await communityApi.reviewCommunity(rejectModal.communityId, {
         decision: "REJECT",
-        reason: rejectModal.reason || "Application rejected by governance",
+        reason: rejectModal.reason || "درخواست توسط تیم نظارت رد شد",
       });
       setRejectModal({ open: false, communityId: null, reason: "" });
       await loadApplications();
-    } catch (err) {
-      setError("Failed to reject community.");
+    } catch {
+      setError("خطا در رد درخواست جامعه");
     } finally {
       setActionLoading(false);
     }
   };
 
   return (
-    <div style={{ padding: "24px", maxWidth: "1200px" }}>
-      <h1>Provider Community Applications</h1>
-      <p style={{ color: "#6b7280", marginBottom: "24px" }}>
-        Review and govern provider community creation requests before publication.
-      </p>
+    <Box sx={{ p: 3, maxWidth: 1200 }}>
+      <Typography variant="h4" fontWeight={700} gutterBottom>
+        درخواست‌های ایجاد جامعه پزشکان
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+        بررسی و حاکمیت بر درخواست‌های ایجاد جامعه جدید توسط پزشکان پیش از انتشار عمومی.
+      </Typography>
 
       {error && (
-        <div style={{ backgroundColor: "#fee2e2", padding: "12px", borderRadius: "8px", marginBottom: "16px" }}>
-          <span style={{ color: "#991b1b" }}>{error}</span>
-        </div>
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
       )}
 
       {loading ? (
-        <p>Loading application queue...</p>
+        <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}>
+          <CircularProgress />
+        </Box>
       ) : applications.length === 0 ? (
-        <div style={{ backgroundColor: "#f9fafb", padding: "32px", borderRadius: "8px", textAlign: "center" }}>
-          <p style={{ color: "#6b7280" }}>No pending community applications.</p>
-        </div>
+        <Card variant="outlined" sx={{ textAlign: "center", py: 6 }}>
+          <Typography variant="body2" color="text.secondary">
+            درخواست جدیدی در صف بررسی وجود ندارد.
+          </Typography>
+        </Card>
       ) : (
-        <div style={{ display: "grid", gap: "16px" }}>
+        <Stack spacing={2}>
           {applications.map((app) => (
-            <div
-              key={app.community_id}
-              style={{
-                backgroundColor: "#ffffff",
-                border: "1px solid #e5e7eb",
-                borderRadius: "8px",
-                padding: "20px",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "flex-start",
-              }}
-            >
-              <div>
-                <h3 style={{ margin: "0 0 8px 0" }}>{app.name}</h3>
-                <p style={{ margin: "0 0 8px 0", color: "#4b5563" }}>{app.description || "No description provided."}</p>
-                <div style={{ display: "flex", gap: "16px", fontSize: "14px", color: "#6b7280" }}>
-                  <span>Slug: <code>{app.slug}</code></span>
-                  <span>Category: {app.category}</span>
-                  <span>Access: {app.access_mode}</span>
-                  <span>Submitted: {new Date(app.submitted_at || app.created_at).toLocaleDateString()}</span>
-                </div>
-              </div>
+            <Card key={app.community_id} variant="outlined">
+              <CardContent sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                <Box sx={{ flex: 1 }}>
+                  <Typography variant="h6" fontWeight={600} gutterBottom>
+                    {app.name}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" paragraph>
+                    {app.description || "بدون توضیحات"}
+                  </Typography>
+                  <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+                    <Chip size="small" label={`دسته: ${app.category}`} />
+                    <Chip size="small" label={`دسترسی: ${app.access_mode}`} variant="outlined" />
+                    <Chip
+                      size="small"
+                      label={`تاریخ ثبت: ${new Date(app.submitted_at || app.created_at).toLocaleDateString("fa-IR")}`}
+                    />
+                  </Box>
+                </Box>
 
-              <div style={{ display: "flex", gap: "8px" }}>
-                <button
-                  onClick={() => handleApprove(app.community_id)}
-                  disabled={actionLoading}
-                  style={{
-                    backgroundColor: "#16a34a",
-                    color: "white",
-                    border: "none",
-                    padding: "8px 16px",
-                    borderRadius: "6px",
-                    cursor: "pointer",
-                    fontWeight: "bold",
-                  }}
-                >
-                  Approve
-                </button>
-                <button
-                  onClick={() => setRejectModal({ open: true, communityId: app.community_id, reason: "" })}
-                  disabled={actionLoading}
-                  style={{
-                    backgroundColor: "#dc2626",
-                    color: "white",
-                    border: "none",
-                    padding: "8px 16px",
-                    borderRadius: "6px",
-                    cursor: "pointer",
-                    fontWeight: "bold",
-                  }}
-                >
-                  Reject
-                </button>
-              </div>
-            </div>
+                <Box sx={{ display: "flex", gap: 1, ms: 2 }}>
+                  <Button
+                    variant="contained"
+                    color="success"
+                    size="small"
+                    onClick={() => handleApprove(app.community_id)}
+                    disabled={actionLoading}
+                  >
+                    تأیید
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    color="error"
+                    size="small"
+                    onClick={() => setRejectModal({ open: true, communityId: app.community_id, reason: "" })}
+                    disabled={actionLoading}
+                  >
+                    رد درخواست
+                  </Button>
+                </Box>
+              </CardContent>
+            </Card>
           ))}
-        </div>
+        </Stack>
       )}
 
-      {/* Reject Reason Modal */}
-      {rejectModal.open && (
-        <div
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: "rgba(0,0,0,0.5)",
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-          }}
-        >
-          <div style={{ backgroundColor: "white", padding: "24px", borderRadius: "8px", width: "400px" }}>
-            <h3>Reject Application</h3>
-            <p style={{ fontSize: "14px", color: "#6b7280" }}>Please specify a reason for rejecting this community request:</p>
-            <textarea
-              value={rejectModal.reason}
-              onChange={(e) => setRejectModal({ ...rejectModal, reason: e.target.value })}
-              style={{ width: "100%", height: "80px", marginTop: "8px", padding: "8px", boxSizing: "border-box" }}
-              placeholder="e.g. Incomplete guidelines, non-compliant description..."
-            />
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "16px" }}>
-              <button
-                onClick={() => setRejectModal({ open: false, communityId: null, reason: "" })}
-                style={{ padding: "8px 16px", border: "1px solid #d1d5db", borderRadius: "6px", cursor: "pointer" }}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleReject}
-                disabled={actionLoading}
-                style={{ backgroundColor: "#dc2626", color: "white", border: "none", padding: "8px 16px", borderRadius: "6px", cursor: "pointer" }}
-              >
-                Confirm Reject
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+      {/* Reject Modal */}
+      <Dialog open={rejectModal.open} onClose={() => setRejectModal({ open: false, communityId: null, reason: "" })}>
+        <DialogTitle>رد درخواست ایجاد جامعه</DialogTitle>
+        <DialogContent sx={{ minWidth: 400, pt: 2 }}>
+          <TextField
+            fullWidth
+            multiline
+            rows={3}
+            label="علت رد درخواست"
+            value={rejectModal.reason}
+            onChange={(e) => setRejectModal({ ...rejectModal, reason: e.target.value })}
+            placeholder="دلیل رد را جهت اطلاع پزشک متقاضی بنویسید..."
+            sx={{ mt: 1 }}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setRejectModal({ open: false, communityId: null, reason: "" })}>
+            انصراف
+          </Button>
+          <Button color="error" variant="contained" onClick={handleReject} disabled={actionLoading}>
+            تأیید و ارسال رد
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
   );
 }

@@ -1,4 +1,15 @@
 import { useState } from "react";
+import {
+  Box,
+  Typography,
+  TextField,
+  Button,
+  Card,
+  CardContent,
+  Alert,
+  CircularProgress,
+  Grid,
+} from "@mui/material";
 import { consultationApi } from "../../api/consultationApi";
 
 export default function ClinicalRecordsPage() {
@@ -14,8 +25,8 @@ export default function ClinicalRecordsPage() {
     try {
       const data = await consultationApi.getClinicalRecord(recordId);
       setRecord(data);
-    } catch (err) {
-      setError("Failed to load clinical record. Access may be restricted.");
+    } catch {
+      setError("خطا در دریافت پرونده بالینی. دسترسی ممکن است محدود باشد.");
       setRecord(null);
     } finally {
       setLoading(false);
@@ -23,119 +34,93 @@ export default function ClinicalRecordsPage() {
   };
 
   return (
-    <div style={{ padding: "24px" }}>
-      <h1>Clinical Records Oversight</h1>
-      <p style={{ color: "#6b7280", marginBottom: "24px" }}>
-        View clinical record metadata for governance. Clinical content access is
-        audited and restricted by role and purpose.
-      </p>
+    <Box sx={{ p: 3 }}>
+      <Typography variant="h4" fontWeight={700} gutterBottom>
+        نظارت بر پرونده‌های بالینی
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+        مشاهده متادیتای پرونده‌های بالینی جهت حاکمیت داده. دسترسی به محتوای تشخیصی بر اساس نقش و به صورت حسابرسی‌شده کنترل می‌شود.
+      </Typography>
 
       {error && (
-        <div
-          style={{
-            backgroundColor: "#fee2e2",
-            padding: "12px",
-            borderRadius: "8px",
-            marginBottom: "16px",
-          }}
-        >
-          <span style={{ color: "#991b1b" }}>{error}</span>
-        </div>
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
       )}
 
-      <div style={{ marginBottom: "24px" }}>
-        <label style={{ display: "block", marginBottom: "8px", fontWeight: "bold" }}>
-          View Record by ID
-        </label>
-        <div style={{ display: "flex", gap: "8px" }}>
-          <input
-            type="text"
-            value={recordId}
-            onChange={(e) => setRecordId(e.target.value)}
-            placeholder="Enter record ID"
-            style={{
-              flex: 1,
-              padding: "8px 12px",
-              border: "1px solid #d1d5db",
-              borderRadius: "4px",
-            }}
-          />
-          <button
-            onClick={loadRecord}
-            disabled={loading || !recordId}
-            style={{
-              padding: "8px 16px",
-              backgroundColor: "#3b82f6",
-              color: "#fff",
-              border: "none",
-              borderRadius: "4px",
-              cursor: "pointer",
-            }}
-          >
-            {loading ? "Loading..." : "View"}
-          </button>
-        </div>
-        <p style={{ fontSize: "12px", color: "#6b7280", marginTop: "8px" }}>
-          Note: Access to clinical content is logged in audit trail.
-          Admin role alone does not grant unrestricted clinical access.
-        </p>
-      </div>
+      <Card variant="outlined" sx={{ mb: 3 }}>
+        <CardContent>
+          <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1.5 }}>
+            مشاهده پرونده بر اساس شناسه (Record ID)
+          </Typography>
+          <Box sx={{ display: "flex", gap: 1.5 }}>
+            <TextField
+              fullWidth
+              size="small"
+              value={recordId}
+              onChange={(e) => setRecordId(e.target.value)}
+              placeholder="شناسه پرونده بالینی را وارد کنید..."
+            />
+            <Button
+              variant="contained"
+              onClick={loadRecord}
+              disabled={loading || !recordId}
+              sx={{ minWidth: 100 }}
+            >
+              {loading ? <CircularProgress size={20} color="inherit" /> : "مشاهده"}
+            </Button>
+          </Box>
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }}>
+            توجه: هرگونه دسترسی به اطلاعات بالینی در لاگ‌های امنیتی ثبت می‌گردد.
+          </Typography>
+        </CardContent>
+      </Card>
 
       {record && (
-        <div
-          style={{
-            backgroundColor: "#f9fafb",
-            padding: "16px",
-            borderRadius: "8px",
-            border: "1px solid #e5e7eb",
-          }}
-        >
-          <h2 style={{ marginTop: 0 }}>Record Metadata</h2>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
-            <div>
-              <strong>Record ID:</strong> {record.record_id}
-            </div>
-            <div>
-              <strong>Status:</strong> {record.status}
-            </div>
-            <div>
-              <strong>Version:</strong> {record.version}
-            </div>
-            <div>
-              <strong>Author Role:</strong> {record.author_role}
-            </div>
-            <div>
-              <strong>Service Case:</strong> {record.service_case_id}
-            </div>
-            <div>
-              <strong>Created:</strong>{" "}
-              {new Date(record.created_at).toLocaleString()}
-            </div>
-            {record.finalized_at && (
-              <div>
-                <strong>Finalized:</strong>{" "}
-                {new Date(record.finalized_at).toLocaleString()}
-              </div>
-            )}
-          </div>
-          <p style={{ marginTop: "16px", fontSize: "14px", color: "#6b7280" }}>
-            Clinical content is not displayed in this view for privacy.
-            Use the APP to view full record details with proper authorization.
-          </p>
-        </div>
+        <Card variant="outlined">
+          <CardContent>
+            <Typography variant="h6" fontWeight={600} gutterBottom>
+              متادیتای پرونده بالینی
+            </Typography>
+            <Grid container spacing={2} sx={{ mt: 1 }}>
+              <Grid item xs={12} sm={6}>
+                <Typography variant="body2" color="text.secondary">شناسه رکورد:</Typography>
+                <Typography variant="body1" fontWeight={600}>{record.record_id}</Typography>
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <Typography variant="body2" color="text.secondary">وضعیت:</Typography>
+                <Typography variant="body1" fontWeight={600}>{record.status}</Typography>
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <Typography variant="body2" color="text.secondary">نسخه پرونده:</Typography>
+                <Typography variant="body1" fontWeight={600}>{record.version}</Typography>
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <Typography variant="body2" color="text.secondary">نقش نویسنده:</Typography>
+                <Typography variant="body1" fontWeight={600}>{record.author_role}</Typography>
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <Typography variant="body2" color="text.secondary">شناسه کیس مشاوره:</Typography>
+                <Typography variant="body1" fontWeight={600}>{record.service_case_id}</Typography>
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <Typography variant="body2" color="text.secondary">تاریخ ایجاد:</Typography>
+                <Typography variant="body1" fontWeight={600}>
+                  {new Date(record.created_at).toLocaleDateString("fa-IR")}
+                </Typography>
+              </Grid>
+            </Grid>
+          </CardContent>
+        </Card>
       )}
 
       {!record && !loading && (
-        <div
-          style={{
-            textAlign: "center",
-            padding: "48px",
-            color: "#6b7280",
-          }}
-        >
-          <p>No record selected. Enter a record ID to view metadata.</p>
-        </div>
+        <Box sx={{ textAlign: "center", py: 6, color: "text.secondary" }}>
+          <Typography variant="body2">
+            پرونده‌ای انتخاب نشده است. لطفاً شناسه رکورد را برای مشاهده متادیتا وارد کنید.
+          </Typography>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

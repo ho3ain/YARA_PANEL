@@ -1,30 +1,26 @@
 import { useState, useEffect } from "react";
+import {
+  Box,
+  Typography,
+  TextField,
+  Button,
+  Card,
+  CardContent,
+  Alert,
+  CircularProgress,
+  Grid,
+} from "@mui/material";
 import { consultationApi } from "../../api/consultationApi";
 
 export default function Phase5ConsultationOperationsPage() {
-  const [, setSessions] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [selectedCaseId, setSelectedCaseId] = useState("");
   const [sessionData, setSessionData] = useState(null);
 
   useEffect(() => {
-    loadSessions();
+    //
   }, []);
-
-  const loadSessions = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      // In production, this would list active sessions
-      // For now, show empty state
-      setSessions([]);
-    } catch (err) {
-      setError("Failed to load sessions");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const loadSession = async (caseId) => {
     if (!caseId) return;
@@ -32,118 +28,88 @@ export default function Phase5ConsultationOperationsPage() {
     try {
       const data = await consultationApi.getSession(caseId);
       setSessionData(data);
-    } catch (err) {
-      setError("Failed to load session");
+    } catch {
+      setError("خطا در بارگذاری اطلاعات جلسه مشاوره");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={{ padding: "24px" }}>
-      <h1>Consultation Operations</h1>
-      <p style={{ color: "#6b7280", marginBottom: "24px" }}>
-        Monitor session status, conversation state, and call activity.
-        Message content is not displayed for privacy.
-      </p>
+    <Box sx={{ p: 3 }}>
+      <Typography variant="h4" fontWeight={700} gutterBottom>
+        مدیریت و پایش جلسات مشاوره
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+        نظارت بر وضعیت جلسات، مکالمات و تماس‌ها. محتوای پیام‌ها به دلایل حفظ حریم خصوصی نمایش داده نمی‌شود.
+      </Typography>
 
       {error && (
-        <div
-          style={{
-            backgroundColor: "#fee2e2",
-            padding: "12px",
-            borderRadius: "8px",
-            marginBottom: "16px",
-          }}
-        >
-          <span style={{ color: "#991b1b" }}>{error}</span>
-        </div>
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
       )}
 
-      <div style={{ marginBottom: "24px" }}>
-        <label style={{ display: "block", marginBottom: "8px", fontWeight: "bold" }}>
-          View Session by Case ID
-        </label>
-        <div style={{ display: "flex", gap: "8px" }}>
-          <input
-            type="text"
-            value={selectedCaseId}
-            onChange={(e) => setSelectedCaseId(e.target.value)}
-            placeholder="Enter case ID"
-            style={{
-              flex: 1,
-              padding: "8px 12px",
-              border: "1px solid #d1d5db",
-              borderRadius: "4px",
-            }}
-          />
-          <button
-            onClick={() => loadSession(selectedCaseId)}
-            disabled={loading || !selectedCaseId}
-            style={{
-              padding: "8px 16px",
-              backgroundColor: "#3b82f6",
-              color: "#fff",
-              border: "none",
-              borderRadius: "4px",
-              cursor: "pointer",
-            }}
-          >
-            {loading ? "Loading..." : "View"}
-          </button>
-        </div>
-      </div>
+      <Card variant="outlined" sx={{ mb: 3 }}>
+        <CardContent>
+          <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1.5 }}>
+            مشاهده جلسه بر اساس شناسه پرونده (Case ID)
+          </Typography>
+          <Box sx={{ display: "flex", gap: 1.5 }}>
+            <TextField
+              fullWidth
+              size="small"
+              value={selectedCaseId}
+              onChange={(e) => setSelectedCaseId(e.target.value)}
+              placeholder="شناسه پرونده را وارد کنید..."
+            />
+            <Button
+              variant="contained"
+              onClick={() => loadSession(selectedCaseId)}
+              disabled={loading || !selectedCaseId}
+              sx={{ minWidth: 100 }}
+            >
+              {loading ? <CircularProgress size={20} color="inherit" /> : "مشاهده"}
+            </Button>
+          </Box>
+        </CardContent>
+      </Card>
 
       {sessionData && (
-        <div
-          style={{
-            backgroundColor: "#f9fafb",
-            padding: "16px",
-            borderRadius: "8px",
-            border: "1px solid #e5e7eb",
-          }}
-        >
-          <h2 style={{ marginTop: 0 }}>Session Details</h2>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
-            <div>
-              <strong>Case ID:</strong> {sessionData.case_id}
-            </div>
-            <div>
-              <strong>Status:</strong> {sessionData.status}
-            </div>
-            <div>
-              <strong>Patient:</strong> {sessionData.patient_user_id || "N/A"}
-            </div>
-            <div>
-              <strong>Provider:</strong> {sessionData.assigned_provider_user_id || "N/A"}
-            </div>
-            <div>
-              <strong>Created:</strong>{" "}
-              {new Date(sessionData.created_at).toLocaleString()}
-            </div>
-            <div>
-              <strong>Updated:</strong>{" "}
-              {new Date(sessionData.updated_at).toLocaleString()}
-            </div>
-          </div>
-        </div>
+        <Card variant="outlined">
+          <CardContent>
+            <Typography variant="h6" fontWeight={600} gutterBottom>
+              جزئیات جلسه مشاوره
+            </Typography>
+            <Grid container spacing={2} sx={{ mt: 1 }}>
+              <Grid item xs={12} sm={6}>
+                <Typography variant="body2" color="text.secondary">شناسه پرونده:</Typography>
+                <Typography variant="body1" fontWeight={600}>{sessionData.case_id}</Typography>
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <Typography variant="body2" color="text.secondary">وضعیت جلسه:</Typography>
+                <Typography variant="body1" fontWeight={600}>{sessionData.status}</Typography>
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <Typography variant="body2" color="text.secondary">کاربر بیمار:</Typography>
+                <Typography variant="body1" fontWeight={600}>{sessionData.patient_user_id || "نامشخص"}</Typography>
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <Typography variant="body2" color="text.secondary">پزشک معالج:</Typography>
+                <Typography variant="body1" fontWeight={600}>{sessionData.assigned_provider_user_id || "نامشخص"}</Typography>
+              </Grid>
+            </Grid>
+          </CardContent>
+        </Card>
       )}
 
       {!sessionData && !loading && (
-        <div
-          style={{
-            textAlign: "center",
-            padding: "48px",
-            color: "#6b7280",
-          }}
-        >
-          <p>No session selected. Enter a case ID to view session details.</p>
-          <p style={{ fontSize: "14px", marginTop: "8px" }}>
-            Privacy: Message content and clinical details are not displayed.
-            Only operational status is visible.
-          </p>
-        </div>
+        <Box sx={{ textAlign: "center", py: 6, color: "text.secondary" }}>
+          <Typography variant="body2">
+            جلسه‌ای انتخاب نشده است. لطفاً شناسه پرونده را جهت بررسی وضعیت وارد کنید.
+          </Typography>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

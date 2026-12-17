@@ -126,12 +126,24 @@ export const communityApi = {
   getRankingHistory: () =>
     request(ENDPOINTS.community.rankingHistory),
 
+  simulateRankingConfig: (data) =>
+    request(ENDPOINTS.community.simulateRanking, { data }),
+
   updateRankingConfig: (data) =>
     request(ENDPOINTS.community.updateRankingConfig, { data }),
 
   rollbackRankingConfig: (targetVersion) =>
     request(ENDPOINTS.community.rollbackRankingConfig, {
       data: { target_version: targetVersion },
+    }),
+
+  listCases: (params) =>
+    request(ENDPOINTS.community.cases, { query: params }),
+
+  submitScientificReview: (postId, data) =>
+    request(ENDPOINTS.community.submitScientificReview, {
+      params: { postId },
+      data,
     }),
 
   getPostRevisions: (postId) =>

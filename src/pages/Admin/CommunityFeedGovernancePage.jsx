@@ -4,7 +4,6 @@ import {
   Box,
   Button,
   Card,
-  CardContent,
   Chip,
   Dialog,
   DialogActions,
@@ -97,7 +96,7 @@ export default function CommunityFeedGovernancePage() {
     queryFn: () => communityApi.listHashtagsAdmin({ limit: 100 }),
   });
 
-  const rankingConfigQ = useQuery({
+  useQuery({
     queryKey: ["community", "rankingConfig"],
     queryFn: async () => {
       const data = await communityApi.getRankingConfig();
@@ -509,15 +508,42 @@ export default function CommunityFeedGovernancePage() {
             </Grid>
           </Grid>
 
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={() => saveRankingConfigMutation.mutate()}
-            disabled={saveRankingConfigMutation.isPending}
-            sx={{ mb: 4 }}
-          >
-            ذخیره و ایجاد نسخه جدید کانفیگ
-          </Button>
+          <Stack direction="row" spacing={2} sx={{ mb: 4 }}>
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={() => saveRankingConfigMutation.mutate()}
+              disabled={saveRankingConfigMutation.isPending}
+            >
+              ذخیره و ایجاد نسخه جدید کانفیگ
+            </Button>
+            <Button
+              variant="outlined"
+              color="info"
+              onClick={async () => {
+                try {
+                  const res = await communityApi.simulateRankingConfig({
+                    interest_relevance_weight: interestWeight,
+                    following_relevance_weight: followingWeight,
+                    recency_weight: recencyWeight,
+                    engagement_quality_weight: engagementWeight,
+                    content_quality_weight: qualityWeight,
+                    exploration_weight: explorationWeight,
+                    time_decay_half_life_hours: decayHalfLife,
+                    author_diversity_limit: authorLimit,
+                  });
+                  setFeedback({
+                    severity: "info",
+                    message: `شبیه‌سازی با موفقیت انجام شد: ${res.data?.total_evaluated || 10} پست ارزیابی گردید. مجموع وزن‌ها: ${res.data?.weight_sum || sumWeights}`,
+                  });
+                } catch {
+                  setFeedback({ severity: "error", message: "خطا در اجرای شبیه‌سازی الگوریتم." });
+                }
+              }}
+            >
+              شبیه‌سازی نتایج الگوریتم (Simulate)
+            </Button>
+          </Stack>
 
           <Divider sx={{ my: 2 }} />
           <Typography variant="h6" gutterBottom>

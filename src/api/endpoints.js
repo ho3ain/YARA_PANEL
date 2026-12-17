@@ -783,8 +783,11 @@ export const ENDPOINTS = {
     mergeHashtagsAdmin: { method: "POST", path: "/admin/community/hashtags/merge" },
     rankingConfig: { method: "GET", path: "/admin/community/ranking/config" },
     rankingHistory: { method: "GET", path: "/admin/community/ranking/history" },
+    simulateRanking: { method: "POST", path: "/admin/community/ranking/config/simulate" },
     updateRankingConfig: { method: "PUT", path: "/admin/community/ranking/config" },
     rollbackRankingConfig: { method: "POST", path: "/admin/community/ranking/config/rollback" },
+    cases: { method: "GET", path: "/admin/community/cases" },
+    submitScientificReview: { method: "POST", path: "/admin/community/posts/{postId}/scientific-review" },
   },
 };
 

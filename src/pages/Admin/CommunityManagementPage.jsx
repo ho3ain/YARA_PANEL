@@ -309,6 +309,15 @@ export default function CommunityManagementPage() {
     );
   };
 
+  const handleApprovePending = (pendingId) => {
+    setPendingQueue((prev) => prev.filter((p) => p.id !== pendingId));
+    setStats((prev) => ({
+      ...prev,
+      pendingApproval: Math.max(0, prev.pendingApproval - 1),
+      totalArticles: prev.totalArticles + 1,
+    }));
+  };
+
   const handleResolveReport = (reportId, actionType) => {
     setReportsList((prev) =>
       prev.map((r) =>

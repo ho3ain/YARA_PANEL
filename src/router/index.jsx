@@ -49,6 +49,9 @@ import ProviderRolesPage from "../pages/Admin/ProviderRolesPage";
 import ProviderReviewsPage from "../pages/Admin/ProviderReviewsPage";
 import ProviderRequirementsPage from "../pages/Admin/ProviderRequirementsPage";
 import ProviderCatalogPage from "../pages/Admin/ProviderCatalogPage";
+import ClinicalInterventionsPage from "../pages/Admin/ClinicalInterventionsPage";
+import ServiceEcosystemManagementPage from "../pages/Admin/ServiceEcosystemManagementPage";
+import ProviderLicensureVerificationPage from "../pages/Admin/ProviderLicensureVerificationPage";
 import AdminVerificationQueuePage from "../pages/Admin/AdminVerificationQueuePage";
 import ConsultationLifecyclePage from "../pages/ConsultationLifecycle/ConsultationLifecyclePage";
 import ConsultationOperationsPage from "../pages/ConsultationOperations/ConsultationOperationsPage";
@@ -71,6 +74,9 @@ import CommunityManagementPage from "../pages/Admin/CommunityManagementPage";
 import CommunityFeedGovernancePage from "../pages/Admin/CommunityFeedGovernancePage";
 import CommunityReportsPage from "../pages/Admin/CommunityReportsPage";
 import CommunityModerationAuditPage from "../pages/Admin/CommunityModerationAuditPage";
+import CommunityTopicManagementPage from "../pages/Admin/CommunityTopicManagementPage";
+import CommunitySponsoredCampaignsPage from "../pages/Admin/CommunitySponsoredCampaignsPage";
+import CommunityExploreShelvesPage from "../pages/Admin/CommunityExploreShelvesPage";
 import AdminRecommendationsPage from "../pages/Admin/recommendations/AdminRecommendationsPage";
 import ProviderMatchingWorkspacePage from "../pages/Provider/ProviderMatchingWorkspacePage";
 
@@ -281,6 +287,9 @@ export default function AppRouter() {
           <Route path="/admin/provider-roles" element={<RequireRole roles={["super_admin"]}><RequirePermission codes={["provider.delegation.manage"]}><ProviderRolesPage /></RequirePermission></RequireRole>} />
           <Route path="/admin/provider-requirements" element={<RequireRole roles={["admin", "super_admin", "support"]}><RequirePermission codes={["provider.catalog.manage"]}><ProviderRequirementsPage /></RequirePermission></RequireRole>} />
           <Route path="/admin/provider-catalog" element={<RequireRole roles={["admin", "super_admin", "support"]}><RequirePermission codes={["provider.catalog.manage"]}><ProviderCatalogPage /></RequirePermission></RequireRole>} />
+          <Route path="/admin/clinical-interventions" element={<RequireRole roles={["admin", "super_admin"]}><RequirePermission codes={["service.catalog.manage"]}><ClinicalInterventionsPage /></RequirePermission></RequireRole>} />
+          <Route path="/admin/service-ecosystem" element={<RequireRole roles={["admin", "super_admin"]}><RequirePermission codes={["service.catalog.manage"]}><ServiceEcosystemManagementPage /></RequirePermission></RequireRole>} />
+          <Route path="/admin/provider-licensure" element={<RequireRole roles={["admin", "super_admin"]}><RequirePermission codes={["provider.catalog.manage"]}><ProviderLicensureVerificationPage /></RequirePermission></RequireRole>} />
           <Route
             path="/admin/intake-governance"
             element={
@@ -524,6 +533,39 @@ export default function AppRouter() {
               <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
                 <RequirePermission codes={["community.admin"]}>
                   <CommunityFeedGovernancePage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/community-topics"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["community.topics.read", "community.admin"]}>
+                  <CommunityTopicManagementPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/community-campaigns"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["community.campaigns.manage", "community.admin"]}>
+                  <CommunitySponsoredCampaignsPage />
+                </RequirePermission>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/admin/community-shelves"
+            element={
+              <RequireRole roles={WORKSPACE_BY_KEY.admin.roles}>
+                <RequirePermission codes={["community.shelves.manage", "community.admin"]}>
+                  <CommunityExploreShelvesPage />
                 </RequirePermission>
               </RequireRole>
             }

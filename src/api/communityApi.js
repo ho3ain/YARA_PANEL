@@ -148,6 +148,197 @@ export const communityApi = {
 
   getPostRevisions: (postId) =>
     request(ENDPOINTS.community.postRevisions, { params: { postId } }),
+
+  // ── Topic Taxonomy Admin Methods ──────────────────────────────────
+  listTopicsAdmin: (params) =>
+    request(ENDPOINTS.community.topicsAdmin, { query: params }),
+
+  getTopicTreeAdmin: () =>
+    request(ENDPOINTS.community.topicTreeAdmin),
+
+  getGroupedTopicsAdmin: () =>
+    request(ENDPOINTS.community.topicGroupedAdmin),
+
+  listTopicBusinessLinkages: (topicId) =>
+    request(ENDPOINTS.community.topicBusinessLinkages, { params: { topicId } }),
+
+  addTopicBusinessLinkage: (topicId, data) =>
+    request(ENDPOINTS.community.addTopicBusinessLinkage, { params: { topicId }, data }),
+
+  removeTopicBusinessLinkage: (linkageId) =>
+    request(ENDPOINTS.community.removeTopicBusinessLinkage, { params: { linkageId } }),
+
+  createTopicAdmin: (data) =>
+    request(ENDPOINTS.community.createTopicAdmin, { data }),
+
+  updateTopicAdmin: (topicId, data) =>
+    request(ENDPOINTS.community.updateTopicAdmin, {
+      params: { topicId },
+      data,
+    }),
+
+  moveTopicAdmin: (topicId, parentId) =>
+    request(ENDPOINTS.community.moveTopicAdmin, {
+      params: { topicId },
+      data: { parent_id: parentId },
+    }),
+
+  mergeTopicsAdmin: (data) =>
+    request(ENDPOINTS.community.mergeTopicsAdmin, { data }),
+
+  archiveTopicAdmin: (topicId) =>
+    request(ENDPOINTS.community.archiveTopicAdmin, {
+      params: { topicId },
+    }),
+
+  activateTopicAdmin: (topicId) =>
+    request(ENDPOINTS.community.activateTopicAdmin, {
+      params: { topicId },
+    }),
+
+  getTopicHistoryAdmin: (topicId) =>
+    request(ENDPOINTS.community.topicHistoryAdmin, {
+      params: { topicId },
+    }),
+
+  // ── Discovery Engine Governance ───────────────────────────────────
+  getDiscoveryConfig: () =>
+    request(ENDPOINTS.community.discoveryConfig),
+
+  getDiscoveryConfigHistory: () =>
+    request(ENDPOINTS.community.discoveryConfigHistory),
+
+  updateDiscoveryConfig: (data) =>
+    request(ENDPOINTS.community.updateDiscoveryConfig, { data }),
+
+  simulateDiscoveryConfig: (data) =>
+    request(ENDPOINTS.community.simulateDiscoveryConfig, { data }),
+
+  rollbackDiscoveryConfig: (version) =>
+    request(ENDPOINTS.community.rollbackDiscoveryConfig, {
+      params: { version },
+    }),
+
+  getDiscoveryAnalytics: () =>
+    request(ENDPOINTS.community.discoveryAnalytics),
+
+  // ── Sponsored Creative Campaigns & Analytics ──────────────────────
+  listCampaignsAdmin: (params) =>
+    request(ENDPOINTS.community.campaignsAdmin, { query: params }),
+
+  getCampaignDetailAdmin: (campaignId) =>
+    request(ENDPOINTS.community.campaignDetailAdmin, {
+      params: { campaignId },
+    }),
+
+  createCampaignAdmin: (data) =>
+    request(ENDPOINTS.community.createCampaignAdmin, { data }),
+
+  updateCampaignAdmin: (campaignId, data) =>
+    request(ENDPOINTS.community.updateCampaignAdmin, {
+      params: { campaignId },
+      data,
+    }),
+
+  pauseCampaignAdmin: (campaignId) =>
+    request(ENDPOINTS.community.pauseCampaignAdmin, {
+      params: { campaignId },
+    }),
+
+  resumeCampaignAdmin: (campaignId) =>
+    request(ENDPOINTS.community.resumeCampaignAdmin, {
+      params: { campaignId },
+    }),
+
+  archiveCampaignAdmin: (campaignId) =>
+    request(ENDPOINTS.community.archiveCampaignAdmin, {
+      params: { campaignId },
+    }),
+
+  getCampaignAnalyticsAdmin: (campaignId) =>
+    request(ENDPOINTS.community.campaignAnalyticsAdmin, {
+      params: { campaignId },
+    }),
+
+  // ── Explore Shelves & Layouts ───────────────────────────────────────
+  listShelvesAdmin: () =>
+    request(ENDPOINTS.community.shelvesAdmin),
+
+  createShelfAdmin: (data) =>
+    request(ENDPOINTS.community.createShelfAdmin, { data }),
+
+  updateShelfAdmin: (shelfId, data) =>
+    request(ENDPOINTS.community.updateShelfAdmin, {
+      params: { shelfId },
+      data,
+    }),
+
+  deleteShelfAdmin: (shelfId) =>
+    request(ENDPOINTS.community.deleteShelfAdmin, {
+      params: { shelfId },
+    }),
+
+  reorderShelvesAdmin: (shelfIds) =>
+    request(ENDPOINTS.community.reorderShelvesAdmin, {
+      data: { shelf_ids: shelfIds },
+    }),
+
+  addShelfItemAdmin: (shelfId, data) =>
+    request(ENDPOINTS.community.addShelfItemAdmin, {
+      params: { shelfId },
+      data,
+    }),
+
+  removeShelfItemAdmin: (shelfId, itemId) =>
+    request(ENDPOINTS.community.removeShelfItemAdmin, {
+      params: { shelfId, itemId },
+    }),
+
+  // ── Taxonomy History, Audit & Version Snapshots ─────────────────────
+  listTaxonomyAuditLogs: (topicId) =>
+    request(ENDPOINTS.community.taxonomyAuditLogs, {
+      query: topicId ? { topic_id: topicId } : undefined,
+    }),
+
+  listTaxonomyVersions: () =>
+    request(ENDPOINTS.community.taxonomyVersions),
+
+  createTaxonomySnapshot: (summary) =>
+    request(ENDPOINTS.community.createTaxonomySnapshot, {
+      data: { summary },
+    }),
+
+  restoreTaxonomyVersion: (version) =>
+    request(ENDPOINTS.community.restoreTaxonomyVersion, {
+      params: { version },
+    }),
+
+  // ── Topic Semantic Relationships ────────────────────────────────────
+  listTopicRelationships: (topicId) =>
+    request(ENDPOINTS.community.topicRelationships, {
+      params: { topicId },
+    }),
+
+  addTopicRelationship: (topicId, data) =>
+    request(ENDPOINTS.community.addTopicRelationship, {
+      params: { topicId },
+      data,
+    }),
+
+  removeTopicRelationship: (relId) =>
+    request(ENDPOINTS.community.removeTopicRelationship, {
+      params: { relId },
+    }),
+
+  // ── Bulk Import / Export & Coverage ─────────────────────────────────
+  exportTaxonomy: () =>
+    request(ENDPOINTS.community.exportTaxonomy),
+
+  importTaxonomy: (payload) =>
+    request(ENDPOINTS.community.importTaxonomy, { data: payload }),
+
+  getTaxonomyCoverageReport: () =>
+    request(ENDPOINTS.community.taxonomyCoverage),
 };
 
 export default communityApi;

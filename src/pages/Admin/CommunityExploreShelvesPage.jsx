@@ -32,7 +32,7 @@ import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import PhoneIphoneIcon from "@mui/icons-material/PhoneIphone";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import communityApi from "../../api/communityApi";
-import { normalizeApiError } from "../../utils/connectionErrors";
+import { normalizeApiError } from "../../api/http";
 
 export default function CommunityExploreShelvesPage() {
   const queryClient = useQueryClient();

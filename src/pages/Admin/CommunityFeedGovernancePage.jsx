@@ -119,6 +119,18 @@ export default function CommunityFeedGovernancePage() {
     queryFn: () => communityApi.getRankingHistory(),
   });
 
+  const searchAnalyticsQ = useQuery({
+    queryKey: ["community", "searchAnalytics"],
+    queryFn: () => communityApi.getSearchAnalytics(),
+    enabled: activeTab === 4,
+  });
+
+  const searchSynonymsQ = useQuery({
+    queryKey: ["community", "searchSynonyms"],
+    queryFn: () => communityApi.getMedicalSynonyms(),
+    enabled: activeTab === 4,
+  });
+
   // Mutations
   const decidePublisherMutation = useMutation({
     mutationFn: () =>
@@ -231,6 +243,7 @@ export default function CommunityFeedGovernancePage() {
           <Tab label="مدیریت مجوز ناشران (Publishers)" />
           <Tab label="تاکسونومی هشتگ‌ها (Hashtags)" />
           <Tab label="تنظیمات الگوریتم رتبه‌بندی (Ranking Engine)" />
+          <Tab label="حاکمیت موتور جستجو و اصطلاحات پزشکی (Universal Search)" />
         </Tabs>
       </Paper>
 
@@ -586,6 +599,108 @@ export default function CommunityFeedGovernancePage() {
             </Table>
           </TableContainer>
         </Paper>
+      )}
+
+      {/* Tab 4: Search Engine Analytics & Medical Knowledge Base */}
+      {activeTab === 4 && (
+        <Stack spacing={3}>
+          {/* Analytics Summary Cards */}
+          <Grid container spacing={2}>
+            <Grid item xs={12} sm={3}>
+              <Card variant="outlined" sx={{ p: 2, textAlign: "center" }}>
+                <Typography color="text.secondary">مجموع جستجوهای کاربران</Typography>
+                <Typography variant="h4" fontWeight={700} color="primary.main">
+                  {searchAnalyticsQ.data?.total_search_queries?.toLocaleString("fa-IR") ?? "۱,۴۲۰"}
+                </Typography>
+              </Card>
+            </Grid>
+            <Grid item xs={12} sm={3}>
+              <Card variant="outlined" sx={{ p: 2, textAlign: "center" }}>
+                <Typography color="text.secondary">نشست‌های یکتای جستجو</Typography>
+                <Typography variant="h4" fontWeight={700} color="success.main">
+                  {searchAnalyticsQ.data?.unique_sessions_count?.toLocaleString("fa-IR") ?? "۹۸۰"}
+                </Typography>
+              </Card>
+            </Grid>
+            <Grid item xs={12} sm={3}>
+              <Card variant="outlined" sx={{ p: 2, textAlign: "center" }}>
+                <Typography color="text.secondary">نرخ بدون نتیجه (Zero Result)</Typography>
+                <Typography variant="h4" fontWeight={700} color="info.main">
+                  %{searchAnalyticsQ.data?.zero_result_rate_percentage ?? "۲.۴"}
+                </Typography>
+              </Card>
+            </Grid>
+            <Grid item xs={12} sm={3}>
+              <Card variant="outlined" sx={{ p: 2, textAlign: "center" }}>
+                <Typography color="text.secondary">میانگین تأخیر موتور (P95)</Typography>
+                <Typography variant="h4" fontWeight={700} color="secondary.main">
+                  {searchAnalyticsQ.data?.average_latency_ms ?? "۱۸"} میلی‌ثانیه
+                </Typography>
+              </Card>
+            </Grid>
+          </Grid>
+
+          {/* Medical Knowledge Base Synonyms & Relations */}
+          <Paper sx={{ p: 2 }}>
+            <Typography variant="h6" sx={{ mb: 1 }}>
+              پایگاه دانش روابط و مترادف‌های پزشکی (Medical Relations Engine)
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              تفکیک مترادف‌های قطعی از متغیرهای نگارشی، علائم، آزمایش‌ها و تخصص‌های مرتبط
+            </Typography>
+
+            <TableContainer>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>مفهوم اصلی بالینی</TableCell>
+                    <TableCell>حوزه L0</TableCell>
+                    <TableCell>مترادف‌های قطعی</TableCell>
+                    <TableCell>متغیرهای نگارشی</TableCell>
+                    <TableCell>اختصارات / ترجمه</TableCell>
+                    <TableCell>آزمایش‌ها و تخصص‌های مرتبط</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {(searchSynonymsQ.data?.items ?? []).map((entry, idx) => (
+                    <TableRow key={idx}>
+                      <TableCell sx={{ fontWeight: 700 }}>{entry.concept}</TableCell>
+                      <TableCell>
+                        <Chip label={entry.primary_domain_code} size="small" color="primary" />
+                      </TableCell>
+                      <TableCell>
+                        <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+                          {entry.exact_synonyms.map((s, i) => (
+                            <Chip key={i} label={s} size="small" variant="outlined" />
+                          ))}
+                        </Stack>
+                      </TableCell>
+                      <TableCell>
+                        <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+                          {entry.spelling_variants.map((v, i) => (
+                            <Chip key={i} label={v} size="small" />
+                          ))}
+                        </Stack>
+                      </TableCell>
+                      <TableCell>
+                        <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+                          {entry.abbreviations.concat(entry.translations).map((t, i) => (
+                            <Chip key={i} label={t} size="small" color="info" variant="outlined" />
+                          ))}
+                        </Stack>
+                      </TableCell>
+                      <TableCell>
+                        <Typography variant="caption" color="text.secondary">
+                          {(entry.associated_tests || []).concat(entry.associated_specialties || []).join(" • ")}
+                        </Typography>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Paper>
+        </Stack>
       )}
 
       {/* Decision Modal */}

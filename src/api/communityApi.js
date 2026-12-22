@@ -339,6 +339,13 @@ export const communityApi = {
 
   getTaxonomyCoverageReport: () =>
     request(ENDPOINTS.community.taxonomyCoverage),
+
+  // ── Universal Health Search Admin Analytics & Synonyms ───────────────
+  getSearchAnalytics: () =>
+    request(ENDPOINTS.community.searchAnalytics),
+
+  getMedicalSynonyms: () =>
+    request(ENDPOINTS.community.searchSynonyms),
 };
 
 export default communityApi;

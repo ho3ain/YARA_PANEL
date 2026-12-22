@@ -832,6 +832,8 @@ export const ENDPOINTS = {
     exportTaxonomy: { method: "GET", path: "/admin/community/taxonomy/export" },
     importTaxonomy: { method: "POST", path: "/admin/community/taxonomy/import" },
     taxonomyCoverage: { method: "GET", path: "/admin/community/taxonomy/coverage" },
+    searchAnalytics: { method: "GET", path: "/admin/community/search/analytics" },
+    searchSynonyms: { method: "GET", path: "/admin/community/search/synonyms" },
   },
 };
 

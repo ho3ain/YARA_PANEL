@@ -129,6 +129,46 @@ export default function CommunityFeedGovernancePage() {
   const [simQuery, setSimQuery] = useState("");
   const [simResult, setSimResult] = useState(null);
 
+  // Popular Search Presets Admin State
+  const [openPresetDialog, setOpenPresetDialog] = useState(false);
+  const [presetQuery, setPresetQuery] = useState("");
+  const [presetDomain, setPresetDomain] = useState("H01");
+  const [presetTag, setPresetTag] = useState("");
+  const [presetFeatured, setPresetFeatured] = useState(true);
+
+  const popularPresetsQ = useQuery({
+    queryKey: ["community", "popularPresets"],
+    queryFn: () => communityApi.getPopularSearchPresets(),
+    enabled: activeTab === 4,
+  });
+
+  const savePopularPresetMutation = useMutation({
+    mutationFn: () =>
+      communityApi.savePopularSearchPreset({
+        query: presetQuery,
+        domain_code: presetDomain,
+        tag: presetTag || "عمومی",
+        is_featured: presetFeatured,
+      }),
+    onSuccess: () => {
+      setFeedback({ severity: "success", message: "عبارت پرطرفدار جستجو با موفقیت ذخیره شد." });
+      queryClient.invalidateQueries({ queryKey: ["community", "popularPresets"] });
+      setOpenPresetDialog(false);
+      setPresetQuery("");
+      setPresetTag("");
+    },
+    onError: (err) => setFeedback({ severity: "error", message: normalizeApiError(err).message }),
+  });
+
+  const deletePopularPresetMutation = useMutation({
+    mutationFn: (presetId) => communityApi.deletePopularSearchPreset(presetId),
+    onSuccess: () => {
+      setFeedback({ severity: "success", message: "عبارت پرطرفدار حذف شد." });
+      queryClient.invalidateQueries({ queryKey: ["community", "popularPresets"] });
+    },
+    onError: (err) => setFeedback({ severity: "error", message: normalizeApiError(err).message }),
+  });
+
   const saveSynonymMutation = useMutation({
     mutationFn: () =>
       communityApi.saveMedicalSynonym({
@@ -744,6 +784,70 @@ export default function CommunityFeedGovernancePage() {
             </TableContainer>
           </Paper>
 
+          {/* Admin Curated Popular Search Presets */}
+          <Paper sx={{ p: 2 }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
+              <Box>
+                <Typography variant="h6">
+                  مدیریت موضوعات پرطرفدار جستجو (Popular Search Presets)
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  کنترل ۱۰۰٪ اختصاصی عناوین پیشنهادی و پرطرفدار که در اپلیکیشن به کاربران نمایش داده می‌شود
+                </Typography>
+              </Box>
+              <Button
+                variant="contained"
+                color="secondary"
+                onClick={() => setOpenPresetDialog(true)}
+              >
+                + افزودن عبارت پرطرفدار جدید
+              </Button>
+            </Stack>
+
+            <TableContainer>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>عنوان عبارت پیشنهادی</TableCell>
+                    <TableCell>حوزه تخصصی</TableCell>
+                    <TableCell>تگ هماهنگ</TableCell>
+                    <TableCell>وضعیت نمایش</TableCell>
+                    <TableCell>عملیات</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {(popularPresetsQ.data?.presets ?? []).map((preset) => (
+                    <TableRow key={preset.id}>
+                      <TableCell sx={{ fontWeight: 700 }}>{preset.query}</TableCell>
+                      <TableCell>
+                        <Chip label={preset.domain_code} size="small" color="primary" />
+                      </TableCell>
+                      <TableCell>
+                        <Chip label={`#${preset.tag}`} size="small" variant="outlined" />
+                      </TableCell>
+                      <TableCell>
+                        {preset.is_featured ? (
+                          <Chip label="فعال در اپلیکیشن" color="success" size="small" />
+                        ) : (
+                          <Chip label="غیرفعال" size="small" />
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          size="small"
+                          color="error"
+                          onClick={() => deletePopularPresetMutation.mutate(preset.id)}
+                        >
+                          حذف
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Paper>
+
           {/* Unmet Demand & Zero-Result Query Log */}
           <Paper sx={{ p: 2 }}>
             <Typography variant="h6" sx={{ mb: 1 }}>
@@ -1096,6 +1200,61 @@ export default function CommunityFeedGovernancePage() {
             disabled={!sourceHashtagId || !targetHashtagId || sourceHashtagId === targetHashtagId || mergeHashtagMutation.isPending}
           >
             ادغام قطعی
+          </Button>
+        </DialogActions>
+      </Dialog>
+      {/* Add Popular Search Preset Modal */}
+      <Dialog open={openPresetDialog} onClose={() => setOpenPresetDialog(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>افزودن عبارت پرطرفدار جستجو</DialogTitle>
+        <DialogContent dividers>
+          <Stack spacing={2}>
+            <TextField
+              label="متن عبارت پیشنهادی (الزامی)"
+              fullWidth
+              size="small"
+              value={presetQuery}
+              onChange={(e) => setPresetQuery(e.target.value)}
+              placeholder="مثال: کنترل فشار خون با رژیم DASH"
+            />
+            <FormControl fullWidth size="small">
+              <InputLabel>حوزه تخصصی</InputLabel>
+              <Select value={presetDomain} label="حوزه تخصصی" onChange={(e) => setPresetDomain(e.target.value)}>
+                <MenuItem value="H01">H01 - قلب و عروق</MenuItem>
+                <MenuItem value="H02">H02 - غدد و دیابت</MenuItem>
+                <MenuItem value="H03">H03 - گوارش و کبد</MenuItem>
+                <MenuItem value="H07">H07 - ارتوپدی و مفاصل</MenuItem>
+                <MenuItem value="H09">H09 - مغز و اعصاب</MenuItem>
+                <MenuItem value="H10">H10 - سلامت روان</MenuItem>
+                <MenuItem value="H24">H24 - دارودرمانی</MenuItem>
+              </Select>
+            </FormControl>
+            <TextField
+              label="تگ مرتبط"
+              fullWidth
+              size="small"
+              value={presetTag}
+              onChange={(e) => setPresetTag(e.target.value)}
+              placeholder="مثال: قلب_و_عروق"
+            />
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={presetFeatured}
+                  onChange={(e) => setPresetFeatured(e.target.checked)}
+                />
+              }
+              label="نمایش فعال در صفحه جستجوی اپلیکیشن"
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenPresetDialog(false)}>انصراف</Button>
+          <Button
+            variant="contained"
+            onClick={() => savePopularPresetMutation.mutate()}
+            disabled={!presetQuery || savePopularPresetMutation.isPending}
+          >
+            ذخیره عبارت
           </Button>
         </DialogActions>
       </Dialog>

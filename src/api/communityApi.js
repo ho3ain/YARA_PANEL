@@ -346,6 +346,15 @@ export const communityApi = {
 
   getMedicalSynonyms: () =>
     request(ENDPOINTS.community.searchSynonyms),
+
+  getPopularSearchPresets: () =>
+    request(ENDPOINTS.community.searchPopularPresets),
+
+  savePopularSearchPreset: (payload) =>
+    request(ENDPOINTS.community.savePopularPreset, { data: payload }),
+
+  deletePopularSearchPreset: (presetId) =>
+    request(ENDPOINTS.community.deletePopularPreset, { params: { presetId } }),
 };
 
 export default communityApi;

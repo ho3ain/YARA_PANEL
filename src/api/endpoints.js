@@ -834,6 +834,9 @@ export const ENDPOINTS = {
     taxonomyCoverage: { method: "GET", path: "/admin/community/taxonomy/coverage" },
     searchAnalytics: { method: "GET", path: "/admin/community/search/analytics" },
     searchSynonyms: { method: "GET", path: "/admin/community/search/synonyms" },
+    searchPopularPresets: { method: "GET", path: "/admin/community/search/popular-presets" },
+    savePopularPreset: { method: "POST", path: "/admin/community/search/popular-presets" },
+    deletePopularPreset: { method: "DELETE", path: "/admin/community/search/popular-presets/{presetId}" },
   },
 };
 

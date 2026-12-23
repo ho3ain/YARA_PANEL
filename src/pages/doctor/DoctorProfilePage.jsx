@@ -97,7 +97,19 @@ export default function DoctorProfilePage() {
       await save.mutateAsync(payload);
       setSaved(true);
     } catch (err) {
-      setFormError("ذخیرهٔ پروفایل ناموفق بود؛ لطفاً دوباره تلاش کنید.");
+      if (
+        err?.status === 409 ||
+        err?.code === "VERIFIED_IDENTITY_CHANGE_REQUIRES_REVIEW" ||
+        String(err?.message ?? "").includes("VERIFIED_IDENTITY_CHANGE_REQUIRES_REVIEW")
+      ) {
+        setFormError(
+          "در صورت تأیید هویت پزشک، ویرایش نام یا شماره پروانه نیازمند هماهنگی با پشتیبانی و بررسی مجدد مدارک است.",
+        );
+      } else {
+        setFormError(
+          err?.message || "ذخیرهٔ پروفایل ناموفق بود؛ لطفاً دوباره تلاش کنید.",
+        );
+      }
     }
   };
 

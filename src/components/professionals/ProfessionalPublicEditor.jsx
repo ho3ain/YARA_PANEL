@@ -209,15 +209,24 @@ export function PublicProfessionalForm({ initial, queryKey }) {
   const cache = useQueryClient();
   const [draft, setDraft] = useState(() => editableDraft(initial));
   const [tagText, setTagText] = useState(() => ({
-    specialties: initial.specialties.join("، "),
-    skills: initial.skills.join("، "),
-    languages: initial.languages.join("، "),
+    specialties: (initial.specialties ?? []).join("، "),
+    skills: (initial.skills ?? []).join("، "),
+    languages: (initial.languages ?? []).join("، "),
   }));
   const [images, setImages] = useState(initial.previews ?? {});
   const [identity, setIdentity] = useState(initial);
+
   useEffect(() => {
-    setIdentity(initial);
+    if (initial) {
+      setIdentity(initial);
+      setImages(initial.previews ?? {});
+      setDraft((old) => ({
+        ...old,
+        revision: initial.revision,
+      }));
+    }
   }, [initial]);
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -232,17 +241,18 @@ export function PublicProfessionalForm({ initial, queryKey }) {
     setImages(data.previews ?? {});
     if (!preserveEdits)
       setTagText({
-        specialties: data.specialties.join("، "),
-        skills: data.skills.join("، "),
-        languages: data.languages.join("، "),
+        specialties: (data.specialties ?? []).join("، "),
+        skills: (data.skills ?? []).join("، "),
+        languages: (data.languages ?? []).join("، "),
       });
     setDraft((old) =>
       preserveEdits ? { ...old, revision: data.revision } : editableDraft(data),
     );
+    setNeedsReload(false);
     cache.setQueryData(queryKey, data);
   };
   const failure = (err) => {
-    if (err?.status === 409) {
+    if (err?.status === 409 || err?.code === "PROFILE_CHANGED_RELOAD") {
       setNeedsReload(true);
       setError(
         "پروفایل در جای دیگری تغییر کرده است. برای جلوگیری از بازنویسی، نسخهٔ جدید را دریافت کنید.",
@@ -253,12 +263,18 @@ export function PublicProfessionalForm({ initial, queryKey }) {
       setError("حجم تصویر نباید بیشتر از ۳ مگابایت باشد.");
     else
       setError(
-        "ذخیره انجام نشد. نوع و حجم تصویر و اطلاعات فرم را بررسی و دوباره تلاش کنید.",
+        err?.message ||
+          "ذخیره انجام نشد. نوع و حجم تصویر و اطلاعات فرم را بررسی و دوباره تلاش کنید.",
       );
   };
   const save = async (event) => {
     event.preventDefault();
     if (busy) return;
+
+    const specialties = splitTags(tagText.specialties);
+    const skills = splitTags(tagText.skills);
+    const languages = splitTags(tagText.languages);
+
     if (
       SECTIONS.some(([key]) => draft[key].some((entry) => !entry.title.trim()))
     ) {
@@ -268,10 +284,10 @@ export function PublicProfessionalForm({ initial, queryKey }) {
       return;
     }
     if (
-      draft.specialties.length > 12 ||
-      draft.languages.length > 12 ||
-      draft.skills.length > 20 ||
-      [...draft.specialties, ...draft.skills, ...draft.languages].some(
+      specialties.length > 12 ||
+      languages.length > 12 ||
+      skills.length > 20 ||
+      [...specialties, ...skills, ...languages].some(
         (tag) => tag.length > 80,
       )
     ) {
@@ -284,7 +300,14 @@ export function PublicProfessionalForm({ initial, queryKey }) {
     setError(null);
     setNotice(null);
     try {
-      acceptServer(await saveMyPublicProfessional(draft));
+      const payload = {
+        ...draft,
+        specialties,
+        skills,
+        languages,
+      };
+      const result = await saveMyPublicProfessional(payload);
+      acceptServer(result);
       setNeedsReload(false);
       setNotice("اطلاعات پروفایل عمومی ذخیره شد.");
     } catch (err) {
@@ -331,7 +354,8 @@ export function PublicProfessionalForm({ initial, queryKey }) {
     if (busy) return;
     setBusy(true);
     try {
-      acceptServer(await getMyPublicProfessional());
+      const fresh = await getMyPublicProfessional();
+      acceptServer(fresh);
       setNeedsReload(false);
       setError(null);
     } catch (err) {

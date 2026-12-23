@@ -1,0 +1,334 @@
+import { useState } from "react";
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  FormControl,
+  IconButton,
+  InputLabel,
+  MenuItem,
+  Paper,
+  Select,
+  Stack,
+  Switch,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  Tooltip,
+  Typography,
+} from "@mui/material";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import AddIcon from "@mui/icons-material/Add";
+import LocalOfferIcon from "@mui/icons-material/LocalOffer";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { bookingApi } from "../../api/bookingApi";
+import { normalizeApiError } from "../../api/http";
+
+export default function PromotionsManagementModule({ providerScoped = false, providerUserId = null }) {
+  const queryClient = useQueryClient();
+  const [openCreate, setOpenCreate] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+
+  // Form state
+  const [code, setCode] = useState("");
+  const [promoType, setPromoType] = useState("PERCENTAGE");
+  const [percentageValue, setPercentageValue] = useState("10"); // in percent (e.g. 10%)
+  const [amountToman, setAmountToman] = useState("50000"); // in Tomans
+  const [maxUses, setMaxUses] = useState("100");
+  const [startsAt, setStartsAt] = useState(new Date().toISOString().slice(0, 10));
+  const [endsAt, setEndsAt] = useState(
+    new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)
+  );
+
+  const promotionsQ = useQuery({
+    queryKey: ["booking", "promotions"],
+    queryFn: () => bookingApi.listPromotions({ limit: 100 }),
+  });
+
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: ["booking", "promotions"] });
+
+  const createMutation = useMutation({
+    mutationFn: () => {
+      const isPercentage = promoType === "PERCENTAGE";
+      const valueBps = isPercentage ? Math.round(Number(percentageValue) * 100) : undefined;
+      const amountMinor = !isPercentage ? Math.round(Number(amountToman) * 10) : undefined; // Tomans to Rials
+      return bookingApi.createPromotion({
+        code: code.trim().toUpperCase(),
+        promotion_type: promoType,
+        value_bps: valueBps,
+        amount_minor: amountMinor,
+        max_uses: maxUses ? Number(maxUses) : undefined,
+        starts_at: startsAt ? `${startsAt}T00:00:00Z` : undefined,
+        ends_at: endsAt ? `${endsAt}T23:59:59Z` : undefined,
+      });
+    },
+    onSuccess: () => {
+      setFeedback({ severity: "success", message: "کد تخفیف جدید با موفقیت ایجاد و فعال شد" });
+      setOpenCreate(false);
+      setCode("");
+      invalidate();
+    },
+    onError: (err) =>
+      setFeedback({
+        severity: "error",
+        message: normalizeApiError(err).message,
+      }),
+  });
+
+  const toggleMutation = useMutation({
+    mutationFn: ({ promotionId, active }) =>
+      bookingApi.togglePromotion(promotionId, active),
+    onSuccess: (res) => {
+      setFeedback({
+        severity: "success",
+        message: `وضعیت کد تخفیف به ${res?.active ? "فعال" : "غیرفعال"} تغییر یافت`,
+      });
+      invalidate();
+    },
+    onError: (err) =>
+      setFeedback({
+        severity: "error",
+        message: normalizeApiError(err).message,
+      }),
+  });
+
+  const generateRandomCode = () => {
+    const prefix = providerScoped ? "DR" : "YARA";
+    const rand = Math.random().toString(36).substring(2, 7).toUpperCase();
+    setCode(`${prefix}-${rand}`);
+  };
+
+  const copyToClipboard = (text) => {
+    navigator.clipboard.writeText(text);
+    setFeedback({ severity: "info", message: `کد «${text}» کپی شد` });
+  };
+
+  const rows = promotionsQ.data?.items ?? [];
+
+  return (
+    <Box sx={{ mt: 2 }}>
+      {feedback ? (
+        <Alert
+          severity={feedback.severity}
+          onClose={() => setFeedback(null)}
+          sx={{ mb: 2 }}
+        >
+          {feedback.message}
+        </Alert>
+      ) : null}
+
+      <Stack
+        direction="row"
+        justifyContent="space-between"
+        alignItems="center"
+        sx={{ mb: 2 }}
+      >
+        <Stack direction="row" spacing={1} alignItems="center">
+          <LocalOfferIcon color="primary" />
+          <Typography variant="h6">مدیریت کدهای تخفیف و پروموشن‌ها</Typography>
+        </Stack>
+
+        <Button
+          variant="contained"
+          startIcon={<AddIcon />}
+          onClick={() => {
+            generateRandomCode();
+            setOpenCreate(true);
+          }}
+        >
+          ساخت کد تخفیف جدید
+        </Button>
+      </Stack>
+
+      {promotionsQ.isLoading ? (
+        <Typography>در حال بارگذاری کدهای تخفیف…</Typography>
+      ) : promotionsQ.isError ? (
+        <Alert severity="error">
+          {normalizeApiError(promotionsQ.error).message}
+        </Alert>
+      ) : (
+        <TableContainer component={Paper} variant="outlined">
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableCell>کد تخفیف</TableCell>
+                <TableCell>نوع تخفیف</TableCell>
+                <TableCell>مقدار تخفیف</TableCell>
+                <TableCell>مصرف‌شده / سقف</TableCell>
+                <TableCell>اعتبار تا تاریخ</TableCell>
+                <TableCell>وضعیت</TableCell>
+                <TableCell>عملیات</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {rows.map((p) => {
+                const isPercentage = p.promotion_type === "PERCENTAGE";
+                const discountDisplay = isPercentage
+                  ? `${(Number(p.value_bps) / 100).toLocaleString("fa-IR")} درصد`
+                  : `${(Number(p.amount_minor) / 10).toLocaleString("fa-IR")} تومان`;
+
+                return (
+                  <TableRow key={p.promotion_id}>
+                    <TableCell>
+                      <Stack direction="row" spacing={1} alignItems="center">
+                        <Typography fontWeight="bold" sx={{ fontFamily: "monospace" }}>
+                          {p.code}
+                        </Typography>
+                        <Tooltip title="کپی کد">
+                          <IconButton size="small" onClick={() => copyToClipboard(p.code)}>
+                            <ContentCopyIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      </Stack>
+                    </TableCell>
+                    <TableCell>
+                      <Chip
+                        label={isPercentage ? "درصدی" : "مبلغ ثابت"}
+                        size="small"
+                        color={isPercentage ? "primary" : "secondary"}
+                        variant="outlined"
+                      />
+                    </TableCell>
+                    <TableCell fontWeight="bold">{discountDisplay}</TableCell>
+                    <TableCell>
+                      {Number(p.used_count || 0).toLocaleString("fa-IR")} /{" "}
+                      {p.max_uses ? Number(p.max_uses).toLocaleString("fa-IR") : "نامحدود"}
+                    </TableCell>
+                    <TableCell>
+                      {p.ends_at ? new Date(p.ends_at).toLocaleDateString("fa-IR") : "همیشگی"}
+                    </TableCell>
+                    <TableCell>
+                      <Chip
+                        label={p.active ? "فعال" : "غیرفعال"}
+                        color={p.active ? "success" : "default"}
+                        size="small"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Switch
+                        checked={Boolean(p.active)}
+                        onChange={(e) =>
+                          toggleMutation.mutate({
+                            promotionId: p.promotion_id,
+                            active: e.target.checked,
+                          })
+                        }
+                        disabled={toggleMutation.isPending}
+                        size="small"
+                      />
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+              {rows.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} align="center">
+                    هیچ کد تخفیفی تاکنون ایجاد نشده است.
+                  </TableCell>
+                </TableRow>
+              ) : null}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      )}
+
+      {/* Dialog: Create Promotion */}
+      <Dialog open={openCreate} onClose={() => setOpenCreate(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>ایجاد کد تخفیف جدید</DialogTitle>
+        <DialogContent dividers>
+          <Stack spacing={2.5} sx={{ mt: 1 }}>
+            <Stack direction="row" spacing={1} alignItems="center">
+              <TextField
+                label="کد تخفیف"
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                fullWidth
+                placeholder="مثلاً DR-SUMMER-10"
+                helperText="کد را به حروف انگلیسی وارد نمایید"
+              />
+              <Button variant="outlined" onClick={generateRandomCode} sx={{ height: 56 }}>
+                تولید خودکار
+              </Button>
+            </Stack>
+
+            <FormControl fullWidth>
+              <InputLabel>نوع تخفیف</InputLabel>
+              <Select
+                value={promoType}
+                label="نوع تخفیف"
+                onChange={(e) => setPromoType(e.target.value)}
+              >
+                <MenuItem value="PERCENTAGE">درصدی (مثلاً ۱۰٪ یا ۲۰٪)</MenuItem>
+                <MenuItem value="FIXED_AMOUNT">مبلغ ثابت به تومان (مثلاً ۵۰,۰۰۰ تومان)</MenuItem>
+              </Select>
+            </FormControl>
+
+            {promoType === "PERCENTAGE" ? (
+              <TextField
+                label="درصد تخفیف"
+                type="number"
+                value={percentageValue}
+                onChange={(e) => setPercentageValue(e.target.value)}
+                helperText="عددی بین ۱ تا ۱۰۰"
+                fullWidth
+              />
+            ) : (
+              <TextField
+                label="مبلغ تخفیف به تومان"
+                type="number"
+                value={amountToman}
+                onChange={(e) => setAmountToman(e.target.value)}
+                fullWidth
+              />
+            )}
+
+            <TextField
+              label="سقف مجاز استفاده (تعداد)"
+              type="number"
+              value={maxUses}
+              onChange={(e) => setMaxUses(e.target.value)}
+              helperText="تعداد کل دفعاتی که بیماران می‌توانند از این کد استفاده کنند"
+              fullWidth
+            />
+
+            <Stack direction="row" spacing={2}>
+              <TextField
+                label="تاریخ شروع (YYYY-MM-DD)"
+                value={startsAt}
+                onChange={(e) => setStartsAt(e.target.value)}
+                fullWidth
+              />
+              <TextField
+                label="تاریخ انقضا (YYYY-MM-DD)"
+                value={endsAt}
+                onChange={(e) => setEndsAt(e.target.value)}
+                fullWidth
+              />
+            </Stack>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenCreate(false)}>انصراف</Button>
+          <Button
+            variant="contained"
+            onClick={() => createMutation.mutate()}
+            disabled={!code.trim() || createMutation.isPending}
+          >
+            ایجاد و انتشار کد تخفیف
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
+  );
+}

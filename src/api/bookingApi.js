@@ -197,6 +197,17 @@ export const bookingApi = {
       params: { kind, version },
       data,
     }).then(unwrap),
+  validatePromotion: (data) =>
+    request(ENDPOINTS.booking.validatePromotion, { data }).then(unwrap),
+  createPromotion: (data) =>
+    request(ENDPOINTS.booking.createPromotion, { data }).then(unwrap),
+  listPromotions: (query) =>
+    request(ENDPOINTS.booking.listPromotions, { query }).then(unwrap),
+  togglePromotion: (promotionId, active) =>
+    request(ENDPOINTS.booking.togglePromotion, {
+      params: { promotionId },
+      data: { active },
+    }).then(unwrap),
   ensurePayout: (bookingId) =>
     request(ENDPOINTS.booking.ensurePayout, {
       params: { bookingId },

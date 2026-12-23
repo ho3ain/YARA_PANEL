@@ -674,6 +674,7 @@ export const ENDPOINTS = {
     rescheduleBooking: { method: "POST", path: "/booking/{bookingId}/reschedule" },
     recordAttendance: { method: "POST", path: "/booking/{bookingId}/attendance" },
     initiatePayment: { method: "POST", path: "/booking/{bookingId}/payment/initiate" },
+    payWithWallet: { method: "POST", path: "/booking/{bookingId}/payment/wallet" },
     verifyPayment: { method: "POST", path: "/booking/{bookingId}/payment/verify" },
     bookingPayment: { method: "GET", path: "/booking/{bookingId}/payment" },
     requestRefund: { method: "POST", path: "/booking/{bookingId}/refund" },

@@ -41,6 +41,14 @@ export const bookingApi = {
       data: {},
       headers: { "Idempotency-Key": idempotencyKey },
     }).then(unwrap),
+  payWithWallet: (bookingId, idempotencyKey) =>
+    request(ENDPOINTS.booking.payWithWallet, {
+      params: { bookingId },
+      data: { idempotency_key: idempotencyKey },
+      headers: idempotencyKey
+        ? { "Idempotency-Key": idempotencyKey }
+        : undefined,
+    }).then(unwrap),
   verifyPayment: (bookingId, data) =>
     request(ENDPOINTS.booking.verifyPayment, {
       params: { bookingId },

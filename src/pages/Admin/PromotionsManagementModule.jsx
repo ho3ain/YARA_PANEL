@@ -16,12 +16,14 @@ import {
   Select,
   Stack,
   Switch,
+  Tab,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
+  Tabs,
   TextField,
   Tooltip,
   Typography,
@@ -29,6 +31,7 @@ import {
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import AddIcon from "@mui/icons-material/Add";
 import LocalOfferIcon from "@mui/icons-material/LocalOffer";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { bookingApi } from "../../api/bookingApi";
@@ -36,10 +39,11 @@ import { normalizeApiError } from "../../api/http";
 
 export default function PromotionsManagementModule({ providerScoped = false, providerUserId = null }) {
   const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState(0);
   const [openCreate, setOpenCreate] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
-  // Form state
+  // Form state - Promo Code
   const [code, setCode] = useState("");
   const [promoType, setPromoType] = useState("PERCENTAGE");
   const [percentageValue, setPercentageValue] = useState("10"); // in percent (e.g. 10%)
@@ -50,13 +54,30 @@ export default function PromotionsManagementModule({ providerScoped = false, pro
     new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)
   );
 
+  // Form state - Schedule Discount Rule
+  const [openCreateScheduleRule, setOpenCreateScheduleRule] = useState(false);
+  const [ruleName, setRuleName] = useState("تخفیف عمومی شیفت صبح");
+  const [ruleDiscountType, setRuleDiscountType] = useState("PERCENTAGE");
+  const [rulePercentVal, setRulePercentVal] = useState("10");
+  const [ruleAmountToman, setRuleAmountToman] = useState("35000");
+  const [ruleBadgeLabel, setRuleBadgeLabel] = useState("تخفیف ۱۰٪");
+  const [ruleStartTime, setRuleStartTime] = useState("08:00");
+  const [ruleEndTime, setRuleEndTime] = useState("12:00");
+
   const promotionsQ = useQuery({
     queryKey: ["booking", "promotions"],
     queryFn: () => bookingApi.listPromotions({ limit: 100 }),
   });
 
-  const invalidate = () =>
+  const discountRulesQ = useQuery({
+    queryKey: ["booking", "discountRules"],
+    queryFn: () => bookingApi.listDiscountRules({ limit: 100 }),
+  });
+
+  const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["booking", "promotions"] });
+    queryClient.invalidateQueries({ queryKey: ["booking", "discountRules"] });
+  };
 
   const createMutation = useMutation({
     mutationFn: () => {
@@ -86,6 +107,32 @@ export default function PromotionsManagementModule({ providerScoped = false, pro
       }),
   });
 
+  const createScheduleRuleMutation = useMutation({
+    mutationFn: () => {
+      const isPercentage = ruleDiscountType === "PERCENTAGE";
+      return bookingApi.createDiscountRule({
+        provider_user_id: providerUserId || undefined,
+        rule_name: ruleName.trim(),
+        discount_type: ruleDiscountType,
+        value_bps: isPercentage ? Math.round(Number(rulePercentVal) * 100) : undefined,
+        amount_minor: !isPercentage ? Math.round(Number(ruleAmountToman) * 10) : undefined,
+        badge_label: ruleBadgeLabel.trim(),
+        start_time: ruleStartTime,
+        end_time: ruleEndTime,
+      });
+    },
+    onSuccess: () => {
+      setFeedback({ severity: "success", message: "قانون تخفیف زمان‌بندی جدید با موفقیت ثبت و روی نوبت‌ها فعال شد" });
+      setOpenCreateScheduleRule(false);
+      invalidate();
+    },
+    onError: (err) =>
+      setFeedback({
+        severity: "error",
+        message: normalizeApiError(err).message,
+      }),
+  });
+
   const toggleMutation = useMutation({
     mutationFn: ({ promotionId, active }) =>
       bookingApi.togglePromotion(promotionId, active),
@@ -94,6 +141,36 @@ export default function PromotionsManagementModule({ providerScoped = false, pro
         severity: "success",
         message: `وضعیت کد تخفیف به ${res?.active ? "فعال" : "غیرفعال"} تغییر یافت`,
       });
+      invalidate();
+    },
+    onError: (err) =>
+      setFeedback({
+        severity: "error",
+        message: normalizeApiError(err).message,
+      }),
+  });
+
+  const toggleDiscountRuleMutation = useMutation({
+    mutationFn: ({ ruleId, active }) =>
+      bookingApi.toggleDiscountRule(ruleId, active),
+    onSuccess: () => {
+      setFeedback({
+        severity: "success",
+        message: "وضعیت قانون تخفیف زمان‌بندی با موفقیت تغییر یافت",
+      });
+      invalidate();
+    },
+    onError: (err) =>
+      setFeedback({
+        severity: "error",
+        message: normalizeApiError(err).message,
+      }),
+  });
+
+  const deleteDiscountRuleMutation = useMutation({
+    mutationFn: (ruleId) => bookingApi.deleteDiscountRule(ruleId),
+    onSuccess: () => {
+      setFeedback({ severity: "info", message: "قانون تخفیف زمان‌بندی حذف گردید" });
       invalidate();
     },
     onError: (err) =>
@@ -115,6 +192,7 @@ export default function PromotionsManagementModule({ providerScoped = false, pro
   };
 
   const rows = promotionsQ.data?.items ?? [];
+  const discountRuleRows = discountRulesQ.data?.items ?? [];
 
   return (
     <Box sx={{ mt: 2 }}>
@@ -128,119 +206,240 @@ export default function PromotionsManagementModule({ providerScoped = false, pro
         </Alert>
       ) : null}
 
-      <Stack
-        direction="row"
-        justifyContent="space-between"
-        alignItems="center"
-        sx={{ mb: 2 }}
-      >
-        <Stack direction="row" spacing={1} alignItems="center">
-          <LocalOfferIcon color="primary" />
-          <Typography variant="h6">مدیریت کدهای تخفیف و پروموشن‌ها</Typography>
-        </Stack>
-
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={() => {
-            generateRandomCode();
-            setOpenCreate(true);
-          }}
+      <Paper sx={{ mb: 3 }}>
+        <Tabs
+          value={activeTab}
+          onChange={(_, v) => setActiveTab(v)}
+          indicatorColor="primary"
+          textColor="primary"
         >
-          ساخت کد تخفیف جدید
-        </Button>
-      </Stack>
+          <Tab icon={<LocalOfferIcon />} iconPosition="start" label="کدهای تخفیف کوپنی" />
+          <Tab icon={<AccessTimeIcon />} iconPosition="start" label="تخفیف‌های خودکار زمان‌بندی و ساعات طلایی" />
+        </Tabs>
+      </Paper>
 
-      {promotionsQ.isLoading ? (
-        <Typography>در حال بارگذاری کدهای تخفیف…</Typography>
-      ) : promotionsQ.isError ? (
-        <Alert severity="error">
-          {normalizeApiError(promotionsQ.error).message}
-        </Alert>
-      ) : (
-        <TableContainer component={Paper} variant="outlined">
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>کد تخفیف</TableCell>
-                <TableCell>نوع تخفیف</TableCell>
-                <TableCell>مقدار تخفیف</TableCell>
-                <TableCell>مصرف‌شده / سقف</TableCell>
-                <TableCell>اعتبار تا تاریخ</TableCell>
-                <TableCell>وضعیت</TableCell>
-                <TableCell>عملیات</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {rows.map((p) => {
-                const isPercentage = p.promotion_type === "PERCENTAGE";
-                const discountDisplay = isPercentage
-                  ? `${(Number(p.value_bps) / 100).toLocaleString("fa-IR")} درصد`
-                  : `${(Number(p.amount_minor) / 10).toLocaleString("fa-IR")} تومان`;
+      {/* ── TAB 0: کدهای تخفیف کوپنی ── */}
+      {activeTab === 0 && (
+        <Box>
+          <Stack
+            direction="row"
+            justifyContent="space-between"
+            alignItems="center"
+            sx={{ mb: 2 }}
+          >
+            <Stack direction="row" spacing={1} alignItems="center">
+              <LocalOfferIcon color="primary" />
+              <Typography variant="h6">مدیریت کدهای تخفیف کوپنی</Typography>
+            </Stack>
 
-                return (
-                  <TableRow key={p.promotion_id}>
-                    <TableCell>
-                      <Stack direction="row" spacing={1} alignItems="center">
-                        <Typography fontWeight="bold" sx={{ fontFamily: "monospace" }}>
-                          {p.code}
-                        </Typography>
-                        <Tooltip title="کپی کد">
-                          <IconButton size="small" onClick={() => copyToClipboard(p.code)}>
-                            <ContentCopyIcon fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                      </Stack>
-                    </TableCell>
-                    <TableCell>
-                      <Chip
-                        label={isPercentage ? "درصدی" : "مبلغ ثابت"}
-                        size="small"
-                        color={isPercentage ? "primary" : "secondary"}
-                        variant="outlined"
-                      />
-                    </TableCell>
-                    <TableCell fontWeight="bold">{discountDisplay}</TableCell>
-                    <TableCell>
-                      {Number(p.used_count || 0).toLocaleString("fa-IR")} /{" "}
-                      {p.max_uses ? Number(p.max_uses).toLocaleString("fa-IR") : "نامحدود"}
-                    </TableCell>
-                    <TableCell>
-                      {p.ends_at ? new Date(p.ends_at).toLocaleDateString("fa-IR") : "همیشگی"}
-                    </TableCell>
-                    <TableCell>
-                      <Chip
-                        label={p.active ? "فعال" : "غیرفعال"}
-                        color={p.active ? "success" : "default"}
-                        size="small"
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Switch
-                        checked={Boolean(p.active)}
-                        onChange={(e) =>
-                          toggleMutation.mutate({
-                            promotionId: p.promotion_id,
-                            active: e.target.checked,
-                          })
-                        }
-                        disabled={toggleMutation.isPending}
-                        size="small"
-                      />
-                    </TableCell>
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={() => {
+                generateRandomCode();
+                setOpenCreate(true);
+              }}
+            >
+              ساخت کد تخفیف جدید
+            </Button>
+          </Stack>
+
+          {promotionsQ.isLoading ? (
+            <Typography>در حال بارگذاری کدهای تخفیف…</Typography>
+          ) : promotionsQ.isError ? (
+            <Alert severity="error">
+              {normalizeApiError(promotionsQ.error).message}
+            </Alert>
+          ) : (
+            <TableContainer component={Paper} variant="outlined">
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableCell>کد تخفیف</TableCell>
+                    <TableCell>نوع تخفیف</TableCell>
+                    <TableCell>مقدار تخفیف</TableCell>
+                    <TableCell>مصرف‌شده / سقف</TableCell>
+                    <TableCell>اعتبار تا تاریخ</TableCell>
+                    <TableCell>وضعیت</TableCell>
+                    <TableCell>عملیات</TableCell>
                   </TableRow>
-                );
-              })}
-              {rows.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={7} align="center">
-                    هیچ کد تخفیفی تاکنون ایجاد نشده است.
-                  </TableCell>
-                </TableRow>
-              ) : null}
-            </TableBody>
-          </Table>
-        </TableContainer>
+                </TableHead>
+                <TableBody>
+                  {rows.map((p) => {
+                    const isPercentage = p.promotion_type === "PERCENTAGE";
+                    const discountDisplay = isPercentage
+                      ? `${(Number(p.value_bps) / 100).toLocaleString("fa-IR")} درصد`
+                      : `${(Number(p.amount_minor) / 10).toLocaleString("fa-IR")} تومان`;
+
+                    return (
+                      <TableRow key={p.promotion_id}>
+                        <TableCell>
+                          <Stack direction="row" spacing={1} alignItems="center">
+                            <Typography fontWeight="bold" sx={{ fontFamily: "monospace" }}>
+                              {p.code}
+                            </Typography>
+                            <Tooltip title="کپی کد">
+                              <IconButton size="small" onClick={() => copyToClipboard(p.code)}>
+                                <ContentCopyIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          </Stack>
+                        </TableCell>
+                        <TableCell>
+                          <Chip
+                            label={isPercentage ? "درصدی" : "مبلغ ثابت"}
+                            size="small"
+                            color={isPercentage ? "primary" : "secondary"}
+                            variant="outlined"
+                          />
+                        </TableCell>
+                        <TableCell fontWeight="bold">{discountDisplay}</TableCell>
+                        <TableCell>
+                          {Number(p.used_count || 0).toLocaleString("fa-IR")} /{" "}
+                          {p.max_uses ? Number(p.max_uses).toLocaleString("fa-IR") : "نامحدود"}
+                        </TableCell>
+                        <TableCell>
+                          {p.ends_at ? new Date(p.ends_at).toLocaleDateString("fa-IR") : "همیشگی"}
+                        </TableCell>
+                        <TableCell>
+                          <Chip
+                            label={p.active ? "فعال" : "غیرفعال"}
+                            color={p.active ? "success" : "default"}
+                            size="small"
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Switch
+                            checked={Boolean(p.active)}
+                            onChange={(e) =>
+                              toggleMutation.mutate({
+                                promotionId: p.promotion_id,
+                                active: e.target.checked,
+                              })
+                            }
+                            disabled={toggleMutation.isPending}
+                            size="small"
+                          />
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                  {rows.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={7} align="center">
+                        هیچ کد تخفیفی تاکنون ایجاد نشده است.
+                      </TableCell>
+                    </TableRow>
+                  ) : null}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </Box>
+      )}
+
+      {/* ── TAB 1: تخفیف‌های زمان‌بندی و ساعات طلایی ── */}
+      {activeTab === 1 && (
+        <Box>
+          <Stack
+            direction="row"
+            justifyContent="space-between"
+            alignItems="center"
+            sx={{ mb: 2 }}
+          >
+            <Stack direction="row" spacing={1} alignItems="center">
+              <AccessTimeIcon color="primary" />
+              <Typography variant="h6">قوانین تخفیف ساعات و روزهای خاص نوبت‌دهی</Typography>
+            </Stack>
+
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={() => setOpenCreateScheduleRule(true)}
+            >
+              افزودن قانون تخفیف زمانی
+            </Button>
+          </Stack>
+
+          {discountRulesQ.isLoading ? (
+            <Typography>در حال بارگذاری قوانین تخفیف زمانی…</Typography>
+          ) : (
+            <TableContainer component={Paper} variant="outlined">
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableCell>عنوان قانون</TableCell>
+                    <TableCell>میزان تخفیف</TableCell>
+                    <TableCell>برچسب در اپ</TableCell>
+                    <TableCell>بازه زمانی</TableCell>
+                    <TableCell>پزشک اختصاصی / عمومی</TableCell>
+                    <TableCell>وضعیت</TableCell>
+                    <TableCell>عملیات</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {discountRuleRows.map((r) => {
+                    const isPercentage = r.discount_type === "PERCENTAGE";
+                    const discountDisplay = isPercentage
+                      ? `${(Number(r.value_bps) / 100).toLocaleString("fa-IR")} درصد`
+                      : `${(Number(r.amount_minor) / 10).toLocaleString("fa-IR")} تومان`;
+
+                    return (
+                      <TableRow key={r.rule_id}>
+                        <TableCell fontWeight="bold">{r.rule_name}</TableCell>
+                        <TableCell>
+                          <Chip
+                            label={discountDisplay}
+                            size="small"
+                            color={isPercentage ? "primary" : "secondary"}
+                            variant="outlined"
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Chip label={r.badge_label || "تخفیف"} size="small" color="success" />
+                        </TableCell>
+                        <TableCell>
+                          {r.start_time || "08:00"} تا {r.end_time || "20:00"}
+                        </TableCell>
+                        <TableCell>
+                          {r.provider_user_id ? "پزشک اختصاصی" : "سراسری (تمام پزشکان)"}
+                        </TableCell>
+                        <TableCell>
+                          <Switch
+                            checked={Boolean(r.active)}
+                            onChange={(e) =>
+                              toggleDiscountRuleMutation.mutate({
+                                ruleId: r.rule_id,
+                                active: e.target.checked,
+                              })
+                            }
+                            size="small"
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            size="small"
+                            color="error"
+                            onClick={() => deleteDiscountRuleMutation.mutate(r.rule_id)}
+                          >
+                            حذف
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                  {discountRuleRows.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={7} align="center">
+                        هیچ قانون تخفیف زمانی فعالی ثبت نشده است.
+                      </TableCell>
+                    </TableRow>
+                  ) : null}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </Box>
       )}
 
       {/* Dialog: Create Promotion */}
@@ -326,6 +525,93 @@ export default function PromotionsManagementModule({ providerScoped = false, pro
             disabled={!code.trim() || createMutation.isPending}
           >
             ایجاد و انتشار کد تخفیف
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Dialog: Create Schedule Discount Rule */}
+      <Dialog
+        open={openCreateScheduleRule}
+        onClose={() => setOpenCreateScheduleRule(false)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>ایجاد قانون تخفیف ساعات و روزهای خاص</DialogTitle>
+        <DialogContent dividers>
+          <Stack spacing={2.5} sx={{ mt: 1 }}>
+            <TextField
+              label="عنوان قانون تخفیف"
+              value={ruleName}
+              onChange={(e) => setRuleName(e.target.value)}
+              placeholder="مثلاً: تخفیف شیفت صبح مطب"
+              fullWidth
+            />
+
+            <FormControl fullWidth>
+              <InputLabel>نوع تخفیف</InputLabel>
+              <Select
+                value={ruleDiscountType}
+                label="نوع تخفیف"
+                onChange={(e) => setRuleDiscountType(e.target.value)}
+              >
+                <MenuItem value="PERCENTAGE">درصدی (٪)</MenuItem>
+                <MenuItem value="FIXED_AMOUNT">مبلغ ثابت به تومان</MenuItem>
+              </Select>
+            </FormControl>
+
+            {ruleDiscountType === "PERCENTAGE" ? (
+              <TextField
+                label="درصد تخفیف"
+                type="number"
+                value={rulePercentVal}
+                onChange={(e) => setRulePercentVal(e.target.value)}
+                helperText="عددی بین ۱ تا ۱۰۰"
+                fullWidth
+              />
+            ) : (
+              <TextField
+                label="مبلغ تخفیف به تومان"
+                type="number"
+                value={ruleAmountToman}
+                onChange={(e) => setRuleAmountToman(e.target.value)}
+                fullWidth
+              />
+            )}
+
+            <TextField
+              label="متن برچسب نمایشی در اپلیکیشن"
+              value={ruleBadgeLabel}
+              onChange={(e) => setRuleBadgeLabel(e.target.value)}
+              placeholder="مثلاً: تخفیف ۱۰٪ شیفت صبح"
+              fullWidth
+            />
+
+            <Stack direction="row" spacing={2}>
+              <TextField
+                label="از ساعت (HH:mm)"
+                value={ruleStartTime}
+                onChange={(e) => setRuleStartTime(e.target.value)}
+                placeholder="08:00"
+                fullWidth
+              />
+              <TextField
+                label="تا ساعت (HH:mm)"
+                value={ruleEndTime}
+                onChange={(e) => setRuleEndTime(e.target.value)}
+                placeholder="12:00"
+                fullWidth
+              />
+            </Stack>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenCreateScheduleRule(false)}>انصراف</Button>
+          <Button
+            variant="contained"
+            onClick={() => createScheduleRuleMutation.mutate()}
+            disabled={!ruleName.trim() || createScheduleRuleMutation.isPending}
+          >
+            ایجاد و اعمال در تقویم
           </Button>
         </DialogActions>
       </Dialog>

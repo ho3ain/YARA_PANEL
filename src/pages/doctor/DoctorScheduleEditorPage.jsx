@@ -130,7 +130,24 @@ export default function DoctorScheduleEditorPage() {
   const [staffUserId, setStaffUserId] = useState("");
   const [staffRole, setStaffRole] = useState("secretary");
 
+  // ── Schedule Discounts & Happy Hour State ──
+  const [discountRuleName, setDiscountRuleName] = useState("تخفیف شیفت صبحگاهی مطب");
+  const [discountType, setDiscountType] = useState("PERCENTAGE");
+  const [discountPercentVal, setDiscountPercentVal] = useState("10");
+  const [discountAmountToman, setDiscountAmountToman] = useState("35000");
+  const [discountBadgeLabel, setDiscountBadgeLabel] = useState("تخفیف ۱۰٪");
+  const [discountStartTime, setDiscountStartTime] = useState("08:00");
+  const [discountEndTime, setDiscountEndTime] = useState("12:00");
+  const [discountDays, setDiscountDays] = useState([6, 0, 1, 2, 3, 4]);
+
   // ── Queries ──
+  const discountRulesQ = useQuery({
+    queryKey: ["booking", "discountRules", providerUserId],
+    queryFn: () =>
+      bookingApi.listDiscountRules({ provider_user_id: providerUserId }).catch(() => ({ items: [] })),
+    enabled: Boolean(providerUserId),
+  });
+
   const weeklyQ = useQuery({
     queryKey: ["booking", "weeklySchedule", providerUserId],
     queryFn: async () => {
@@ -239,9 +256,56 @@ export default function DoctorScheduleEditorPage() {
     onError: (err) => setFeedback({ severity: "error", message: normalizeApiError(err).message }),
   });
 
+  const createDiscountRuleMutation = useMutation({
+    mutationFn: () => {
+      const isPercent = discountType === "PERCENTAGE";
+      return bookingApi.createDiscountRule({
+        provider_user_id: providerUserId,
+        rule_name: discountRuleName.trim(),
+        discount_type: discountType,
+        value_bps: isPercent ? Math.round(Number(discountPercentVal) * 100) : undefined,
+        amount_minor: !isPercent ? Math.round(Number(discountAmountToman) * 10) : undefined,
+        badge_label: discountBadgeLabel.trim(),
+        start_time: discountStartTime,
+        end_time: discountEndTime,
+        days_of_week: discountDays,
+      });
+    },
+    onSuccess: () => {
+      setFeedback({
+        severity: "success",
+        message: "قانون تخفیف زمان‌بندی جدید با موفقیت فعال و روی تقویم نوبت‌دهی اعمال شد.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["booking", "discountRules"] });
+      queryClient.invalidateQueries({ queryKey: ["booking", "availability"] });
+    },
+    onError: (err) => setFeedback({ severity: "error", message: normalizeApiError(err).message }),
+  });
+
+  const toggleDiscountRuleMutation = useMutation({
+    mutationFn: ({ ruleId, active }) => bookingApi.toggleDiscountRule(ruleId, active),
+    onSuccess: () => {
+      setFeedback({ severity: "success", message: "وضعیت قانون تخفیف زمان‌بندی تغییر یافت." });
+      queryClient.invalidateQueries({ queryKey: ["booking", "discountRules"] });
+      queryClient.invalidateQueries({ queryKey: ["booking", "availability"] });
+    },
+    onError: (err) => setFeedback({ severity: "error", message: normalizeApiError(err).message }),
+  });
+
+  const deleteDiscountRuleMutation = useMutation({
+    mutationFn: (ruleId) => bookingApi.deleteDiscountRule(ruleId),
+    onSuccess: () => {
+      setFeedback({ severity: "info", message: "قانون تخفیف زمان‌بندی با موفقیت حذف گردید." });
+      queryClient.invalidateQueries({ queryKey: ["booking", "discountRules"] });
+      queryClient.invalidateQueries({ queryKey: ["booking", "availability"] });
+    },
+    onError: (err) => setFeedback({ severity: "error", message: normalizeApiError(err).message }),
+  });
+
   const staffList = staffQ.data || [];
   const waitlist = waitlistQ.data || [];
   const analytics = analyticsQ.data;
+  const discountRulesList = discountRulesQ.data?.items || [];
 
   return (
     <Box sx={{ p: { xs: 2, md: 4 }, direction: "rtl", maxWidth: 1200, mx: "auto" }}>
@@ -313,6 +377,7 @@ export default function DoctorScheduleEditorPage() {
           <Tab label="۴. تعطیلات و مرخصی‌ها" />
           <Tab label="۵. دسترسی منشی و پرسنل" />
           <Tab label="۶. لیست انتظار و آمار نوبت‌ها" />
+          <Tab label="۷. تخفیف‌های زمان‌بندی و ساعات طلایی" />
         </Tabs>
       </Paper>
 
@@ -877,6 +942,233 @@ export default function DoctorScheduleEditorPage() {
               </Card>
             </Grid>
           </Grid>
+        </Stack>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════════════
+          TAB 6: تخفیف‌های زمان‌بندی و ساعات طلایی (Schedule Discounts & Happy Hour)
+      ══════════════════════════════════════════════════════════════════ */}
+      {activeTab === 6 && (
+        <Stack spacing={3}>
+          <Paper sx={{ p: 3, borderRadius: 2 }}>
+            <Typography variant="h6" fontWeight="bold" gutterBottom>
+              تعریف قانون تخفیف زمانی جدید (ساعات خلوت مطب / شیفت صبح)
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+              می‌توانید برای ساعات یا روزهای خاصی از هفته (مثلاً شیفت صبح یا روزهای خلوت) تخفیف خودکار تعریف کنید تا بیماران در اپلیکیشن برچسب و قیمت تخفیف‌دار واقعی را مشاهده کنند.
+            </Typography>
+
+            <Grid container spacing={2.5}>
+              <Grid item xs={12} sm={6}>
+                <TextField
+                  fullWidth
+                  label="عنوان قانون تخفیف"
+                  value={discountRuleName}
+                  onChange={(e) => setDiscountRuleName(e.target.value)}
+                  placeholder="مثلاً: تخفیف شیفت صبح مطب"
+                />
+              </Grid>
+
+              <Grid item xs={12} sm={3}>
+                <FormControl fullWidth>
+                  <InputLabel>نوع تخفیف</InputLabel>
+                  <Select
+                    value={discountType}
+                    label="نوع تخفیف"
+                    onChange={(e) => setDiscountType(e.target.value)}
+                  >
+                    <MenuItem value="PERCENTAGE">درصدی (٪)</MenuItem>
+                    <MenuItem value="FIXED_AMOUNT">مبلغ ثابت (تومان)</MenuItem>
+                  </Select>
+                </FormControl>
+              </Grid>
+
+              <Grid item xs={12} sm={3}>
+                {discountType === "PERCENTAGE" ? (
+                  <TextField
+                    fullWidth
+                    label="درصد تخفیف"
+                    type="number"
+                    value={discountPercentVal}
+                    onChange={(e) => setDiscountPercentVal(e.target.value)}
+                    InputProps={{
+                      endAdornment: <InputAdornment position="end">درصد</InputAdornment>,
+                    }}
+                  />
+                ) : (
+                  <TextField
+                    fullWidth
+                    label="مبلغ تخفیف"
+                    type="number"
+                    value={discountAmountToman}
+                    onChange={(e) => setDiscountAmountToman(e.target.value)}
+                    InputProps={{
+                      endAdornment: <InputAdornment position="end">تومان</InputAdornment>,
+                    }}
+                  />
+                )}
+              </Grid>
+
+              <Grid item xs={12} sm={4}>
+                <TextField
+                  fullWidth
+                  label="متن برچسب تخفیف در اپلیکیشن"
+                  value={discountBadgeLabel}
+                  onChange={(e) => setDiscountBadgeLabel(e.target.value)}
+                  placeholder="مثلاً: تخفیف ۱۰٪ شیفت صبح"
+                />
+              </Grid>
+
+              <Grid item xs={12} sm={4}>
+                <TextField
+                  fullWidth
+                  label="از ساعت (HH:mm)"
+                  value={discountStartTime}
+                  onChange={(e) => setDiscountStartTime(e.target.value)}
+                  placeholder="08:00"
+                />
+              </Grid>
+
+              <Grid item xs={12} sm={4}>
+                <TextField
+                  fullWidth
+                  label="تا ساعت (HH:mm)"
+                  value={discountEndTime}
+                  onChange={(e) => setDiscountEndTime(e.target.value)}
+                  placeholder="12:00"
+                />
+              </Grid>
+
+              <Grid item xs={12}>
+                <Typography variant="body2" fontWeight="bold" sx={{ mb: 1 }}>
+                  روزهای هفته مجاز برای اعمال تخفیف:
+                </Typography>
+                <Stack direction="row" spacing={1} flexWrap="wrap">
+                  {WEEKDAYS.map((w) => {
+                    const isSelected = discountDays.includes(w.id);
+                    return (
+                      <Chip
+                        key={w.id}
+                        label={w.label}
+                        clickable
+                        color={isSelected ? "primary" : "default"}
+                        variant={isSelected ? "filled" : "outlined"}
+                        onClick={() => {
+                          if (isSelected) {
+                            setDiscountDays(discountDays.filter((d) => d !== w.id));
+                          } else {
+                            setDiscountDays([...discountDays, w.id]);
+                          }
+                        }}
+                      />
+                    );
+                  })}
+                </Stack>
+              </Grid>
+
+              <Grid item xs={12}>
+                <Button
+                  variant="contained"
+                  onClick={() => createDiscountRuleMutation.mutate()}
+                  disabled={!discountRuleName.trim() || createDiscountRuleMutation.isPending}
+                >
+                  ثبت و فعال‌سازی قانون تخفیف در تقویم
+                </Button>
+              </Grid>
+            </Grid>
+          </Paper>
+
+          {/* Active Discount Rules Table */}
+          <Paper sx={{ p: 3, borderRadius: 2 }}>
+            <Typography variant="h6" fontWeight="bold" gutterBottom>
+              قوانین تخفیف فعال روی نوبت‌های مطب
+            </Typography>
+
+            <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2, mt: 2 }}>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>عنوان تخفیف</TableCell>
+                    <TableCell>میزان تخفیف</TableCell>
+                    <TableCell>برچسب در اپ</TableCell>
+                    <TableCell>بازه ساعت</TableCell>
+                    <TableCell>روزهای هفته</TableCell>
+                    <TableCell>وضعیت</TableCell>
+                    <TableCell>عملیات</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {discountRulesList.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={7} align="center" sx={{ py: 3, color: "text.secondary" }}>
+                        هیچ قانون تخفیف فعالی برای ساعات این پزشک تعریف نشده است.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    discountRulesList.map((r) => {
+                      const isPercent = r.discount_type === "PERCENTAGE";
+                      const amountText = isPercent
+                        ? `${(Number(r.value_bps || 0) / 100).toLocaleString("fa-IR")}٪`
+                        : `${(Number(r.amount_minor || 0) / 10).toLocaleString("fa-IR")} تومان`;
+
+                      return (
+                        <TableRow key={r.rule_id}>
+                          <TableCell fontWeight="bold">{r.rule_name}</TableCell>
+                          <TableCell>
+                            <Chip
+                              label={amountText}
+                              size="small"
+                              color="primary"
+                              variant="outlined"
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <Chip
+                              label={r.badge_label || "تخفیف"}
+                              size="small"
+                              color="success"
+                            />
+                          </TableCell>
+                          <TableCell>
+                            {r.start_time || "08:00"} تا {r.end_time || "20:00"}
+                          </TableCell>
+                          <TableCell>
+                            {r.days_of_week && Array.isArray(r.days_of_week)
+                              ? r.days_of_week
+                                  .map((d) => WEEKDAYS.find((w) => w.id === Number(d))?.label)
+                                  .filter(Boolean)
+                                  .join("، ")
+                              : "تمام روزها"}
+                          </TableCell>
+                          <TableCell>
+                            <Switch
+                              checked={Boolean(r.active)}
+                              onChange={(e) =>
+                                toggleDiscountRuleMutation.mutate({
+                                  ruleId: r.rule_id,
+                                  active: e.target.checked,
+                                })
+                              }
+                              size="small"
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <Button
+                              size="small"
+                              color="error"
+                              onClick={() => deleteDiscountRuleMutation.mutate(r.rule_id)}
+                            >
+                              حذف
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Paper>
         </Stack>
       )}
     </Box>

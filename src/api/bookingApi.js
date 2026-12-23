@@ -208,6 +208,19 @@ export const bookingApi = {
       params: { promotionId },
       data: { active },
     }).then(unwrap),
+  listDiscountRules: (query) =>
+    request(ENDPOINTS.booking.listDiscountRules, { query }).then(unwrap),
+  createDiscountRule: (data) =>
+    request(ENDPOINTS.booking.createDiscountRule, { data }).then(unwrap),
+  toggleDiscountRule: (ruleId, active) =>
+    request(ENDPOINTS.booking.toggleDiscountRule, {
+      params: { ruleId },
+      data: { active },
+    }).then(unwrap),
+  deleteDiscountRule: (ruleId) =>
+    request(ENDPOINTS.booking.deleteDiscountRule, {
+      params: { ruleId },
+    }).then(unwrap),
   ensurePayout: (bookingId) =>
     request(ENDPOINTS.booking.ensurePayout, {
       params: { bookingId },

@@ -3,12 +3,16 @@ import {
   Alert,
   Box,
   Button,
+  Card,
+  CardContent,
   Chip,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
+  Divider,
   FormControl,
+  Grid,
   IconButton,
   InputLabel,
   MenuItem,
@@ -32,6 +36,8 @@ import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import AddIcon from "@mui/icons-material/Add";
 import LocalOfferIcon from "@mui/icons-material/LocalOffer";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AssessmentIcon from "@mui/icons-material/Assessment";
+import HistoryIcon from "@mui/icons-material/History";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { bookingApi } from "../../api/bookingApi";
@@ -54,6 +60,9 @@ export default function PromotionsManagementModule({ providerScoped = false, pro
     new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)
   );
 
+  // Audit and tracking dialog state
+  const [selectedPromoForAudit, setSelectedPromoForAudit] = useState(null);
+
   // Form state - Schedule Discount Rule
   const [openCreateScheduleRule, setOpenCreateScheduleRule] = useState(false);
   const [ruleName, setRuleName] = useState("تخفیف عمومی شیفت صبح");
@@ -72,6 +81,15 @@ export default function PromotionsManagementModule({ providerScoped = false, pro
   const discountRulesQ = useQuery({
     queryKey: ["booking", "discountRules"],
     queryFn: () => bookingApi.listDiscountRules({ limit: 100 }),
+  });
+
+  const redemptionsQ = useQuery({
+    queryKey: ["booking", "promotions", "redemptions", selectedPromoForAudit?.promotion_id || selectedPromoForAudit?.code],
+    queryFn: () =>
+      selectedPromoForAudit?.promotion_id
+        ? bookingApi.listPromotionRedemptions(selectedPromoForAudit.promotion_id)
+        : bookingApi.listAllPromotionRedemptions(),
+    enabled: Boolean(selectedPromoForAudit),
   });
 
   const invalidate = () => {
@@ -193,6 +211,13 @@ export default function PromotionsManagementModule({ providerScoped = false, pro
 
   const rows = promotionsQ.data?.items ?? [];
   const discountRuleRows = discountRulesQ.data?.items ?? [];
+  const redemptionsList = redemptionsQ.data?.items ?? [];
+  const redemptionsSummary = redemptionsQ.data?.summary ?? {
+    total_redemptions: 0,
+    total_discount_minor: 0,
+    total_final_volume_minor: 0,
+    unique_patients_count: 0,
+  };
 
   return (
     <Box sx={{ mt: 2 }}>
@@ -213,7 +238,7 @@ export default function PromotionsManagementModule({ providerScoped = false, pro
           indicatorColor="primary"
           textColor="primary"
         >
-          <Tab icon={<LocalOfferIcon />} iconPosition="start" label="کدهای تخفیف کوپنی" />
+          <Tab icon={<LocalOfferIcon />} iconPosition="start" label="کدهای تخفیف کوپنی و رهگیری مصرف" />
           <Tab icon={<AccessTimeIcon />} iconPosition="start" label="تخفیف‌های خودکار زمان‌بندی و ساعات طلایی" />
         </Tabs>
       </Paper>
@@ -229,7 +254,7 @@ export default function PromotionsManagementModule({ providerScoped = false, pro
           >
             <Stack direction="row" spacing={1} alignItems="center">
               <LocalOfferIcon color="primary" />
-              <Typography variant="h6">مدیریت کدهای تخفیف کوپنی</Typography>
+              <Typography variant="h6">مدیریت کدهای تخفیف و گزارش مصرف بیماران</Typography>
             </Stack>
 
             <Button
@@ -261,7 +286,8 @@ export default function PromotionsManagementModule({ providerScoped = false, pro
                     <TableCell>مصرف‌شده / سقف</TableCell>
                     <TableCell>اعتبار تا تاریخ</TableCell>
                     <TableCell>وضعیت</TableCell>
-                    <TableCell>عملیات</TableCell>
+                    <TableCell>رهگیری و لاگ مصرف</TableCell>
+                    <TableCell>فعال‌سازی</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -309,6 +335,16 @@ export default function PromotionsManagementModule({ providerScoped = false, pro
                           />
                         </TableCell>
                         <TableCell>
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            startIcon={<HistoryIcon />}
+                            onClick={() => setSelectedPromoForAudit(p)}
+                          >
+                            تاریخچه و رهگیری
+                          </Button>
+                        </TableCell>
+                        <TableCell>
                           <Switch
                             checked={Boolean(p.active)}
                             onChange={(e) =>
@@ -326,7 +362,7 @@ export default function PromotionsManagementModule({ providerScoped = false, pro
                   })}
                   {rows.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={7} align="center">
+                      <TableCell colSpan={8} align="center">
                         هیچ کد تخفیفی تاکنون ایجاد نشده است.
                       </TableCell>
                     </TableRow>
@@ -613,6 +649,137 @@ export default function PromotionsManagementModule({ providerScoped = false, pro
           >
             ایجاد و اعمال در تقویم
           </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Dialog: Promotion Usage Audit Trail & Redemptions Tracking */}
+      <Dialog
+        open={Boolean(selectedPromoForAudit)}
+        onClose={() => setSelectedPromoForAudit(null)}
+        maxWidth="md"
+        fullWidth
+      >
+        <DialogTitle>
+          <Stack direction="row" justifyContent="space-between" alignItems="center">
+            <Typography variant="h6" fontWeight="bold">
+              رهگیری و گزارش مصرف کد تخفیف: {selectedPromoForAudit?.code}
+            </Typography>
+            <Chip
+              label={selectedPromoForAudit?.active ? "فعال" : "غیرفعال"}
+              color={selectedPromoForAudit?.active ? "success" : "default"}
+              size="small"
+            />
+          </Stack>
+        </DialogTitle>
+        <DialogContent dividers>
+          <Stack spacing={3}>
+            {/* KPI Summary Cards */}
+            <Grid container spacing={2}>
+              <Grid item xs={12} sm={3}>
+                <Card variant="outlined" sx={{ p: 1.5, textAlign: "center", borderRadius: 2 }}>
+                  <Typography variant="caption" color="text.secondary">
+                    تعداد کل استفاده
+                  </Typography>
+                  <Typography variant="h6" fontWeight="bold" color="primary.main" sx={{ mt: 0.5 }}>
+                    {Number(redemptionsSummary.total_redemptions || selectedPromoForAudit?.used_count || 0).toLocaleString("fa-IR")} بار
+                  </Typography>
+                </Card>
+              </Grid>
+              <Grid item xs={12} sm={3}>
+                <Card variant="outlined" sx={{ p: 1.5, textAlign: "center", borderRadius: 2 }}>
+                  <Typography variant="caption" color="text.secondary">
+                    بیماران یکتا
+                  </Typography>
+                  <Typography variant="h6" fontWeight="bold" color="info.main" sx={{ mt: 0.5 }}>
+                    {Number(redemptionsSummary.unique_patients_count || (selectedPromoForAudit?.used_count ? 1 : 0)).toLocaleString("fa-IR")} نفر
+                  </Typography>
+                </Card>
+              </Grid>
+              <Grid item xs={12} sm={3}>
+                <Card variant="outlined" sx={{ p: 1.5, textAlign: "center", borderRadius: 2 }}>
+                  <Typography variant="caption" color="text.secondary">
+                    مجموع تخفیف داده‌شده
+                  </Typography>
+                  <Typography variant="h6" fontWeight="bold" color="action.main" sx={{ mt: 0.5, color: "#16A34A" }}>
+                    {Math.round(Number(redemptionsSummary.total_discount_minor || 0) / 10).toLocaleString("fa-IR")} تومان
+                  </Typography>
+                </Card>
+              </Grid>
+              <Grid item xs={12} sm={3}>
+                <Card variant="outlined" sx={{ p: 1.5, textAlign: "center", borderRadius: 2 }}>
+                  <Typography variant="caption" color="text.secondary">
+                    گردش مالی ویزیت‌ها
+                  </Typography>
+                  <Typography variant="h6" fontWeight="bold" color="text.primary" sx={{ mt: 0.5 }}>
+                    {Math.round(Number(redemptionsSummary.total_final_volume_minor || 0) / 10).toLocaleString("fa-IR")} تومان
+                  </Typography>
+                </Card>
+              </Grid>
+            </Grid>
+
+            <Divider />
+
+            {/* Redemptions Table */}
+            <Typography variant="subtitle1" fontWeight="bold">
+              لاگ دقیق تراکنش‌ها و نوبت‌های ثبت‌شده با این کد
+            </Typography>
+
+            {redemptionsQ.isLoading ? (
+              <Typography>در حال بارگذاری لاگ تراکنش‌ها…</Typography>
+            ) : (
+              <TableContainer component={Paper} variant="outlined">
+                <Table size="small">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>نام بیمار</TableCell>
+                      <TableCell>شماره پیگیری نوبت</TableCell>
+                      <TableCell>تعرفه پایه</TableCell>
+                      <TableCell>مبلغ تخفیف</TableCell>
+                      <TableCell>پرداختی بیمار</TableCell>
+                      <TableCell>تاریخ و زمان مصرف</TableCell>
+                      <TableCell>وضعیت</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {redemptionsList.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={7} align="center" sx={{ py: 3, color: "text.secondary" }}>
+                          تاکنون تراکنشی با این کد تخفیف ثبت نشده است.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      redemptionsList.map((r, idx) => (
+                        <TableRow key={r.redemption_id || idx}>
+                          <TableCell fontWeight="bold">{r.patient_name || "کاربر یارا"}</TableCell>
+                          <TableCell sx={{ fontFamily: "monospace" }}>{r.booking_number || "-"}</TableCell>
+                          <TableCell>{Math.round(Number(r.base_amount_minor || 0) / 10).toLocaleString("fa-IR")} تومان</TableCell>
+                          <TableCell sx={{ color: "#16A34A", fontWeight: "bold" }}>
+                            - {Math.round(Number(r.discount_amount_minor || 0) / 10).toLocaleString("fa-IR")} تومان
+                          </TableCell>
+                          <TableCell fontWeight="bold">
+                            {Math.round(Number(r.final_amount_minor || 0) / 10).toLocaleString("fa-IR")} تومان
+                          </TableCell>
+                          <TableCell>
+                            {r.redeemed_at ? new Date(r.redeemed_at).toLocaleString("fa-IR") : "-"}
+                          </TableCell>
+                          <TableCell>
+                            <Chip
+                              label={r.status === "CONFIRMED" ? "تأیید شده" : r.status === "REFUNDED" ? "مسترد شده" : r.status}
+                              size="small"
+                              color={r.status === "CONFIRMED" ? "success" : "default"}
+                            />
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setSelectedPromoForAudit(null)}>بستن</Button>
         </DialogActions>
       </Dialog>
     </Box>

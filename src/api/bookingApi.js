@@ -208,6 +208,13 @@ export const bookingApi = {
       params: { promotionId },
       data: { active },
     }).then(unwrap),
+  listPromotionRedemptions: (promotionId, query) =>
+    request(ENDPOINTS.booking.listPromotionRedemptions, {
+      params: { promotionId },
+      query,
+    }).then(unwrap),
+  listAllPromotionRedemptions: (query) =>
+    request(ENDPOINTS.booking.listAllPromotionRedemptions, { query }).then(unwrap),
   listDiscountRules: (query) =>
     request(ENDPOINTS.booking.listDiscountRules, { query }).then(unwrap),
   createDiscountRule: (data) =>

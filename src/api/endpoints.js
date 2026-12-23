@@ -713,6 +713,8 @@ export const ENDPOINTS = {
     createPromotion: { method: "POST", path: "/booking/promotions" },
     listPromotions: { method: "GET", path: "/booking/promotions" },
     togglePromotion: { method: "POST", path: "/booking/promotions/{promotionId}/toggle" },
+    listPromotionRedemptions: { method: "GET", path: "/booking/promotions/{promotionId}/redemptions" },
+    listAllPromotionRedemptions: { method: "GET", path: "/booking/promotions/redemptions/all" },
     listDiscountRules: { method: "GET", path: "/booking/schedule/discount-rules" },
     createDiscountRule: { method: "POST", path: "/booking/schedule/discount-rules" },
     toggleDiscountRule: { method: "POST", path: "/booking/schedule/discount-rules/{ruleId}/toggle" },

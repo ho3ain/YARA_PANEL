@@ -166,6 +166,8 @@ export const bookingApi = {
   // ── Ops ─────────────────────────────────────────────────────────────
   listOpsBookings: (query) =>
     request(ENDPOINTS.booking.opsBookings, { query }).then(unwrap),
+  listOpsTransactions: (query) =>
+    request(ENDPOINTS.booking.opsTransactions, { query }).then(unwrap),
   listOpsPayouts: (query) =>
     request(ENDPOINTS.booking.opsPayouts, { query }).then(unwrap),
   processPayout: (payoutId) =>

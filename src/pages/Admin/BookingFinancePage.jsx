@@ -44,10 +44,40 @@ const PAYOUT_COLORS = {
   ON_HOLD: "default",
 };
 
+const TX_STATUS_LABELS = {
+  CAPTURED: "موفق",
+  FAILED: "ناموفق",
+  CANCELLED: "لغو شده",
+  CREATED: "در انتظار پرداخت",
+  PENDING: "در حال پردازش",
+  REFUNDED: "مسترد شده",
+  PARTIALLY_REFUNDED: "استرداد جزئی",
+};
+
+const TX_STATUS_COLORS = {
+  CAPTURED: "success",
+  FAILED: "error",
+  CANCELLED: "default",
+  CREATED: "warning",
+  PENDING: "info",
+  REFUNDED: "secondary",
+  PARTIALLY_REFUNDED: "secondary",
+};
+
+const GATEWAY_LABELS = {
+  wallet: "کیف پول سلامت یارا",
+  sandbox: "درگاه شاپرک (SandBox)",
+  shaparak: "درگاه شاپرک",
+  unconfigured: "درگاه اینترنتی شتاب",
+};
+
 export default function BookingFinancePage() {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState("payouts");
   const [status, setStatus] = useState("");
+  const [txStatus, setTxStatus] = useState("");
+  const [txGateway, setTxGateway] = useState("");
+  const [txSearch, setTxSearch] = useState("");
   const [feedback, setFeedback] = useState(null);
   const [confirmRef, setConfirmRef] = useState("");
   const [confirmReason, setConfirmReason] = useState("");
@@ -67,9 +97,22 @@ export default function BookingFinancePage() {
     enabled: tab === "commissions",
   });
 
+  const transactionsQ = useQuery({
+    queryKey: ["booking", "opsTransactions", txStatus, txGateway, txSearch],
+    queryFn: () =>
+      bookingApi.listOpsTransactions({
+        status: txStatus || undefined,
+        gateway: txGateway || undefined,
+        search: txSearch || undefined,
+        limit: 100,
+      }),
+    enabled: tab === "transactions",
+  });
+
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["booking", "opsPayouts"] });
     queryClient.invalidateQueries({ queryKey: ["booking", "opsCommissions"] });
+    queryClient.invalidateQueries({ queryKey: ["booking", "opsTransactions"] });
   };
 
   const processMutation = useMutation({
@@ -122,11 +165,12 @@ export default function BookingFinancePage() {
 
   const payouts = payoutsQ.data?.items ?? [];
   const commissions = commissionsQ.data?.items ?? [];
+  const transactions = transactionsQ.data?.items ?? [];
 
   return (
     <Box sx={{ p: 3 }}>
       <Typography variant="h5" gutterBottom>
-        امور مالی رزرو
+        امور مالی و تراکنش‌های رزرو نوبت
       </Typography>
 
       {feedback ? (
@@ -138,9 +182,125 @@ export default function BookingFinancePage() {
       <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}>
         <Tab value="payouts" label="پرداخت‌های ارائه‌دهنده" />
         <Tab value="commissions" label="کمیسیون پلتفرم" />
+        <Tab value="transactions" label="تراکنش‌های پرداخت و درگاه" />
       </Tabs>
 
-      {tab === "payouts" ? (
+      {tab === "transactions" ? (
+        <>
+          <Stack
+            direction={{ xs: "column", sm: "row" }}
+            spacing={2}
+            sx={{ mb: 2 }}
+            alignItems="center"
+          >
+            <TextField
+              size="small"
+              label="جستجو (کد پیگیری یا شماره نوبت)"
+              value={txSearch}
+              onChange={(e) => setTxSearch(e.target.value)}
+              sx={{ minWidth: 260 }}
+            />
+            <TextField
+              select
+              size="small"
+              label="وضعیت تراکنش"
+              value={txStatus}
+              onChange={(e) => setTxStatus(e.target.value)}
+              sx={{ minWidth: 180 }}
+            >
+              <MenuItem value="">همه وضعیت‌ها</MenuItem>
+              {Object.keys(TX_STATUS_LABELS).map((s) => (
+                <MenuItem key={s} value={s}>
+                  {TX_STATUS_LABELS[s]}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              select
+              size="small"
+              label="درگاه / روش پرداخت"
+              value={txGateway}
+              onChange={(e) => setTxGateway(e.target.value)}
+              sx={{ minWidth: 180 }}
+            >
+              <MenuItem value="">همه درگاه‌ها</MenuItem>
+              <MenuItem value="wallet">کیف پول یارا</MenuItem>
+              <MenuItem value="sandbox">شاپرک (SandBox)</MenuItem>
+              <MenuItem value="shaparak">شاپرک رسمی</MenuItem>
+            </TextField>
+          </Stack>
+
+          {transactionsQ.isLoading ? (
+            <Typography>در حال بارگذاری تراکنش‌ها…</Typography>
+          ) : transactionsQ.isError ? (
+            <Alert severity="error">
+              {normalizeApiError(transactionsQ.error).message}
+            </Alert>
+          ) : (
+            <TableContainer component={Paper}>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>کد پیگیری رسمی</TableCell>
+                    <TableCell>شماره نوبت</TableCell>
+                    <TableCell>روش / درگاه</TableCell>
+                    <TableCell>مبلغ (تومان)</TableCell>
+                    <TableCell>مبلغ (ریال)</TableCell>
+                    <TableCell>وضعیت</TableCell>
+                    <TableCell>شناسه مرجع بانکی</TableCell>
+                    <TableCell>تاریخ و ساعت</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {transactions.map((tx) => (
+                    <TableRow key={tx.intent_id}>
+                      <TableCell sx={{ fontWeight: "bold", fontFamily: "monospace" }}>
+                        {tx.payment_reference || "—"}
+                      </TableCell>
+                      <TableCell sx={{ fontFamily: "monospace" }}>
+                        {tx.booking_number || "—"}
+                      </TableCell>
+                      <TableCell>
+                        {GATEWAY_LABELS[tx.gateway] ?? tx.gateway}
+                      </TableCell>
+                      <TableCell sx={{ fontWeight: "bold" }}>
+                        {Math.floor(Number(tx.amount_minor || 0) / 10).toLocaleString("fa-IR")}
+                      </TableCell>
+                      <TableCell>
+                        {Number(tx.amount_minor || 0).toLocaleString("fa-IR")}
+                      </TableCell>
+                      <TableCell>
+                        <Chip
+                          label={TX_STATUS_LABELS[tx.status] ?? tx.status}
+                          color={TX_STATUS_COLORS[tx.status] ?? "default"}
+                          size="small"
+                        />
+                      </TableCell>
+                      <TableCell sx={{ fontSize: 12, color: "text.secondary" }}>
+                        {tx.transaction_reference ?? tx.authority ?? "—"}
+                      </TableCell>
+                      <TableCell sx={{ fontSize: 12 }}>
+                        {tx.created_at
+                          ? new Date(tx.created_at).toLocaleString("fa-IR")
+                          : "—"}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {transactions.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={8} align="center" sx={{ py: 3 }}>
+                        <Typography variant="body2" color="text.secondary">
+                          تراکنشی با مشخصات مورد نظر یافت نشد.
+                        </Typography>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </>
+      ) : tab === "payouts" ? (
         <>
           <Stack direction="row" spacing={2} sx={{ mb: 2 }}>
             <TextField

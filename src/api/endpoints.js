@@ -701,6 +701,7 @@ export const ENDPOINTS = {
     providerServices: { method: "GET", path: "/booking/providers/{providerUserId}/services" },
 
     opsBookings: { method: "GET", path: "/booking/ops/bookings" },
+    opsTransactions: { method: "GET", path: "/booking/ops/transactions" },
     opsPayouts: { method: "GET", path: "/booking/ops/payouts" },
     processPayout: { method: "POST", path: "/booking/ops/payouts/{payoutId}/process" },
     confirmPayout: { method: "POST", path: "/booking/ops/payouts/{payoutId}/confirm" },

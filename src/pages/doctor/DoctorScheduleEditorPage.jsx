@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Alert,
   Box,
@@ -34,6 +34,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { bookingApi } from "../../api/bookingApi";
 import { normalizeApiError } from "../../api/http";
 import { useAuth } from "../../context/AuthContext";
+import { normalizeProviderServices } from "../../utils/providerServices";
 
 const WEEKDAYS = [
   { id: 6, label: "شنبه" },
@@ -141,6 +142,17 @@ export default function DoctorScheduleEditorPage() {
   const [discountDays, setDiscountDays] = useState([6, 0, 1, 2, 3, 4]);
 
   // ── Queries ──
+  const servicesQ = useQuery({
+    queryKey: ["booking", "services", providerUserId],
+    queryFn: () => bookingApi.getProviderServices(providerUserId),
+    enabled: Boolean(providerUserId),
+  });
+  const approvedServices = useMemo(
+    () => normalizeProviderServices(servicesQ.data),
+    [servicesQ.data],
+  );
+  const [serviceTypeKey, setServiceTypeKey] = useState("");
+
   const discountRulesQ = useQuery({
     queryKey: ["booking", "discountRules", providerUserId],
     queryFn: () =>
@@ -191,9 +203,13 @@ export default function DoctorScheduleEditorPage() {
 
   const generateSlotsMutation = useMutation({
     mutationFn: () => {
-      const from = new Date().toISOString().slice(0, 10);
-      const to = new Date(Date.now() + advanceBookingDays * 86400000).toISOString().slice(0, 10);
-      return bookingApi.generateSlots(providerUserId, { from_date: from, to_date: to });
+      if (!approvedServices.some((service) => service.key === serviceTypeKey)) {
+        throw new Error("SERVICE_TYPE_REQUIRED");
+      }
+      return bookingApi.generateSlots(providerUserId, {
+        days: advanceBookingDays,
+        service_type_key: serviceTypeKey,
+      });
     },
     onSuccess: (res) => {
       setFeedback({
@@ -692,6 +708,30 @@ export default function DoctorScheduleEditorPage() {
 
           <Divider sx={{ my: 3 }} />
 
+          <TextField
+            select
+            fullWidth
+            size="small"
+            label="خدمت مورد تأیید برای تولید اسلات"
+            value={serviceTypeKey}
+            onChange={(e) => setServiceTypeKey(e.target.value)}
+            disabled={servicesQ.isLoading || approvedServices.length === 0}
+            SelectProps={{ native: true }}
+            sx={{ mb: 2 }}
+          >
+            <option value="">انتخاب خدمت تأییدشده</option>
+            {approvedServices.map((service) => (
+              <option key={service.service_type_id ?? service.key} value={service.key}>
+                {service.name ?? service.key}
+              </option>
+            ))}
+          </TextField>
+          {servicesQ.isError ? (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {normalizeApiError(servicesQ.error).message}
+            </Alert>
+          ) : null}
+
           <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems="center" justifyContent="space-between">
             <Box>
               <Typography variant="subtitle1" fontWeight="bold">
@@ -706,7 +746,7 @@ export default function DoctorScheduleEditorPage() {
               variant="contained"
               color="primary"
               size="large"
-              disabled={generateSlotsMutation.isPending}
+              disabled={!serviceTypeKey || generateSlotsMutation.isPending}
               onClick={() => generateSlotsMutation.mutate()}
             >
               {generateSlotsMutation.isPending ? "در حال تولید اسلات‌ها..." : "تولید و انتشار تقویم نوبت‌ها"}

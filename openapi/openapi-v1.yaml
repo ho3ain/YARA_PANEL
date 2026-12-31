@@ -768,29 +768,6 @@ paths:
         the export itself audited
       tags:
         - audit
-  /auth/dev-login:
-    post:
-      operationId: AuthController_devLogin
-      parameters:
-        - name: Idempotency-Key
-          in: header
-          required: false
-          description: Optional stable key for safe retry of mutating operations
-          schema:
-            type: string
-      responses:
-        '200':
-          description: ''
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '500':
-          $ref: '#/components/responses/ServerError'
-      tags:
-        - auth
   /auth/phone/request-otp:
     post:
       operationId: AuthController_requestOtp
@@ -5748,13 +5725,18 @@ paths:
         - health
   /health/observations:
     post:
-      operationId: HealthConnectionController_ingest
+      operationId: HealthConnectionController_ingestLegacy
       parameters:
         - name: provider
-          required: true
+          required: false
           in: query
+          description: Defaults to health_connect for the legacy collection route.
           schema:
             type: string
+            enum:
+              - health_connect
+              - apple_health
+            default: health_connect
         - name: Idempotency-Key
           in: header
           required: false
@@ -5784,7 +5766,7 @@ paths:
       tags:
         - health
     get:
-      operationId: HealthConnectionController_list
+      operationId: HealthConnectionController_readWindow
       parameters:
         - name: since
           required: false
@@ -5829,15 +5811,95 @@ paths:
       summary: Read back the synced samples for this account
       tags:
         - health
-  /health/connector/{provider}:
+  /health/observations/{provider}:
+    post:
+      operationId: HealthConnectionController_ingest
+      parameters:
+        - name: provider
+          required: true
+          in: path
+          description: Health provider whose observations are being appended
+          schema:
+            type: string
+            enum:
+              - health_connect
+              - apple_health
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IngestHealthObservationsDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      summary: Append newly observed health points for a specific provider
+      tags:
+        - health
+  /health/provider/{provider}:
     delete:
       operationId: HealthConnectionController_disconnect
       parameters:
         - name: provider
           required: true
           in: path
+          description: Health provider to disconnect
           schema:
             type: string
+            enum:
+              - health_connect
+              - apple_health
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      summary: Disconnect provider and purge ingested points (SET-010)
+      tags:
+        - health
+  /health/connector/{provider}:
+    delete:
+      operationId: HealthConnectionController_disconnectConnectorAlias
+      parameters:
+        - name: provider
+          required: true
+          in: path
+          description: Health provider to disconnect
+          schema:
+            type: string
+            enum:
+              - health_connect
+              - apple_health
         - name: Idempotency-Key
           in: header
           required: false
@@ -6823,6 +6885,29 @@ paths:
       tags:
         - Connection
   /connection-requests:
+    get:
+      operationId: ConnectionRequestController_listForUser
+      parameters:
+        - name: status
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+        - bearer: []
+      tags:
+        - ConnectionRequest
     post:
       operationId: ConnectionRequestController_create
       parameters:
@@ -25757,7 +25842,7 @@ paths:
         - Community
   /community/my/follows:
     get:
-      operationId: CommunityController_getMyFollows
+      operationId: CommunityFeedController_getMyFollows
       parameters: []
       responses:
         '200':
@@ -25771,7 +25856,7 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
       tags:
-        - Community
+        - Community Feed & Discovery
   /community/{communityId}/posts:
     get:
       operationId: CommunityController_listCommunityPosts
@@ -25843,8 +25928,35 @@ paths:
       tags:
         - Community
   /community/posts/{postId}:
+    delete:
+      operationId: CommunityController_deletePost
+      parameters:
+        - name: postId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional stable key for safe retry of mutating operations
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+        - Community
     get:
-      operationId: CommunityController_getPost
+      operationId: CommunityController_getPostById
       parameters:
         - name: postId
           required: true
@@ -26642,6 +26754,5066 @@ paths:
           $ref: '#/components/responses/ServerError'
       tags:
         - CommunityAdmin
+  /admin/community/campaigns:
+    get:
+      operationId: CommunityAdminController_listCampaigns
+      parameters:
+      - name: search
+        required: true
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+    post:
+      operationId: CommunityAdminController_createCampaign
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSponsoredCampaignDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/campaigns/{campaignId}:
+    get:
+      operationId: CommunityAdminController_getCampaignDetail
+      parameters:
+      - name: campaignId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+    patch:
+      operationId: CommunityAdminController_updateCampaign
+      parameters:
+      - name: campaignId
+        required: true
+        in: path
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSponsoredCampaignDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/campaigns/{campaignId}/analytics:
+    get:
+      operationId: CommunityAdminController_getCampaignAnalytics
+      parameters:
+      - name: campaignId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/campaigns/{campaignId}/archive:
+    post:
+      operationId: CommunityAdminController_archiveCampaign
+      parameters:
+      - name: campaignId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/campaigns/{campaignId}/pause:
+    post:
+      operationId: CommunityAdminController_pauseCampaign
+      parameters:
+      - name: campaignId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/campaigns/{campaignId}/resume:
+    post:
+      operationId: CommunityAdminController_resumeCampaign
+      parameters:
+      - name: campaignId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/cases:
+    get:
+      operationId: CommunityAdminController_listModerationCases
+      parameters:
+      - name: status
+        required: true
+        in: query
+        schema:
+          type: string
+      - name: riskCategory
+        required: true
+        in: query
+        schema:
+          type: string
+      - name: limit
+        required: true
+        in: query
+        schema:
+          type: number
+      - name: offset
+        required: true
+        in: query
+        schema:
+          type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/discovery/analytics:
+    get:
+      operationId: CommunityAdminController_getDiscoveryAnalytics
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/discovery/config:
+    get:
+      operationId: CommunityAdminController_getDiscoveryConfig
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+    post:
+      operationId: CommunityAdminController_updateDiscoveryConfig
+      parameters: []
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/discovery/config/history:
+    get:
+      operationId: CommunityAdminController_getDiscoveryConfigHistory
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/discovery/config/rollback/{version}:
+    post:
+      operationId: CommunityAdminController_rollbackDiscoveryConfig
+      parameters:
+      - name: version
+        required: true
+        in: path
+        schema:
+          type: number
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/discovery/config/simulate:
+    post:
+      operationId: CommunityAdminController_simulateDiscoveryConfig
+      parameters: []
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/feed/overview:
+    get:
+      operationId: CommunityAdminController_getFeedOverview
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/hashtags:
+    get:
+      operationId: CommunityAdminController_listHashtagsAdmin
+      parameters:
+      - name: search
+        required: true
+        in: query
+        schema:
+          type: string
+      - name: limit
+        required: true
+        in: query
+        schema:
+          type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+    post:
+      operationId: CommunityAdminController_saveHashtagAdmin
+      parameters: []
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/hashtags/merge:
+    post:
+      operationId: CommunityAdminController_mergeHashtagsAdmin
+      parameters: []
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/pending-posts:
+    get:
+      operationId: CommunityAdminController_listPendingPosts
+      parameters:
+      - name: limit
+        required: true
+        in: query
+        schema:
+          type: number
+      - name: offset
+        required: true
+        in: query
+        schema:
+          type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/posts/{postId}/review:
+    post:
+      operationId: CommunityAdminController_reviewPendingPost
+      parameters:
+      - name: postId
+        required: true
+        in: path
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewPendingPostDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/posts/{postId}/scientific-review:
+    post:
+      operationId: CommunityAdminController_submitScientificReview
+      parameters:
+      - name: postId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/publishers:
+    get:
+      operationId: CommunityAdminController_listPublishers
+      parameters:
+      - name: search
+        required: true
+        in: query
+        schema:
+          type: string
+      - name: limit
+        required: true
+        in: query
+        schema:
+          type: number
+      - name: offset
+        required: true
+        in: query
+        schema:
+          type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/publishers/{userId}/decision:
+    post:
+      operationId: CommunityAdminController_decidePublisherStatus
+      parameters:
+      - name: userId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/ranking/config:
+    get:
+      operationId: CommunityAdminController_getRankingConfig
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+    put:
+      operationId: CommunityAdminController_updateRankingConfig
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/ranking/config/rollback:
+    post:
+      operationId: CommunityAdminController_rollbackRankingConfig
+      parameters: []
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/ranking/config/simulate:
+    post:
+      operationId: CommunityAdminController_simulateRankingConfig
+      parameters: []
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/ranking/history:
+    get:
+      operationId: CommunityAdminController_getRankingConfigHistory
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/search/analytics:
+    get:
+      operationId: CommunityAdminController_getSearchAnalytics
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/search/popular-presets:
+    get:
+      operationId: CommunityAdminController_getAdminPopularPresets
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+    post:
+      operationId: CommunityAdminController_savePopularSearchPreset
+      parameters: []
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/search/popular-presets/{presetId}:
+    delete:
+      operationId: CommunityAdminController_deletePopularSearchPreset
+      parameters:
+      - name: presetId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/search/synonyms:
+    get:
+      operationId: CommunityAdminController_getMedicalKnowledgeSynonyms
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/shelves:
+    get:
+      operationId: CommunityAdminController_listAdminShelves
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+    post:
+      operationId: CommunityAdminController_createShelf
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateExploreShelfDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/shelves/reorder:
+    post:
+      operationId: CommunityAdminController_reorderShelves
+      parameters: []
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/shelves/{shelfId}:
+    put:
+      operationId: CommunityAdminController_updateShelf
+      parameters:
+      - name: shelfId
+        required: true
+        in: path
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateExploreShelfDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+    delete:
+      operationId: CommunityAdminController_deleteShelf
+      parameters:
+      - name: shelfId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/shelves/{shelfId}/items:
+    post:
+      operationId: CommunityAdminController_addShelfItem
+      parameters:
+      - name: shelfId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/shelves/{shelfId}/items/{itemId}:
+    delete:
+      operationId: CommunityAdminController_removeShelfItem
+      parameters:
+      - name: shelfId
+        required: true
+        in: path
+        schema:
+          type: string
+      - name: itemId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/taxonomy/audit-logs:
+    get:
+      operationId: CommunityAdminController_listTaxonomyAuditLogs
+      parameters:
+      - name: topic_id
+        required: true
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/taxonomy/coverage:
+    get:
+      operationId: CommunityAdminController_getTopicContentCoverageReport
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/taxonomy/export:
+    get:
+      operationId: CommunityAdminController_exportTaxonomy
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/taxonomy/import:
+    post:
+      operationId: CommunityAdminController_importTaxonomy
+      parameters: []
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/taxonomy/versions:
+    get:
+      operationId: CommunityAdminController_listTaxonomyVersions
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+    post:
+      operationId: CommunityAdminController_createTaxonomySnapshot
+      parameters: []
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/taxonomy/versions/{version}/restore:
+    post:
+      operationId: CommunityAdminController_restoreTaxonomyVersion
+      parameters:
+      - name: version
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/topics:
+    get:
+      operationId: CommunityAdminController_listAdminTopics
+      parameters:
+      - name: parent_id
+        required: true
+        in: query
+        schema:
+          type: string
+      - name: search
+        required: true
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+    post:
+      operationId: CommunityAdminController_createTopic
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommunityCreateTopicDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/topics/business-linkages/{linkageId}:
+    delete:
+      operationId: CommunityAdminController_removeTopicBusinessLinkage
+      parameters:
+      - name: linkageId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/topics/grouped:
+    get:
+      operationId: CommunityAdminController_getGroupedTopicsAdmin
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/topics/merge:
+    post:
+      operationId: CommunityAdminController_mergeTopics
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MergeTopicsDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/topics/relationships/{relId}:
+    delete:
+      operationId: CommunityAdminController_removeTopicRelationship
+      parameters:
+      - name: relId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/topics/tree:
+    get:
+      operationId: CommunityAdminController_getAdminTopicTree
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/topics/{topicId}:
+    patch:
+      operationId: CommunityAdminController_updateTopic
+      parameters:
+      - name: topicId
+        required: true
+        in: path
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommunityUpdateTopicDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/topics/{topicId}/activate:
+    post:
+      operationId: CommunityAdminController_activateTopic
+      parameters:
+      - name: topicId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/topics/{topicId}/archive:
+    post:
+      operationId: CommunityAdminController_archiveTopic
+      parameters:
+      - name: topicId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/topics/{topicId}/business-linkages:
+    get:
+      operationId: CommunityAdminController_listTopicBusinessLinkages
+      parameters:
+      - name: topicId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+    post:
+      operationId: CommunityAdminController_addTopicBusinessLinkage
+      parameters:
+      - name: topicId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/topics/{topicId}/history:
+    get:
+      operationId: CommunityAdminController_getTopicHistory
+      parameters:
+      - name: topicId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/topics/{topicId}/move:
+    post:
+      operationId: CommunityAdminController_moveTopic
+      parameters:
+      - name: topicId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /admin/community/topics/{topicId}/relationships:
+    get:
+      operationId: CommunityAdminController_listTopicRelationships
+      parameters:
+      - name: topicId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+    post:
+      operationId: CommunityAdminController_addTopicRelationship
+      parameters:
+      - name: topicId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - CommunityAdmin
+  /booking/direct:
+    post:
+      operationId: BookingController_directBooking
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDirectBookingDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/ops/analytics:
+    get:
+      operationId: BookingOpsController_getAnalytics
+      parameters:
+      - name: provider_user_id
+        required: false
+        in: query
+        schema:
+          type: string
+      - name: from_date
+        required: false
+        in: query
+        schema:
+          type: string
+      - name: to_date
+        required: false
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking Operations
+  /booking/ops/transactions:
+    get:
+      operationId: BookingOpsController_listTransactions
+      parameters:
+      - name: status
+        required: true
+        in: query
+        schema:
+          type: string
+      - name: gateway
+        required: true
+        in: query
+        schema:
+          type: string
+      - name: search
+        required: true
+        in: query
+        schema:
+          type: string
+      - name: limit
+        required: true
+        in: query
+        schema:
+          type: string
+      - name: offset
+        required: true
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking Operations
+  /booking/promotions:
+    post:
+      operationId: BookingController_createPromotion
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePromotionDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+    get:
+      operationId: BookingController_listPromotions
+      parameters:
+      - name: active_only
+        required: true
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/promotions/redemptions/all:
+    get:
+      operationId: BookingController_listAllPromotionRedemptions
+      parameters:
+      - name: code
+        required: true
+        in: query
+        schema:
+          type: string
+      - name: provider_user_id
+        required: true
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/promotions/validate:
+    post:
+      operationId: BookingController_validatePromotion
+      parameters: []
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/promotions/{promotionId}/redemptions:
+    get:
+      operationId: BookingController_listPromotionRedemptions
+      parameters:
+      - name: promotionId
+        required: true
+        in: path
+        schema:
+          type: string
+      - name: provider_user_id
+        required: true
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/promotions/{promotionId}/toggle:
+    post:
+      operationId: BookingController_togglePromotion
+      parameters:
+      - name: promotionId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/providers/{providerUserId}/analytics:
+    get:
+      operationId: BookingController_providerAnalytics
+      parameters:
+      - name: providerUserId
+        required: true
+        in: path
+        schema:
+          type: string
+      - name: provider_user_id
+        required: false
+        in: query
+        schema:
+          type: string
+      - name: from_date
+        required: false
+        in: query
+        schema:
+          type: string
+      - name: to_date
+        required: false
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/providers/{providerUserId}/locations:
+    get:
+      operationId: BookingController_listLocations
+      parameters:
+      - name: providerUserId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+    post:
+      operationId: BookingController_createLocation
+      parameters:
+      - name: providerUserId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/providers/{providerUserId}/locations/{locationId}:
+    delete:
+      operationId: BookingController_deleteLocation
+      parameters:
+      - name: providerUserId
+        required: true
+        in: path
+        schema:
+          type: string
+      - name: locationId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/providers/{providerUserId}/schedule/daily:
+    post:
+      operationId: BookingController_setDailyOverride
+      parameters:
+      - name: providerUserId
+        required: true
+        in: path
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DailyScheduleOverrideDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/providers/{providerUserId}/schedule/preview-conflicts:
+    post:
+      operationId: BookingController_previewConflicts
+      parameters:
+      - name: providerUserId
+        required: true
+        in: path
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleConflictPreviewDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/providers/{providerUserId}/schedule/weekly:
+    get:
+      operationId: BookingController_getWeeklySchedule
+      parameters:
+      - name: providerUserId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+    put:
+      operationId: BookingController_updateWeeklySchedule
+      parameters:
+      - name: providerUserId
+        required: true
+        in: path
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateWeeklyScheduleDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/providers/{providerUserId}/services:
+    get:
+      operationId: BookingController_getProviderServices
+      parameters:
+      - name: providerUserId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/providers/{providerUserId}/staff:
+    post:
+      operationId: BookingController_delegateStaff
+      parameters:
+      - name: providerUserId
+        required: true
+        in: path
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DelegateStaffAccessDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+    get:
+      operationId: BookingController_listDelegatedStaff
+      parameters:
+      - name: providerUserId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/providers/{providerUserId}/waitlist:
+    get:
+      operationId: BookingController_providerWaitlist
+      parameters:
+      - name: providerUserId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/schedule/discount-rules:
+    get:
+      operationId: BookingController_listScheduleDiscountRules
+      parameters:
+      - name: provider_user_id
+        required: true
+        in: query
+        schema:
+          type: string
+      - name: active_only
+        required: true
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+    post:
+      operationId: BookingController_createScheduleDiscountRule
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateScheduleDiscountRuleDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/schedule/discount-rules/{ruleId}:
+    delete:
+      operationId: BookingController_deleteScheduleDiscountRule
+      parameters:
+      - name: ruleId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/schedule/discount-rules/{ruleId}/toggle:
+    post:
+      operationId: BookingController_toggleScheduleDiscountRule
+      parameters:
+      - name: ruleId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/staff/accessible-providers:
+    get:
+      operationId: BookingController_listAccessibleProviders
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/waitlist/process-released:
+    post:
+      operationId: BookingController_processWaitlistRelease
+      parameters: []
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/{bookingId}/confirm:
+    post:
+      operationId: BookingController_confirm
+      parameters:
+      - name: bookingId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/{bookingId}/payment/wallet:
+    post:
+      operationId: BookingController_payWithWallet
+      parameters:
+      - name: bookingId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/{bookingId}/reject:
+    post:
+      operationId: BookingController_reject
+      parameters:
+      - name: bookingId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /community/analyze/medical-safety:
+    post:
+      operationId: CommunityController_analyzeMedicalSafety
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalyzeMedicalSafetyDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+  /community/analyze/readability:
+    post:
+      operationId: CommunityController_analyzeReadability
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalyzeReadabilityDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+  /community/analyze/seo:
+    post:
+      operationId: CommunityController_analyzeSeo
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalyzeSeoDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+  /community/knowledge-graph:
+    get:
+      operationId: CommunityController_getKnowledgeGraph
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+  /community/link-suggestions:
+    get:
+      operationId: CommunityController_getLinkSuggestions
+      parameters:
+      - name: sourceArticleId
+        required: true
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+  /community/posts/{postId}/revisions:
+    get:
+      operationId: CommunityController_getPostRevisions
+      parameters:
+      - name: postId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+  /community/posts/{postId}/seo-meta:
+    get:
+      operationId: CommunityController_getPostSeoMeta
+      parameters:
+      - name: postId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+  /provider/governance/licenses/{id}/verify:
+    patch:
+      operationId: ProviderGovernanceController_verifyLicense
+      parameters:
+      - name: id
+        required: true
+        in: path
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyProviderLicenseDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      summary: Admin verify or reject provider license
+      tags:
+      - provider-governance
+  /provider/governance/professions:
+    get:
+      operationId: ProviderGovernanceController_listProfessions
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      summary: List all active healthcare professions
+      tags:
+      - provider-governance
+    post:
+      operationId: ProviderGovernanceController_createProfession
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProfessionDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      summary: Admin create new healthcare profession
+      tags:
+      - provider-governance
+  /provider/governance/providers/{userId}/credentials:
+    get:
+      operationId: ProviderGovernanceController_getProviderCredentials
+      parameters:
+      - name: userId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      summary: Get complete verified credentials and scope of practice
+      tags:
+      - provider-governance
+  /provider/governance/qualifications/{id}/verify:
+    patch:
+      operationId: ProviderGovernanceController_verifyQualification
+      parameters:
+      - name: id
+        required: true
+        in: path
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyProviderQualificationDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      summary: Admin verify or reject provider qualification
+      tags:
+      - provider-governance
+  /provider/governance/scopes/authorize:
+    post:
+      operationId: ProviderGovernanceController_authorizeScope
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthorizeProviderScopeDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      summary: Admin grant explicit scope authorization for intervention
+      tags:
+      - provider-governance
+  /service-ecosystem/interventions:
+    get:
+      operationId: ServiceEcosystemAdminController_listInterventions
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      summary: List all master clinical interventions
+      tags:
+      - service-ecosystem-admin
+    post:
+      operationId: ServiceEcosystemAdminController_upsertIntervention
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertInterventionDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      summary: Admin create or update clinical intervention
+      tags:
+      - service-ecosystem-admin
+  /service-ecosystem/services/delivery-modes:
+    post:
+      operationId: ServiceEcosystemAdminController_upsertServiceDeliveryMode
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertServiceDeliveryModeDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      summary: Admin configure delivery mode (Channel x Setting x Execution)
+      tags:
+      - service-ecosystem-admin
+  /service-ecosystem/services/interventions/link:
+    post:
+      operationId: ServiceEcosystemAdminController_linkServiceIntervention
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkServiceInterventionDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      summary: Admin link clinical intervention to service type
+      tags:
+      - service-ecosystem-admin
+  /service-ecosystem/services/topics/link:
+    post:
+      operationId: ServiceEcosystemAdminController_linkServiceTopic
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkServiceTopicDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      summary: Admin link health taxonomy topic to service with commercial guards
+      tags:
+      - service-ecosystem-admin
+  /service-ecosystem/services/{id}/delivery-modes:
+    get:
+      operationId: ServiceEcosystemAdminController_listServiceDeliveryModes
+      parameters:
+      - name: id
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      summary: List orthogonal delivery modes configured for service
+      tags:
+      - service-ecosystem-admin
+  /service-ecosystem/services/{id}/full-summary:
+    get:
+      operationId: ServiceEcosystemAdminController_getServiceFullEcosystem
+      parameters:
+      - name: id
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      summary: 'Full ecosystem breakdown: interventions, delivery modes, topic linkages'
+      tags:
+      - service-ecosystem-admin
+  /service-ecosystem/services/{id}/interventions:
+    get:
+      operationId: ServiceEcosystemAdminController_listServiceInterventions
+      parameters:
+      - name: id
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      summary: List all clinical interventions mapped to service
+      tags:
+      - service-ecosystem-admin
+  /service-ecosystem/services/{id}/topics:
+    get:
+      operationId: ServiceEcosystemAdminController_listServiceTopics
+      parameters:
+      - name: id
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      summary: List health topics (H01-H30) linked to service
+      tags:
+      - service-ecosystem-admin
+  /service-ecosystem/services/{serviceTypeId}/interventions/{interventionId}:
+    delete:
+      operationId: ServiceEcosystemAdminController_unlinkServiceIntervention
+      parameters:
+      - name: serviceTypeId
+        required: true
+        in: path
+        schema:
+          type: string
+      - name: interventionId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      summary: Admin unlink clinical intervention from service type
+      tags:
+      - service-ecosystem-admin
+  /service-ecosystem/services/{serviceTypeId}/topics/{topicCode}:
+    delete:
+      operationId: ServiceEcosystemAdminController_unlinkServiceTopic
+      parameters:
+      - name: serviceTypeId
+        required: true
+        in: path
+        schema:
+          type: string
+      - name: topicCode
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      summary: Admin unlink health topic from service
+      tags:
+      - service-ecosystem-admin
+  /api/v1/for-you/admin/kill-switch:
+    post:
+      operationId: ForYouController_setKillSwitch
+      parameters: []
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      summary: Emergency Kill Switch for recommendation engine
+      tags:
+      - For You & Recommendations
+  /api/v1/for-you/admin/status:
+    get:
+      operationId: ForYouController_getAdminStatus
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      summary: Admin inspection of recommendation engine status and policies
+      tags:
+      - For You & Recommendations
+  /api/v1/for-you/feed:
+    get:
+      operationId: ForYouController_getFeed
+      parameters:
+      - name: specialty
+        required: false
+        in: query
+        description: Specific specialty filter
+        schema:
+          type: string
+      - name: city
+        required: false
+        in: query
+        description: City location filter
+        schema:
+          type: string
+      - name: x-user-id
+        required: true
+        in: header
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForYouFeedResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      summary: Get verified personalized or discovery recommendations
+      tags:
+      - For You & Recommendations
+  /api/v1/for-you/feedback:
+    post:
+      operationId: ForYouController_submitFeedback
+      parameters:
+      - name: x-user-id
+        required: true
+        in: header
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForYouFeedbackDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      summary: Submit recommendation feedback or dismissal
+      tags:
+      - For You & Recommendations
+  /booking/waitlist:
+    post:
+      operationId: BookingController_joinWaitlist
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinWaitlistDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+    get:
+      operationId: BookingController_patientWaitlist
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/waitlist/mine:
+    get:
+      operationId: BookingController_myWaitlist
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/waitlist/{waitlistId}:
+    delete:
+      operationId: BookingController_leaveWaitlist
+      parameters:
+      - name: waitlistId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/{bookingId}/promotions/apply:
+    post:
+      operationId: BookingController_applyPromotion
+      parameters:
+      - name: bookingId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /booking/{bookingId}/promotions/remove:
+    post:
+      operationId: BookingController_removePromotion
+      parameters:
+      - name: bookingId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
+  /community/analytics/author-summary:
+    get:
+      operationId: CommunityController_getAuthorAnalyticsSummary
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+  /community/content/{id}/bookmark:
+    post:
+      operationId: CommunityFeedController_toggleBookmark
+      parameters:
+      - name: id
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/content/{id}/hide:
+    post:
+      operationId: CommunityFeedController_hideContent
+      parameters:
+      - name: id
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/content/{id}/like:
+    post:
+      operationId: CommunityFeedController_toggleLike
+      parameters:
+      - name: id
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/content/{id}/not-interested:
+    post:
+      operationId: CommunityFeedController_notInterested
+      parameters:
+      - name: id
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/content/{id}/poll/vote:
+    post:
+      operationId: CommunityFeedController_votePoll
+      parameters:
+      - name: id
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/content/{id}/reaction:
+    post:
+      operationId: CommunityFeedController_setReaction
+      parameters:
+      - name: id
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/content/{id}/unbookmark:
+    post:
+      operationId: CommunityFeedController_unbookmark
+      parameters:
+      - name: id
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/content/{id}/unlike:
+    post:
+      operationId: CommunityFeedController_unlike
+      parameters:
+      - name: id
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/discovery/events:
+    post:
+      operationId: CommunityFeedController_recordDiscoveryEvent
+      parameters: []
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/discovery/explanation/{contentId}:
+    get:
+      operationId: CommunityFeedController_getDiscoveryExplanation
+      parameters:
+      - name: contentId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/discovery/feed:
+    get:
+      operationId: CommunityFeedController_getDiscoveryFeed
+      parameters:
+      - name: limit
+        required: true
+        in: query
+        schema:
+          type: number
+      - name: cursor
+        required: true
+        in: query
+        schema:
+          type: string
+      - name: topic_id
+        required: true
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/discovery/layout:
+    get:
+      operationId: CommunityFeedController_getExploreLayout
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/discovery/onboarding:
+    get:
+      operationId: CommunityFeedController_getDiscoveryOnboardingData
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+    post:
+      operationId: CommunityFeedController_completeDiscoveryOnboarding
+      parameters: []
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/discovery/onboarding/skip:
+    post:
+      operationId: CommunityFeedController_skipDiscoveryOnboarding
+      parameters: []
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/discovery/onboarding/status:
+    get:
+      operationId: CommunityFeedController_getDiscoveryOnboardingStatus
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/discovery/recommended-topics:
+    get:
+      operationId: CommunityFeedController_getRecommendedTopics
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/discovery/sponsored:
+    get:
+      operationId: CommunityFeedController_getMatchedSponsoredCreatives
+      parameters:
+      - name: city
+        required: true
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/discovery/sponsored/{campaignId}/click:
+    post:
+      operationId: CommunityFeedController_recordSponsoredClick
+      parameters:
+      - name: campaignId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/discovery/sponsored/{campaignId}/conversion:
+    post:
+      operationId: CommunityFeedController_recordSponsoredConversion
+      parameters:
+      - name: campaignId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/discovery/sponsored/{campaignId}/impression:
+    post:
+      operationId: CommunityFeedController_recordSponsoredImpression
+      parameters:
+      - name: campaignId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/feed/following:
+    get:
+      operationId: CommunityFeedController_getFollowingFeed
+      parameters:
+      - name: limit
+        required: true
+        in: query
+        schema:
+          type: number
+      - name: cursor
+        required: true
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/feed/for-you:
+    get:
+      operationId: CommunityFeedController_getForYouFeed
+      parameters:
+      - name: limit
+        required: true
+        in: query
+        schema:
+          type: number
+      - name: cursor
+        required: true
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/feed/knowledge-hub:
+    get:
+      operationId: CommunityController_getKnowledgeHub
+      parameters:
+      - name: specialty
+        required: true
+        in: query
+        schema:
+          type: string
+      - name: topic
+        required: true
+        in: query
+        schema:
+          type: string
+      - name: limit
+        required: true
+        in: query
+        schema:
+          type: number
+      - name: offset
+        required: true
+        in: query
+        schema:
+          type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+  /community/feed/latest:
+    get:
+      operationId: CommunityFeedController_getLatestFeed
+      parameters:
+      - name: limit
+        required: true
+        in: query
+        schema:
+          type: number
+      - name: cursor
+        required: true
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/feed/onboarding:
+    get:
+      operationId: CommunityFeedController_getOnboardingData
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/feed/onboarding/complete:
+    post:
+      operationId: CommunityFeedController_completeOnboarding
+      parameters: []
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/feed/onboarding/skip:
+    post:
+      operationId: CommunityFeedController_skipOnboarding
+      parameters: []
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/feed/preferences:
+    get:
+      operationId: CommunityFeedController_getPreferences
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+    patch:
+      operationId: CommunityFeedController_updatePreferences
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/feed/preferences/reset:
+    post:
+      operationId: CommunityFeedController_resetPreferences
+      parameters: []
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/hashtags:
+    get:
+      operationId: CommunityFeedController_listHashtags
+      parameters:
+      - name: search
+        required: true
+        in: query
+        schema:
+          type: string
+      - name: featured_only
+        required: true
+        in: query
+        schema:
+          type: string
+      - name: limit
+        required: true
+        in: query
+        schema:
+          type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/hashtags/{id}/follow:
+    post:
+      operationId: CommunityFeedController_followHashtag
+      parameters:
+      - name: id
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+    delete:
+      operationId: CommunityFeedController_unfollowHashtag
+      parameters:
+      - name: id
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/hashtags/{slug}:
+    get:
+      operationId: CommunityFeedController_getHashtagDetail
+      parameters:
+      - name: slug
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/hashtags/{slug}/feed:
+    get:
+      operationId: CommunityFeedController_getHashtagFeed
+      parameters:
+      - name: slug
+        required: true
+        in: path
+        schema:
+          type: string
+      - name: limit
+        required: true
+        in: query
+        schema:
+          type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/me/interests:
+    get:
+      operationId: CommunityFeedController_getMyInterests
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/me/interests/reset:
+    post:
+      operationId: CommunityFeedController_resetMyInterests
+      parameters: []
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/notifications/preferences:
+    get:
+      operationId: CommunityController_getGlobalNotificationPreferences
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+    patch:
+      operationId: CommunityController_updateGlobalNotificationPreferences
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCommunityNotificationPreferencesDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+  /community/posts/{postId}/analytics:
+    get:
+      operationId: CommunityController_getPostAnalytics
+      parameters:
+      - name: postId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+  /community/posts/{postId}/bookmark:
+    post:
+      operationId: CommunityController_bookmarkPost
+      parameters:
+      - name: postId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+    delete:
+      operationId: CommunityController_unbookmarkPost
+      parameters:
+      - name: postId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+  /community/posts/{postId}/like:
+    post:
+      operationId: CommunityController_likePost
+      parameters:
+      - name: postId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+    delete:
+      operationId: CommunityController_unlikePost
+      parameters:
+      - name: postId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+  /community/posts/{postId}/poll/vote:
+    post:
+      operationId: CommunityController_votePoll
+      parameters:
+      - name: postId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+  /community/posts/{postId}/react:
+    post:
+      operationId: CommunityController_reactPost
+      parameters:
+      - name: postId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+    delete:
+      operationId: CommunityController_removeReaction
+      parameters:
+      - name: postId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+  /community/posts/{postId}/scientific-review/complete:
+    post:
+      operationId: CommunityController_completeReview
+      parameters:
+      - name: postId
+        required: true
+        in: path
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteScientificReviewDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+  /community/posts/{postId}/scientific-review/invite:
+    post:
+      operationId: CommunityController_inviteReviewer
+      parameters:
+      - name: postId
+        required: true
+        in: path
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScientificReviewInviteDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+  /community/posts/{postId}/scientific-review/respond:
+    post:
+      operationId: CommunityController_respondSuggestion
+      parameters:
+      - name: postId
+        required: true
+        in: path
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RespondReviewSuggestionDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+  /community/posts/{postId}/scientific-review/suggestions:
+    post:
+      operationId: CommunityController_submitSuggestion
+      parameters:
+      - name: postId
+        required: true
+        in: path
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitReviewSuggestionDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+  /community/posts/{postId}/share:
+    post:
+      operationId: CommunityController_sharePost
+      parameters:
+      - name: postId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+  /community/publishers/following:
+    get:
+      operationId: CommunityFeedController_getFollowedPublishers
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/publishers/request:
+    post:
+      operationId: CommunityFeedController_requestPublisherPermission
+      parameters: []
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/publishers/status:
+    get:
+      operationId: CommunityFeedController_getMyPublisherStatus
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/publishers/{id}/follow:
+    post:
+      operationId: CommunityFeedController_followPublisher
+      parameters:
+      - name: id
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+    delete:
+      operationId: CommunityFeedController_unfollowPublisher
+      parameters:
+      - name: id
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/search:
+    get:
+      operationId: CommunityFeedController_search
+      parameters:
+      - name: q
+        required: true
+        in: query
+        schema:
+          type: string
+      - name: type
+        required: true
+        in: query
+        schema:
+          type: string
+      - name: domain
+        required: true
+        in: query
+        schema:
+          type: string
+      - name: limit
+        required: true
+        in: query
+        schema:
+          type: number
+      - name: offset
+        required: true
+        in: query
+        schema:
+          type: number
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/search/popular:
+    get:
+      operationId: CommunityFeedController_getPopularSearches
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/search/suggestions:
+    get:
+      operationId: CommunityFeedController_getSearchSuggestions
+      parameters:
+      - name: q
+        required: true
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/sitemap.xml:
+    get:
+      operationId: CommunityController_getSitemapXml
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      tags:
+      - Community
+  /community/topics:
+    get:
+      operationId: CommunityFeedController_listTopics
+      parameters:
+      - name: parent_id
+        required: true
+        in: query
+        schema:
+          type: string
+      - name: featured_only
+        required: true
+        in: query
+        schema:
+          type: boolean
+      - name: show_in_onboarding
+        required: true
+        in: query
+        schema:
+          type: boolean
+      - name: search
+        required: true
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/topics/grouped:
+    get:
+      operationId: CommunityFeedController_getGroupedTopics
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/topics/search:
+    get:
+      operationId: CommunityFeedController_searchTopics
+      parameters:
+      - name: q
+        required: true
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/topics/tree:
+    get:
+      operationId: CommunityFeedController_getTopicTree
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/topics/{topicId}:
+    get:
+      operationId: CommunityFeedController_getTopicDetail
+      parameters:
+      - name: topicId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/topics/{topicId}/feed:
+    get:
+      operationId: CommunityFeedController_getTopicFeed
+      parameters:
+      - name: topicId
+        required: true
+        in: path
+        schema:
+          type: string
+      - name: limit
+        required: true
+        in: query
+        schema:
+          type: number
+      - name: cursor
+        required: true
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/topics/{topicId}/follow:
+    post:
+      operationId: CommunityFeedController_followTopic
+      parameters:
+      - name: topicId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+    delete:
+      operationId: CommunityFeedController_unfollowTopic
+      parameters:
+      - name: topicId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /community/topics/{topicId}/mute:
+    post:
+      operationId: CommunityFeedController_muteTopic
+      parameters:
+      - name: topicId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+    delete:
+      operationId: CommunityFeedController_unmuteTopic
+      parameters:
+      - name: topicId
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Community Feed & Discovery
+  /connection-requests/{id}/permissions:
+    patch:
+      operationId: ConnectionRequestController_updatePermissions
+      parameters:
+      - name: id
+        required: true
+        in: path
+        schema:
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - ConnectionRequest
+  /connections/{id}/customization:
+    patch:
+      operationId: ConnectionController_updateCustomization
+      parameters:
+      - name: id
+        required: true
+        in: path
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateConnectionCustomizationDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Connection
+  /connections/{id}/escalate:
+    post:
+      operationId: ConnectionController_escalate
+      parameters:
+      - name: id
+        required: true
+        in: path
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EscalateConnectionDto'
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Connection
+  /consultation-commerce/topup:
+    post:
+      operationId: ConsultationPatientController_legacyTopUp
+      parameters: []
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - consultation-commerce
+  /consultation-commerce/wallet/topup:
+    post:
+      operationId: ConsultationPatientController_walletTopUp
+      parameters: []
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - consultation-commerce
+  /consultation-commerce/wallet/transactions:
+    get:
+      operationId: ConsultationPatientController_walletTransactions
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - consultation-commerce
+  /health:
+    get:
+      operationId: HealthConnectionController_healthProbe
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      summary: Basic API liveness and health probe
+      tags:
+      - health
+  /medication/my/injections:
+    get:
+      operationId: MedicationIntakeController_listInjections
+      parameters:
+      - name: patient_id
+        required: false
+        in: query
+        description: Optional explicit patient ID for caregiver-managed operations. If omitted, the actor must be a self-patient.
+        schema:
+          format: uuid
+          example: 550e8400-e29b-41d4-a716-446655440000
+          type: string
+      - name: access_reason
+        required: false
+        in: query
+        description: WHY this health view is needed. Mandatory for L2+ (sensitive) reads by professionals; recorded in the view audit.
+        schema:
+          maxLength: 200
+          example: Reviewing measurements for the ongoing treatment plan
+          type: string
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      - bearer: []
+      tags:
+      - medication
+  /medication/my/intake/{logId}/void:
+    post:
+      operationId: MedicationIntakeController_voidIntake
+      parameters:
+      - name: logId
+        required: true
+        in: path
+        schema:
+          type: string
+      - name: patient_id
+        required: false
+        in: query
+        description: Optional explicit patient ID for caregiver-managed operations. If omitted, the actor must be a self-patient.
+        schema:
+          format: uuid
+          example: 550e8400-e29b-41d4-a716-446655440000
+          type: string
+      - name: access_reason
+        required: false
+        in: query
+        description: WHY this health view is needed. Mandatory for L2+ (sensitive) reads by professionals; recorded in the view audit.
+        schema:
+          maxLength: 200
+          example: Reviewing measurements for the ongoing treatment plan
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      - bearer: []
+      tags:
+      - medication
+  /provider/governance/licenses:
+    post:
+      operationId: ProviderGovernanceController_submitLicense
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitProviderLicenseDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      summary: Submit provider official license
+      tags:
+      - provider-governance
+  /provider/governance/licenses/me:
+    get:
+      operationId: ProviderGovernanceController_getMyLicenses
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      summary: Get current provider licenses
+      tags:
+      - provider-governance
+  /provider/governance/qualifications:
+    post:
+      operationId: ProviderGovernanceController_submitQualification
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitProviderQualificationDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      summary: Submit provider clinical qualification / fellowship
+      tags:
+      - provider-governance
+  /provider/governance/qualifications/me:
+    get:
+      operationId: ProviderGovernanceController_getMyQualifications
+      parameters: []
+      responses:
+        '200':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      summary: Get current provider qualifications
+      tags:
+      - provider-governance
+  /subscriptions/wallet:
+    post:
+      operationId: SubscriptionBoundaryController_subscribeWithWallet
+      parameters:
+      - name: idempotency-key
+        required: true
+        in: header
+        schema:
+          type: string
+      - name: x-request-id
+        required: true
+        in: header
+        schema:
+          type: string
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - consultation-commerce
+  /booking/waitlist/{waitlistId}/claim:
+    post:
+      operationId: BookingController_claimWaitlistSlot
+      parameters:
+      - name: waitlistId
+        required: true
+        in: path
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimWaitlistSlotDto'
+      responses:
+        '201':
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      security:
+      - bearer: []
+      tags:
+      - Booking
 info:
   title: Salamat API
   description: >-
@@ -27040,15 +32212,16 @@ components:
           type: array
           description: Notification channels to send through
           example:
-            - push
-            - email
+          - push
+          - email
           items:
             type: string
             enum:
-              - push
-              - sms
-              - email
-              - in_app
+            - push
+            - sms
+            - email
+            - in_app
+            - ai_voice_call
         medication_plan_id:
           type: string
           description: Optional MedicationPlan reference
@@ -27060,7 +32233,7 @@ components:
           example: 550e8400-e29b-41d4-a716-446655440000
           format: uuid
       required:
-        - user_id
+      - user_id
     Notification:
       type: object
       properties: {}
@@ -27257,39 +32430,40 @@ components:
           items:
             type: string
             enum:
-              - view_profile
-              - edit_profile
-              - edit_medications
-              - edit_measurements
-              - edit_activities
-              - edit_symptoms
-              - edit_routines
-              - view_medications
-              - log_medications
-              - manage_medication_plan
-              - view_measurements
-              - log_measurements
-              - manage_measurement_plan
-              - view_activities
-              - log_activities
-              - manage_activity_plan
-              - view_mood
-              - log_mood
-              - view_symptoms
-              - log_symptoms
-              - view_routines
-              - manage_routines
-              - manage_care_tasks
-              - view_reports
-              - view_adherence
-              - receive_reminders
-              - receive_followups
-              - receive_alerts
-              - manage_reminders
-              - manage_caregivers
+            - view_profile
+            - edit_profile
+            - edit_medications
+            - edit_measurements
+            - edit_activities
+            - edit_symptoms
+            - edit_routines
+            - view_medications
+            - log_medications
+            - manage_medication_plan
+            - view_measurements
+            - log_measurements
+            - manage_measurement_plan
+            - view_activities
+            - log_activities
+            - manage_activity_plan
+            - view_mood
+            - log_mood
+            - view_symptoms
+            - log_symptoms
+            - view_routines
+            - manage_routines
+            - manage_care_tasks
+            - book_appointments
+            - view_reports
+            - view_adherence
+            - receive_reminders
+            - receive_followups
+            - receive_alerts
+            - manage_reminders
+            - manage_caregivers
       required:
-        - policy_version
-        - permissions
+      - policy_version
+      - permissions
     RecordInteractionDto:
       type: object
       properties:
@@ -27768,6 +32942,192 @@ components:
           default: true
       required:
         - medication_id
+    CommunityCreateTopicDto:
+      type: object
+      properties:
+        code:
+          type: string
+        level:
+          type: string
+          enum:
+          - L0
+          - L1
+          - L2
+          - L3
+          - L4
+        ui_group_key:
+          type: string
+          enum:
+          - DAILY_HEALTH
+          - FAMILY_STAGES
+          - CLINICAL_SPECIALTIES
+          - MIND_AND_BODY
+          - SERVICES_AND_TECH
+        dimension_type:
+          type: string
+          enum:
+          - HEALTH_DOMAIN
+          - CLINICAL_PROFESSION
+          - HEALTHCARE_SERVICE
+          - CONTENT_TAG
+          - LIFE_STAGE
+          - FORMAT_AUDIENCE
+        parent_id:
+          type: string
+          nullable: true
+        slug:
+          type: string
+        description:
+          type: string
+        short_description:
+          type: string
+        translations:
+          type: object
+          additionalProperties: true
+        aliases:
+          type: array
+          items:
+            type: string
+        synonyms:
+          type: array
+          items:
+            type: string
+        search_keywords:
+          type: array
+          items:
+            type: string
+        icon:
+          type: string
+        image:
+          type: string
+        cover_image:
+          type: string
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - ACTIVE
+          - INACTIVE
+          - ARCHIVED
+        is_featured:
+          type: boolean
+        show_in_onboarding:
+          type: boolean
+        show_in_explore:
+          type: boolean
+        is_service_linkable:
+          type: boolean
+        is_content_taggable:
+          type: boolean
+        is_commercial_prohibited:
+          type: boolean
+        display_order:
+          type: number
+        safety_level:
+          type: string
+          enum:
+          - GENERAL
+          - SENSITIVE
+          - RESTRICTED
+        metadata:
+          type: object
+          additionalProperties: true
+        name:
+          type: string
+      required:
+      - name
+    CommunityUpdateTopicDto:
+      type: object
+      properties:
+        code:
+          type: string
+        level:
+          type: string
+          enum:
+          - L0
+          - L1
+          - L2
+          - L3
+          - L4
+        ui_group_key:
+          type: string
+          enum:
+          - DAILY_HEALTH
+          - FAMILY_STAGES
+          - CLINICAL_SPECIALTIES
+          - MIND_AND_BODY
+          - SERVICES_AND_TECH
+        dimension_type:
+          type: string
+          enum:
+          - HEALTH_DOMAIN
+          - CLINICAL_PROFESSION
+          - HEALTHCARE_SERVICE
+          - CONTENT_TAG
+          - LIFE_STAGE
+          - FORMAT_AUDIENCE
+        parent_id:
+          type: string
+          nullable: true
+        slug:
+          type: string
+        description:
+          type: string
+        short_description:
+          type: string
+        translations:
+          type: object
+          additionalProperties: true
+        aliases:
+          type: array
+          items:
+            type: string
+        synonyms:
+          type: array
+          items:
+            type: string
+        search_keywords:
+          type: array
+          items:
+            type: string
+        icon:
+          type: string
+        image:
+          type: string
+        cover_image:
+          type: string
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - ACTIVE
+          - INACTIVE
+          - ARCHIVED
+        is_featured:
+          type: boolean
+        show_in_onboarding:
+          type: boolean
+        show_in_explore:
+          type: boolean
+        is_service_linkable:
+          type: boolean
+        is_content_taggable:
+          type: boolean
+        is_commercial_prohibited:
+          type: boolean
+        display_order:
+          type: number
+        safety_level:
+          type: string
+          enum:
+          - GENERAL
+          - SENSITIVE
+          - RESTRICTED
+        metadata:
+          type: object
+          additionalProperties: true
+        name:
+          type: string
     CreateTopicDto:
       type: object
       properties:
@@ -27783,8 +33143,8 @@ components:
         parent_id:
           type: string
       required:
-        - slug
-        - name
+      - slug
+      - name
     UpdateTopicDto:
       type: object
       properties:
@@ -28189,44 +33549,45 @@ components:
           description: Permissions granted to the caregiver
           minItems: 1
           example:
-            - view_medications
-            - manage_reminders
+          - view_medications
+          - manage_reminders
           items:
             type: string
             enum:
-              - view_profile
-              - edit_profile
-              - edit_medications
-              - edit_measurements
-              - edit_activities
-              - edit_symptoms
-              - edit_routines
-              - view_medications
-              - log_medications
-              - manage_medication_plan
-              - view_measurements
-              - log_measurements
-              - manage_measurement_plan
-              - view_activities
-              - log_activities
-              - manage_activity_plan
-              - view_mood
-              - log_mood
-              - view_symptoms
-              - log_symptoms
-              - view_routines
-              - manage_routines
-              - manage_care_tasks
-              - view_reports
-              - view_adherence
-              - receive_reminders
-              - receive_followups
-              - receive_alerts
-              - manage_reminders
-              - manage_caregivers
+            - view_profile
+            - edit_profile
+            - edit_medications
+            - edit_measurements
+            - edit_activities
+            - edit_symptoms
+            - edit_routines
+            - view_medications
+            - log_medications
+            - manage_medication_plan
+            - view_measurements
+            - log_measurements
+            - manage_measurement_plan
+            - view_activities
+            - log_activities
+            - manage_activity_plan
+            - view_mood
+            - log_mood
+            - view_symptoms
+            - log_symptoms
+            - view_routines
+            - manage_routines
+            - manage_care_tasks
+            - book_appointments
+            - view_reports
+            - view_adherence
+            - receive_reminders
+            - receive_followups
+            - receive_alerts
+            - manage_reminders
+            - manage_caregivers
       required:
-        - caregiver_id
-        - permissions
+      - caregiver_id
+      - permissions
     UpdatePatientCaregiverPermissionsDto:
       type: object
       properties:
@@ -28235,43 +33596,44 @@ components:
           description: New set of permissions for the caregiver
           minItems: 1
           example:
-            - view_medications
-            - edit_medications
+          - view_medications
+          - edit_medications
           items:
             type: string
             enum:
-              - view_profile
-              - edit_profile
-              - edit_medications
-              - edit_measurements
-              - edit_activities
-              - edit_symptoms
-              - edit_routines
-              - view_medications
-              - log_medications
-              - manage_medication_plan
-              - view_measurements
-              - log_measurements
-              - manage_measurement_plan
-              - view_activities
-              - log_activities
-              - manage_activity_plan
-              - view_mood
-              - log_mood
-              - view_symptoms
-              - log_symptoms
-              - view_routines
-              - manage_routines
-              - manage_care_tasks
-              - view_reports
-              - view_adherence
-              - receive_reminders
-              - receive_followups
-              - receive_alerts
-              - manage_reminders
-              - manage_caregivers
+            - view_profile
+            - edit_profile
+            - edit_medications
+            - edit_measurements
+            - edit_activities
+            - edit_symptoms
+            - edit_routines
+            - view_medications
+            - log_medications
+            - manage_medication_plan
+            - view_measurements
+            - log_measurements
+            - manage_measurement_plan
+            - view_activities
+            - log_activities
+            - manage_activity_plan
+            - view_mood
+            - log_mood
+            - view_symptoms
+            - log_symptoms
+            - view_routines
+            - manage_routines
+            - manage_care_tasks
+            - book_appointments
+            - view_reports
+            - view_adherence
+            - receive_reminders
+            - receive_followups
+            - receive_alerts
+            - manage_reminders
+            - manage_caregivers
       required:
-        - permissions
+      - permissions
     InviteCaregiverDto:
       type: object
       properties:
@@ -28282,44 +33644,45 @@ components:
         permissions:
           type: array
           example:
-            - view_medications
-            - manage_reminders
+          - view_medications
+          - manage_reminders
           description: Permissions granted to the caregiver
           items:
             type: string
             enum:
-              - view_profile
-              - edit_profile
-              - edit_medications
-              - edit_measurements
-              - edit_activities
-              - edit_symptoms
-              - edit_routines
-              - view_medications
-              - log_medications
-              - manage_medication_plan
-              - view_measurements
-              - log_measurements
-              - manage_measurement_plan
-              - view_activities
-              - log_activities
-              - manage_activity_plan
-              - view_mood
-              - log_mood
-              - view_symptoms
-              - log_symptoms
-              - view_routines
-              - manage_routines
-              - manage_care_tasks
-              - view_reports
-              - view_adherence
-              - receive_reminders
-              - receive_followups
-              - receive_alerts
-              - manage_reminders
-              - manage_caregivers
+            - view_profile
+            - edit_profile
+            - edit_medications
+            - edit_measurements
+            - edit_activities
+            - edit_symptoms
+            - edit_routines
+            - view_medications
+            - log_medications
+            - manage_medication_plan
+            - view_measurements
+            - log_measurements
+            - manage_measurement_plan
+            - view_activities
+            - log_activities
+            - manage_activity_plan
+            - view_mood
+            - log_mood
+            - view_symptoms
+            - log_symptoms
+            - view_routines
+            - manage_routines
+            - manage_care_tasks
+            - book_appointments
+            - view_reports
+            - view_adherence
+            - receive_reminders
+            - receive_followups
+            - receive_alerts
+            - manage_reminders
+            - manage_caregivers
       required:
-        - email
+      - email
     UpdatePharmacistProfileDto:
       type: object
       properties:
@@ -28437,18 +33800,20 @@ components:
         secret:
           type: string
           example: 3f7a…64 hex chars…
+        install_secret:
+          type: string
+          example: 3f7a…64 hex chars…
         platform:
           type: string
           enum:
-            - ios
-            - android
-            - web
+          - ios
+          - android
+          - web
         app_version:
           type: string
           example: 1.211.12
       required:
-        - secret
-        - platform
+      - platform
     LinkInstallDto:
       type: object
       properties:
@@ -29530,9 +34895,9 @@ components:
           type: string
           description: Intake status
           enum:
-            - TAKEN
-            - MISSED
-            - SKIPPED
+          - TAKEN
+          - MISSED
+          - SKIPPED
           example: TAKEN
         dose_taken:
           type: number
@@ -29544,8 +34909,18 @@ components:
           description: Optional note about the intake
           example: Took with breakfast
           maxLength: 1000
+        injection_site:
+          type: string
+          description: Anatomical injection site identifier (e.g. abdomen_right_lower, thigh_left_anterior)
+          example: abdomen_right_lower
+          maxLength: 80
+        occurrence_id:
+          type: string
+          description: Optional occurrence/dose client or server ID reference
+          example: occ-12345
+          maxLength: 100
       required:
-        - patient_medication_id
+      - patient_medication_id
     CreateRefillRequestDto:
       type: object
       properties:
@@ -31359,11 +36734,12 @@ components:
           type: string
           description: Task type
           enum:
-            - measurement
-            - medication
-            - activity
-            - symptom
-            - general
+          - measurement
+          - medication
+          - activity
+          - symptom
+          - appointment
+          - general
           example: measurement
           default: general
         title:
@@ -31379,10 +36755,10 @@ components:
           type: string
           description: Priority level
           enum:
-            - low
-            - normal
-            - high
-            - urgent
+          - low
+          - normal
+          - high
+          - urgent
           example: high
           default: normal
         due_at:
@@ -31395,25 +36771,31 @@ components:
           description: Whether the patient must confirm completion
           example: false
           default: false
+        assigned_to_user_id:
+          type: string
+          description: User ID of the person assigned to perform this task
+          example: 550e8400-e29b-41d4-a716-446655440000
+          format: uuid
         related_occurrence_id:
           type: string
           description: Optional linked reminder occurrence id
           example: 550e8400-e29b-41d4-a716-446655440000
           format: uuid
       required:
-        - patient_id
-        - title
+      - patient_id
+      - title
     UpdateCareTaskDto:
       type: object
       properties:
         task_type:
           type: string
           enum:
-            - measurement
-            - medication
-            - activity
-            - symptom
-            - general
+          - measurement
+          - medication
+          - activity
+          - symptom
+          - appointment
+          - general
           example: measurement
         title:
           type: string
@@ -31427,20 +36809,20 @@ components:
         status:
           type: string
           enum:
-            - pending
-            - accepted
-            - in_progress
-            - completed
-            - cancelled
-            - expired
+          - pending
+          - accepted
+          - in_progress
+          - completed
+          - cancelled
+          - expired
           example: in_progress
         priority:
           type: string
           enum:
-            - low
-            - normal
-            - high
-            - urgent
+          - low
+          - normal
+          - high
+          - urgent
           example: urgent
         due_at:
           type: string
@@ -33305,6 +38687,30 @@ components:
       required:
         - provider_type
         - config
+    NewPatientDetailsDto:
+      type: object
+      properties:
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 160
+        national_id:
+          type: string
+          description: Optional national identifier for the dependent patient
+        guardian_relationship:
+          type: string
+          minLength: 1
+          maxLength: 80
+        legal_representation_acknowledged:
+          type: boolean
+          description: Explicit legal-representation affirmation; false is rejected by the service
+        client_recipient_ref:
+          type: string
+          description: Opaque client correlation id for a local-only recipient; not an identity or authorization grant
+      required:
+      - full_name
+      - guardian_relationship
+      - legal_representation_acknowledged
     CreateBookingHoldDto:
       type: object
       properties:
@@ -33314,13 +38720,31 @@ components:
           type: string
         service_type_key:
           type: string
-          default: text_consultation
+          description: Exact active, product-approved service for this hold
         idempotency_key:
           type: string
           description: Idempotency key (also accepted via Idempotency-Key header)
+        subject_mode:
+          type: string
+          enum:
+          - self
+          - circle
+          - new
+          default: self
+        patient_user_id:
+          type: string
+          description: Subject patient user ID if booking for a care circle member
+        care_circle_connection_id:
+          type: string
+          description: Care circle connection ID granting booking consent
+        new_patient_details:
+          description: New patient details if acting as legal guardian
+          allOf:
+          - $ref: '#/components/schemas/NewPatientDetailsDto'
       required:
-        - provider_user_id
-        - slot_id
+      - provider_user_id
+      - slot_id
+      - service_type_key
     GenerateSlotsDto:
       type: object
       properties:
@@ -33333,7 +38757,9 @@ components:
           maximum: 60
         service_type_key:
           type: string
-          default: text_consultation
+          description: Exact active, product-approved service whose policy drives generation
+      required:
+      - service_type_key
     ScheduleExceptionItemDto:
       type: object
       properties:
@@ -33577,10 +39003,22 @@ components:
       properties: {}
     PinPostDto:
       type: object
-      properties: {}
+      properties:
+        pinned:
+          type: boolean
+          description: Whether this post is pinned in its community feed
+          example: true
+      required:
+      - pinned
     LockCommentsDto:
       type: object
-      properties: {}
+      properties:
+        locked:
+          type: boolean
+          description: Whether new comments are blocked for this post
+          example: true
+      required:
+      - locked
     CreateCommentDto:
       type: object
       properties: {}
@@ -33608,6 +39046,720 @@ components:
     ReviewAppealDto:
       type: object
       properties: {}
+    AnalyzeMedicalSafetyDto:
+      type: object
+      properties: {}
+    AnalyzeReadabilityDto:
+      type: object
+      properties: {}
+    AnalyzeSeoDto:
+      type: object
+      properties: {}
+    CreateDirectBookingDto:
+      type: object
+      properties:
+        patient_user_id:
+          type: string
+        provider_user_id:
+          type: string
+        slot_id:
+          type: string
+        service_type_key:
+          type: string
+          description: Exact active, approved service authorized for the provider
+        overbooking:
+          type: boolean
+          default: false
+        overbooking_reason:
+          type: string
+        idempotency_key:
+          type: string
+      required:
+      - patient_user_id
+      - provider_user_id
+      - service_type_key
+    CreateExploreShelfDto:
+      type: object
+      properties: {}
+    CreateScheduleDiscountRuleDto:
+      type: object
+      properties:
+        provider_user_id:
+          type: string
+        rule_name:
+          type: string
+          example: تخفیف شیفت صبح مطب
+        discount_type:
+          type: string
+          enum:
+          - PERCENTAGE
+          - FIXED_AMOUNT
+        value_bps:
+          type: number
+          example: 1000
+          description: 1000 = 10%
+        amount_minor:
+          type: number
+          example: 350000
+          description: In minor units (Rials)
+        badge_label:
+          type: string
+          example: تخفیف ۱۰٪
+        days_of_week:
+          example:
+          - 0
+          - 1
+          - 2
+          - 3
+          - 4
+          - 6
+          type: array
+          items:
+            type: string
+        start_time:
+          type: string
+          example: 08:00
+        end_time:
+          type: string
+          example: '12:00'
+        starts_at:
+          type: string
+        ends_at:
+          type: string
+        active:
+          type: boolean
+          default: true
+      required:
+      - rule_name
+      - discount_type
+    CreateSponsoredCampaignDto:
+      type: object
+      properties: {}
+    DailyScheduleOverrideDto:
+      type: object
+      properties:
+        override_date:
+          type: string
+          example: '2026-12-10'
+        shifts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShiftItemDto'
+        is_closed:
+          type: boolean
+          default: false
+        reason:
+          type: string
+      required:
+      - override_date
+    DelegateStaffAccessDto:
+      type: object
+      properties:
+        staff_user_id:
+          type: string
+        role:
+          type: string
+          enum:
+          - secretary
+          - assistant
+          - clinic_manager
+          default: secretary
+        permissions:
+          example:
+          - view_calendar
+          - manage_appointments
+          - manage_schedule
+          - overbooking
+          type: array
+          items:
+            type: string
+      required:
+      - staff_user_id
+      - permissions
+    MergeTopicsDto:
+      type: object
+      properties: {}
+    ReviewPendingPostDto:
+      type: object
+      properties: {}
+    ScheduleBreakItemDto:
+      type: object
+      properties:
+        weekday:
+          type: number
+        break_date:
+          type: string
+        start_minute:
+          type: number
+          example: 780
+          description: 13:00 = 780
+        end_minute:
+          type: number
+          example: 840
+          description: 14:00 = 840
+        reason:
+          type: string
+      required:
+      - start_minute
+      - end_minute
+    ScheduleConflictPreviewDto:
+      type: object
+      properties:
+        from_date:
+          type: string
+          example: '2026-12-01'
+        to_date:
+          type: string
+          example: '2026-12-14'
+        proposed_windows:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeeklyScheduleWindowDto'
+        proposed_daily_override:
+          $ref: '#/components/schemas/DailyScheduleOverrideDto'
+        proposed_exception:
+          $ref: '#/components/schemas/ScheduleExceptionItemDto'
+      required:
+      - from_date
+      - to_date
+    ShiftItemDto:
+      type: object
+      properties:
+        start_minute:
+          type: number
+          example: 540
+        end_minute:
+          type: number
+          example: 1020
+        modality:
+          type: string
+          default: any
+        breaks:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduleBreakItemDto'
+        location_id:
+          type: string
+          description: Active clinic/office location for an in-person shift
+      required:
+      - start_minute
+      - end_minute
+    UpdateExploreShelfDto:
+      type: object
+      properties: {}
+    UpdateSponsoredCampaignDto:
+      type: object
+      properties: {}
+    UpdateWeeklyScheduleDto:
+      type: object
+      properties:
+        windows:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeeklyScheduleWindowDto'
+        copy_to_weekdays:
+          type: array
+          items:
+            type: string
+      required:
+      - windows
+    WeeklyScheduleWindowDto:
+      type: object
+      properties:
+        weekday:
+          type: number
+          example: 0
+          description: 0=Sun, 1=Mon, ..., 6=Sat
+        start_minute:
+          type: number
+          example: 540
+          description: 09:00 = 540
+        end_minute:
+          type: number
+          example: 1020
+          description: 17:00 = 1020
+        modality:
+          type: string
+          default: any
+        active:
+          type: boolean
+          default: true
+        breaks:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduleBreakItemDto'
+        location_id:
+          type: string
+      required:
+      - weekday
+      - start_minute
+      - end_minute
+    AuthorizeProviderScopeDto:
+      type: object
+      properties:
+        user_id:
+          type: string
+          example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+        intervention_id:
+          type: string
+          example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+        authorization_level:
+          type: string
+          enum:
+          - INDEPENDENT
+          - UNDER_SUPERVISION
+          - DELEGATED
+          - RESTRICTED
+          default: INDEPENDENT
+        supervising_provider_id:
+          type: string
+        permitted_channels:
+          example:
+          - CHANNEL-TEXT
+          - CHANNEL-VOICE
+          - CHANNEL-VIDEO
+          - CHANNEL-IN_PERSON
+          type: array
+          items:
+            type: string
+        permitted_settings:
+          example:
+          - SETTING-CLINIC
+          - SETTING-VIRTUAL
+          type: array
+          items:
+            type: string
+        valid_from:
+          type: string
+          example: '2024-01-01'
+        valid_to:
+          type: string
+          example: '2026-01-01'
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - SUSPENDED
+          - REVOKED
+          - EXPIRED
+          default: ACTIVE
+      required:
+      - user_id
+      - intervention_id
+      - authorization_level
+      - permitted_channels
+      - permitted_settings
+    CreateProfessionDto:
+      type: object
+      properties:
+        code:
+          type: string
+          example: PR-MED
+        name_fa:
+          type: string
+          example: پزشکی و جراحی
+        name_en:
+          type: string
+          example: Medicine & Surgery
+        slug:
+          type: string
+          example: medicine-surgery
+        icon:
+          type: string
+          example: Stethoscope
+        description:
+          type: string
+          example: پزشکان عمومی، متخصصان بالینی، فوق‌تخصص و فلوشیپ
+        regulatory_body:
+          type: string
+          example: سازمان نظام پزشکی جمهوری اسلامی ایران
+        sort_order:
+          type: number
+          example: 1
+        is_active:
+          type: boolean
+          default: true
+      required:
+      - code
+      - name_fa
+      - name_en
+      - slug
+    LinkServiceInterventionDto:
+      type: object
+      properties:
+        service_type_id:
+          type: string
+          example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+        intervention_id:
+          type: string
+          example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+        is_mandatory:
+          type: boolean
+          default: true
+        execution_order:
+          type: number
+          default: 1
+        notes:
+          type: string
+      required:
+      - service_type_id
+      - intervention_id
+    LinkServiceTopicDto:
+      type: object
+      properties:
+        service_type_id:
+          type: string
+          example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+        topic_code:
+          type: string
+          example: H07.01
+          description: Master Taxonomy Topic Code (e.g. H07 for Mental Health, H11 for Diabetes/Endocrine)
+        relevance_weight:
+          type: number
+          default: 100
+          minimum: 1
+          maximum: 100
+        is_primary:
+          type: boolean
+          default: true
+        is_commercial_prohibited:
+          type: boolean
+          default: false
+          description: True for sensitive topics like psychiatric, addiction, or stigmatized conditions to prevent commercial tracking
+        clinical_indication:
+          type: string
+          example: درمان افسردگی اساسی مقاوم به درمان
+      required:
+      - service_type_id
+      - topic_code
+    UpsertInterventionDto:
+      type: object
+      properties:
+        code:
+          type: string
+          example: INT-WOUND-DEBRIDE
+        name_fa:
+          type: string
+          example: دبریدمان و پانسمان تخصصی زخم‌های مزمن
+        name_en:
+          type: string
+          example: Advanced Chronic & Diabetic Wound Care / Debridement
+        category:
+          type: string
+          example: NURSING
+        description:
+          type: string
+          example: پانسمان نوین و مراقبت تخصصی التیام زخم
+        clinical_guideline_ref:
+          type: string
+          example: Wound Healing Society Guidelines 2024
+        authorized_profession_codes:
+          example:
+          - PR-NUR
+          - PR-MED
+          type: array
+          items:
+            type: string
+        required_qualifications:
+          example:
+          - QUAL-WOUND-CARE
+          type: array
+          items:
+            type: string
+        is_active:
+          type: boolean
+          default: true
+      required:
+      - code
+      - name_fa
+      - name_en
+      - category
+      - authorized_profession_codes
+      - required_qualifications
+    UpsertServiceDeliveryModeDto:
+      type: object
+      properties:
+        service_type_id:
+          type: string
+          example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+        interaction_channel:
+          type: string
+          enum:
+          - CHANNEL-TEXT
+          - CHANNEL-VOICE
+          - CHANNEL-VIDEO
+          - CHANNEL-IN_PERSON
+          - CHANNEL-DEVICE_SYNC
+          example: CHANNEL-VIDEO
+        care_setting:
+          type: string
+          enum:
+          - SETTING-CLINIC
+          - SETTING-HOME
+          - SETTING-WORKPLACE
+          - SETTING-LAB_CENTER
+          - SETTING-VIRTUAL
+          example: SETTING-VIRTUAL
+        execution_model:
+          type: string
+          enum:
+          - EXEC-DIRECT
+          - EXEC-SUPERVISED
+          - EXEC-DELEGATED
+          - EXEC-COLLABORATIVE
+          - EXEC-ALGORITHMIC
+          default: EXEC-DIRECT
+        min_notice_minutes:
+          type: number
+          default: 0
+        max_duration_minutes:
+          type: number
+          default: 30
+        requires_address:
+          type: boolean
+          default: false
+        is_active:
+          type: boolean
+          default: true
+      required:
+      - service_type_id
+      - interaction_channel
+      - care_setting
+    VerifyProviderLicenseDto:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - VERIFIED
+          - REJECTED
+          - SUSPENDED
+          - REVOKED
+          - EXPIRED
+        verification_notes:
+          type: string
+          example: استعلام سیستمی از سامانه نظام پزشکی با موفقیت تأیید شد.
+        conditions_or_restrictions:
+          type: string
+          example: فعالیت محدود به مناطق مجاز طرح سلامت
+      required:
+      - status
+    VerifyProviderQualificationDto:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - VERIFIED
+          - REJECTED
+          - EXPIRED
+          - SUSPENDED
+          - REVOKED
+        verification_notes:
+          type: string
+      required:
+      - status
+    CompleteScientificReviewDto:
+      type: object
+      properties: {}
+    EscalateConnectionDto:
+      type: object
+      properties: {}
+    ForYouFeedResponseDto:
+      type: object
+      properties:
+        recommendations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ForYouRecommendationItemDto'
+        sections:
+          type: object
+        rulesVersion:
+          type: string
+        isPersonalized:
+          type: boolean
+        generatedAt:
+          type: string
+      required:
+      - recommendations
+      - sections
+      - rulesVersion
+      - isPersonalized
+      - generatedAt
+    ForYouFeedbackDto:
+      type: object
+      properties:
+        recommendationId:
+          type: string
+        action:
+          type: string
+          enum:
+          - dismissed
+          - completed
+          - helpful
+          - not_helpful
+        reasonText:
+          type: string
+      required:
+      - recommendationId
+      - action
+    ForYouRecommendationItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+        category:
+          type: string
+        title:
+          type: string
+        subtitle:
+          type: string
+        description:
+          type: string
+        badge:
+          type: string
+        icon:
+          type: string
+        specialtyKey:
+          type: string
+        reason:
+          type: object
+        action:
+          type: object
+        priorityScore:
+          type: number
+        createdAt:
+          type: string
+      required:
+      - id
+      - category
+      - title
+      - description
+      - icon
+      - reason
+      - action
+      - priorityScore
+      - createdAt
+    JoinWaitlistDto:
+      type: object
+      properties:
+        provider_user_id:
+          type: string
+        service_type_key:
+          type: string
+          default: text_consultation
+        location_id:
+          type: string
+        preferred_date_from:
+          type: string
+          example: '2026-12-01'
+        preferred_date_to:
+          type: string
+          example: '2026-12-07'
+        preferred_time_of_day:
+          type: string
+          enum:
+          - morning
+          - afternoon
+          - evening
+          - any
+          default: any
+        notes:
+          type: string
+      required:
+      - provider_user_id
+      - preferred_date_from
+      - preferred_date_to
+    RespondReviewSuggestionDto:
+      type: object
+      properties: {}
+    ScientificReviewInviteDto:
+      type: object
+      properties: {}
+    SubmitProviderLicenseDto:
+      type: object
+      properties:
+        profession_code:
+          type: string
+          example: PR-MED
+        license_number:
+          type: string
+          example: '123456'
+        issuing_authority:
+          type: string
+          example: سازمان نظام پزشکی جمهوری اسلامی ایران
+        issue_date:
+          type: string
+          example: '2020-01-01'
+        expiry_date:
+          type: string
+          example: '2027-01-01'
+        verification_document_url:
+          type: string
+          example: https://storage.yara.care/licenses/med-123456.pdf
+        conditions_or_restrictions:
+          type: string
+      required:
+      - profession_code
+      - license_number
+      - issuing_authority
+    SubmitProviderQualificationDto:
+      type: object
+      properties:
+        profession_code:
+          type: string
+          example: PR-MED
+        qualification_code:
+          type: string
+          example: QUAL-ECHO-ADULT
+        title_fa:
+          type: string
+          example: دوره تکمیلی اکوکاردیوگرافی پیشرفته بزرگسالان
+        title_en:
+          type: string
+          example: Advanced Adult Echocardiography Fellowship
+        issuing_institution:
+          type: string
+          example: دانشگاه علوم پزشکی تهران / مرکز قلب تهران
+        credential_type:
+          type: string
+          enum:
+          - BOARD_CERTIFICATION
+          - FELLOWSHIP
+          - CERTIFICATE
+          - DIPLOMA
+          - LICENSE
+          - SPECIALIZED_TRAINING
+        issue_date:
+          type: string
+          example: '2022-06-01'
+        expiry_date:
+          type: string
+          example: '2028-06-01'
+        verification_document_url:
+          type: string
+          example: https://storage.yara.care/quals/echo-cert.pdf
+      required:
+      - profession_code
+      - qualification_code
+      - title_fa
+      - issuing_institution
+      - credential_type
+    SubmitReviewSuggestionDto:
+      type: object
+      properties: {}
+    UpdateConnectionCustomizationDto:
+      type: object
+      properties: {}
+    ClaimWaitlistSlotDto:
+      type: object
+      properties:
+        slot_id:
+          type: string
+        idempotency_key:
+          type: string
+      required:
+      - slot_id
   responses:
     BadRequest:
       description: Bad request

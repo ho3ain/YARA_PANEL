@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   Alert,
   Box,
@@ -29,6 +29,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { bookingApi } from "../../api/bookingApi";
 import { normalizeApiError } from "../../api/http";
 import { useAuth } from "../../context/AuthContext";
+import { normalizeProviderServices } from "../../utils/providerServices";
 
 const STATUS_LABELS = {
   HELD: "رزرو موقت",
@@ -58,6 +59,15 @@ const STATUS_COLORS = {
 
 const WEEKDAYS_FA = ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"];
 
+function slotLocationLabel(slot) {
+  if (slot.location_title || slot.location_address) {
+    return slot.location_title || slot.location_address;
+  }
+  return String(slot.modality || "").toLowerCase() === "in_person"
+    ? "محل مراجعه نامشخص"
+    : "";
+}
+
 export default function DoctorCalendarPage() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -77,10 +87,11 @@ export default function DoctorCalendarPage() {
   const [openRescheduleDialog, setOpenRescheduleDialog] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const [newSlotId, setNewSlotId] = useState("");
+  const [rescheduleSlotId, setRescheduleSlotId] = useState("");
 
   // New Booking Form State
   const [newPatientId, setNewPatientId] = useState("");
-  const [newServiceKey, setNewServiceKey] = useState("in_person_visit");
+  const [newServiceKey, setNewServiceKey] = useState("");
   const [isOverbooking, setIsOverbooking] = useState(false);
   const [overbookingReason, setOverbookingReason] = useState("");
 
@@ -119,13 +130,39 @@ export default function DoctorCalendarPage() {
 
   // Availability query
   const availabilityQ = useQuery({
-    queryKey: ["booking", "availability", activeProviderId, selectedDate],
+    queryKey: ["booking", "availability", activeProviderId, selectedDate, newServiceKey],
     queryFn: () =>
       bookingApi.listAvailability(activeProviderId, {
         from: `${selectedDate}T00:00:00.000Z`,
         to: `${selectedDate}T23:59:59.000Z`,
+        service_type_key: newServiceKey || undefined,
       }),
     enabled: Boolean(activeProviderId),
+  });
+
+  // Rescheduling has its own service and slot selection. Never reuse the
+  // direct-booking service/slot state: an existing booking keeps its own service.
+  const rescheduleAvailabilityQ = useQuery({
+    queryKey: [
+      "booking",
+      "rescheduleAvailability",
+      activeProviderId,
+      selectedDate,
+      selectedBooking?.booking_id,
+      selectedBooking?.service_type_key,
+      openRescheduleDialog,
+    ],
+    queryFn: () =>
+      bookingApi.listAvailability(activeProviderId, {
+        from: `${selectedDate}T00:00:00.000Z`,
+        to: `${selectedDate}T23:59:59.000Z`,
+        service_type_key: selectedBooking?.service_type_key,
+      }),
+    enabled: Boolean(
+      activeProviderId &&
+        openRescheduleDialog &&
+        selectedBooking?.service_type_key,
+    ),
   });
 
   // Weekly Schedule Query
@@ -195,7 +232,7 @@ export default function DoctorCalendarPage() {
   const rescheduleMutation = useMutation({
     mutationFn: () =>
       bookingApi.rescheduleBooking(selectedBooking.booking_id, {
-        new_slot_id: newSlotId,
+        new_slot_id: rescheduleSlotId,
         reason: "جابه‌جایی نوبت توسط اپراتور",
       }),
     onSuccess: () => {
@@ -203,21 +240,23 @@ export default function DoctorCalendarPage() {
       queryClient.invalidateQueries({ queryKey: ["booking"] });
       setOpenRescheduleDialog(false);
       setSelectedBooking(null);
-      setNewSlotId("");
+      setRescheduleSlotId("");
     },
     onError: (err) => setFeedback({ severity: "error", message: normalizeApiError(err).message }),
   });
 
   const directBookingMutation = useMutation({
-    mutationFn: () =>
-      bookingApi.createDirectBooking({
+    mutationFn: () => {
+      if (!newServiceKey) throw new Error("SERVICE_TYPE_REQUIRED");
+      return bookingApi.createDirectBooking({
         patient_user_id: newPatientId,
         provider_user_id: activeProviderId,
         service_type_key: newServiceKey,
         slot_id: newSlotId || undefined,
         overbooking: isOverbooking,
         overbooking_reason: isOverbooking ? overbookingReason : undefined,
-      }),
+      });
+    },
     onSuccess: () => {
       setFeedback({ severity: "success", message: "نوبت جدید با موفقیت ثبت شد." });
       queryClient.invalidateQueries({ queryKey: ["booking"] });
@@ -230,18 +269,63 @@ export default function DoctorCalendarPage() {
     onError: (err) => setFeedback({ severity: "error", message: normalizeApiError(err).message }),
   });
 
-  const rawBookings = bookingsQ.data?.items ?? (Array.isArray(bookingsQ.data) ? bookingsQ.data : []);
+  const rawBookings = Array.isArray(bookingsQ.data?.items)
+    ? bookingsQ.data.items
+    : Array.isArray(bookingsQ.data)
+      ? bookingsQ.data
+      : [];
   const filteredBookings = useMemo(() => {
     return rawBookings.filter((b) => {
       if (statusFilter && b.status !== statusFilter) return false;
+      // Unknown location is not a match for an explicit location filter.
+      if (selectedLocationId && b.location_id !== selectedLocationId) return false;
       return true;
     });
-  }, [rawBookings, statusFilter]);
+  }, [rawBookings, statusFilter, selectedLocationId]);
 
-  const slots = availabilityQ.data ?? [];
-  const providers = accessibleProvidersQ.data ?? [];
-  const locations = locationsQ.data ?? [];
-  const services = servicesQ.data ?? [];
+  const slots = useMemo(() => {
+    const items = Array.isArray(availabilityQ.data) ? availabilityQ.data : [];
+    return items.filter(
+      (slot) => !selectedLocationId || slot.location_id === selectedLocationId,
+    );
+  }, [availabilityQ.data, selectedLocationId]);
+  const rescheduleSlots = useMemo(() => {
+    const items = Array.isArray(rescheduleAvailabilityQ.data)
+      ? rescheduleAvailabilityQ.data
+      : [];
+    const bookingLocationId = selectedBooking?.location_id;
+    return items.filter(
+      (slot) => !bookingLocationId || slot.location_id === bookingLocationId,
+    );
+  }, [rescheduleAvailabilityQ.data, selectedBooking?.location_id]);
+  const providers = Array.isArray(accessibleProvidersQ.data) ? accessibleProvidersQ.data : [];
+  const locations = Array.isArray(locationsQ.data) ? locationsQ.data : [];
+  const services = useMemo(
+    () => normalizeProviderServices(servicesQ.data),
+    [servicesQ.data],
+  );
+
+  useEffect(() => {
+    setNewServiceKey((current) =>
+      services.some((item) => item.service_type_key === current)
+        ? current
+        : services[0]?.service_type_key ?? "",
+    );
+  }, [services]);
+
+  useEffect(() => {
+    setSelectedLocationId("");
+    setNewSlotId("");
+    setRescheduleSlotId("");
+  }, [activeProviderId]);
+
+  useEffect(() => {
+    setNewSlotId("");
+  }, [newServiceKey]);
+
+  useEffect(() => {
+    setRescheduleSlotId("");
+  }, [selectedBooking?.booking_id]);
 
   return (
     <Box sx={{ p: 3 }}>
@@ -252,6 +336,7 @@ export default function DoctorCalendarPage() {
         <Button
           variant="contained"
           color="primary"
+          disabled={servicesQ.isLoading || services.length === 0}
           onClick={() => setOpenNewBookingDialog(true)}
         >
           + ثبت نوبت جدید / نوبت دستی
@@ -294,6 +379,7 @@ export default function DoctorCalendarPage() {
                 <Select
                   value={selectedLocationId}
                   label="محل خدمت / مطب"
+                  inputProps={{ "aria-label": "محل خدمت / مطب" }}
                   onChange={(e) => setSelectedLocationId(e.target.value)}
                 >
                   <MenuItem value="">همه مطب‌ها و کلینیک‌ها</MenuItem>
@@ -475,6 +561,11 @@ export default function DoctorCalendarPage() {
                         <Typography variant="caption" color="text.secondary">
                           ظرفیت باقی‌مانده: {s.remaining_capacity} از {s.capacity_total}
                         </Typography>
+                        {slotLocationLabel(s) ? (
+                          <Typography variant="caption" color="text.secondary">
+                            {slotLocationLabel(s)}
+                          </Typography>
+                        ) : null}
                       </Card>
                     </Grid>
                   ))}
@@ -690,7 +781,10 @@ export default function DoctorCalendarPage() {
                   <Button
                     variant="outlined"
                     color="secondary"
-                    onClick={() => setOpenRescheduleDialog(true)}
+                    onClick={() => {
+                      setRescheduleSlotId("");
+                      setOpenRescheduleDialog(true);
+                    }}
                   >
                     جابه‌جایی نوبت
                   </Button>
@@ -738,30 +832,60 @@ export default function DoctorCalendarPage() {
       </Dialog>
 
       {/* Reschedule Dialog */}
-      <Dialog open={openRescheduleDialog} onClose={() => setOpenRescheduleDialog(false)} maxWidth="xs" fullWidth>
+      <Dialog
+        open={openRescheduleDialog}
+        onClose={() => {
+          setOpenRescheduleDialog(false);
+          setRescheduleSlotId("");
+        }}
+        maxWidth="xs"
+        fullWidth
+      >
         <DialogTitle>جابه‌جایی نوبت</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
             یک اسلات خالی جدید برای جابه‌جایی انتخاب کنید:
           </Typography>
+          {!selectedBooking?.service_type_key && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              نوع خدمت نوبت در دسترس نیست؛ جابه‌جایی بدون خدمت مشخص انجام نمی‌شود.
+            </Alert>
+          )}
           <FormControl fullWidth size="small">
             <InputLabel>اسلات مقصد</InputLabel>
-            <Select value={newSlotId} label="اسلات مقصد" onChange={(e) => setNewSlotId(e.target.value)}>
-              {slots.map((s) => (
+            <Select
+              value={rescheduleSlotId}
+              label="اسلات مقصد"
+              inputProps={{ "aria-label": "اسلات مقصد" }}
+              onChange={(e) => setRescheduleSlotId(e.target.value)}
+            >
+              {rescheduleSlots.map((s) => (
                 <MenuItem key={s.slot_id} value={s.slot_id}>
-                  {new Date(s.display_starts_at).toLocaleTimeString("fa-IR")} (ظرفیت: {s.remaining_capacity})
+                  {new Date(s.display_starts_at).toLocaleTimeString("fa-IR")} (ظرفیت: {s.remaining_capacity}){slotLocationLabel(s) ? ` — ${slotLocationLabel(s)}` : ""}
                 </MenuItem>
               ))}
             </Select>
           </FormControl>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setOpenRescheduleDialog(false)}>انصراف</Button>
+          <Button
+            onClick={() => {
+              setOpenRescheduleDialog(false);
+              setRescheduleSlotId("");
+            }}
+          >
+            انصراف
+          </Button>
           <Button
             variant="contained"
             color="secondary"
             onClick={() => rescheduleMutation.mutate()}
-            disabled={!newSlotId || rescheduleMutation.isPending}
+            disabled={
+              !rescheduleSlotId ||
+              !selectedBooking?.service_type_key ||
+              rescheduleAvailabilityQ.isLoading ||
+              rescheduleMutation.isPending
+            }
           >
             تأیید جابه‌جایی
           </Button>
@@ -786,11 +910,13 @@ export default function DoctorCalendarPage() {
               <Select value={newServiceKey} label="نوع خدمت" onChange={(e) => setNewServiceKey(e.target.value)}>
                 {services.map((srv) => (
                   <MenuItem key={srv.service_type_key} value={srv.service_type_key}>
-                    {srv.title} ({srv.duration_minutes} دقیقه - {srv.price_amount_minor?.toLocaleString("fa-IR")} ریال)
+                    {srv.title} ({srv.duration_minutes ?? "—"} دقیقه - {srv.price_amount_minor == null ? "قیمت در دسترس نیست" : `${srv.price_amount_minor.toLocaleString("fa-IR")} ریال`})
                   </MenuItem>
                 ))}
                 {services.length === 0 && (
-                  <MenuItem value="in_person_visit">ویزیت حضوری (۳۰ دقیقه)</MenuItem>
+                  <MenuItem value="" disabled>
+                    خدمت مجاز در دسترس نیست
+                  </MenuItem>
                 )}
               </Select>
             </FormControl>
@@ -801,7 +927,7 @@ export default function DoctorCalendarPage() {
                 <MenuItem value="">بدون اسلات مشخص (رزرو دستی)</MenuItem>
                 {slots.map((s) => (
                   <MenuItem key={s.slot_id} value={s.slot_id}>
-                    {new Date(s.display_starts_at).toLocaleTimeString("fa-IR")}
+                    {new Date(s.display_starts_at).toLocaleTimeString("fa-IR")}{slotLocationLabel(s) ? ` — ${slotLocationLabel(s)}` : ""}
                   </MenuItem>
                 ))}
               </Select>
@@ -838,7 +964,13 @@ export default function DoctorCalendarPage() {
             variant="contained"
             color="primary"
             onClick={() => directBookingMutation.mutate()}
-            disabled={!newPatientId || directBookingMutation.isPending}
+            disabled={
+              !newPatientId ||
+              !newServiceKey ||
+              services.length === 0 ||
+              !services.some((srv) => srv.service_type_key === newServiceKey) ||
+              directBookingMutation.isPending
+            }
           >
             ثبت و تأیید نوبت
           </Button>

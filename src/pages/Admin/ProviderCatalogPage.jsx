@@ -6,7 +6,7 @@ import { listProviderCatalog, readProviderCatalog, createProviderCatalog, update
 
 const kinds = {
   specialty: "تخصص اصلی",
-  subspecialty: "فوق تخصص و فلوشیپ",
+  subspecialty: "فوق تخصص",
   qualification: "صلاحیت بالینی",
   practice_center: "مرکز فعالیت معتبر",
   declared_area: "حوزه فعالیت اظهارشده",
@@ -343,10 +343,10 @@ export default function ProviderCatalogPage() {
               inputProps={{ minLength: 3, maxLength: 500 }}
               helperText="مثال: سازمان نظام پزشکی، وزارت بهداشت درمان و آموزش پزشکی"
             />
-            <TextField id="catalog-state" label="وضعیت مدخل" select {...field("status")}>
+            <TextField id="catalog-state" label="وضعیت مرجع" select {...field("status")}>
               <MenuItem value="draft">پیش‌نویس</MenuItem>
               <MenuItem value="inactive">غیرفعال</MenuItem>
-              <MenuItem value="active">فعال و دارای اعتبار بالینی</MenuItem>
+              <MenuItem value="active">فعال با مرجع مستند</MenuItem>
             </TextField>
             <TextField
               id="catalog-reason"

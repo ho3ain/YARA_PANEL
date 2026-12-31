@@ -24,22 +24,28 @@ import { usePermission } from "../../auth/access";
 
 const STATUS_LABELS = {
   HELD: "رزرو موقت",
+  PENDING_CONFIRMATION: "در انتظار تأیید پزشک",
   CONFIRMED: "تأیید شده",
   IN_PROGRESS: "در حال انجام",
   COMPLETED: "تکمیل شده",
   CANCELLED: "لغو شده",
   EXPIRED: "منقضی شده",
   RESCHEDULED: "جابه‌جا شده",
+  REJECTED: "رد شده",
+  NO_SHOW: "عدم مراجعه بیمار",
 };
 
 const STATUS_COLORS = {
   HELD: "warning",
+  PENDING_CONFIRMATION: "info",
   CONFIRMED: "success",
   IN_PROGRESS: "info",
   COMPLETED: "default",
   CANCELLED: "error",
   EXPIRED: "default",
   RESCHEDULED: "secondary",
+  REJECTED: "error",
+  NO_SHOW: "default",
 };
 
 export default function BookingOperationsPage() {

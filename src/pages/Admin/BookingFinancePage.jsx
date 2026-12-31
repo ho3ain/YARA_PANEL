@@ -46,20 +46,26 @@ const PAYOUT_COLORS = {
 
 const TX_STATUS_LABELS = {
   CAPTURED: "موفق",
+  AUTHORIZED: "مجوز پرداخت",
   FAILED: "ناموفق",
   CANCELLED: "لغو شده",
   CREATED: "در انتظار پرداخت",
   PENDING: "در حال پردازش",
+  EXPIRED: "منقضی شده",
+  RECONCILIATION_REQUIRED: "نیازمند بازبینی",
   REFUNDED: "مسترد شده",
   PARTIALLY_REFUNDED: "استرداد جزئی",
 };
 
 const TX_STATUS_COLORS = {
   CAPTURED: "success",
+  AUTHORIZED: "info",
   FAILED: "error",
   CANCELLED: "default",
   CREATED: "warning",
   PENDING: "info",
+  EXPIRED: "default",
+  RECONCILIATION_REQUIRED: "warning",
   REFUNDED: "secondary",
   PARTIALLY_REFUNDED: "secondary",
 };

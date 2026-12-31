@@ -1,65 +1,87 @@
-import api from "./client";
+import { ENDPOINTS } from "./endpoints";
+import { request } from "./http";
+
 
 export async function listProfessions() {
-  return api.get("/provider/governance/professions");
+  return request(ENDPOINTS.serviceEcosystem.professions);
 }
 
 export async function listInterventions() {
-  return api.get("/service-ecosystem/interventions");
+  return request(ENDPOINTS.serviceEcosystem.interventions);
 }
 
 export async function upsertIntervention(payload) {
-  return api.post("/service-ecosystem/interventions", payload);
+  return request(ENDPOINTS.serviceEcosystem.upsertIntervention, { data: payload });
 }
 
 export async function listServiceInterventions(serviceTypeId) {
-  return api.get(`/service-ecosystem/services/${serviceTypeId}/interventions`);
+  return request(ENDPOINTS.serviceEcosystem.serviceInterventions, {
+    params: { id: serviceTypeId },
+  });
 }
 
 export async function linkServiceIntervention(payload) {
-  return api.post("/service-ecosystem/services/interventions/link", payload);
+  return request(ENDPOINTS.serviceEcosystem.linkServiceIntervention, { data: payload });
 }
 
 export async function unlinkServiceIntervention(serviceTypeId, interventionId) {
-  return api.delete(`/service-ecosystem/services/${serviceTypeId}/interventions/${interventionId}`);
+  return request(ENDPOINTS.serviceEcosystem.unlinkServiceIntervention, {
+    params: { serviceTypeId, interventionId },
+  });
 }
 
 export async function listServiceDeliveryModes(serviceTypeId) {
-  return api.get(`/service-ecosystem/services/${serviceTypeId}/delivery-modes`);
+  return request(ENDPOINTS.serviceEcosystem.serviceDeliveryModes, {
+    params: { id: serviceTypeId },
+  });
 }
 
 export async function upsertServiceDeliveryMode(payload) {
-  return api.post("/service-ecosystem/services/delivery-modes", payload);
+  return request(ENDPOINTS.serviceEcosystem.upsertServiceDeliveryMode, { data: payload });
 }
 
 export async function listServiceTopics(serviceTypeId) {
-  return api.get(`/service-ecosystem/services/${serviceTypeId}/topics`);
+  return request(ENDPOINTS.serviceEcosystem.serviceTopics, {
+    params: { id: serviceTypeId },
+  });
 }
 
 export async function linkServiceTopic(payload) {
-  return api.post("/service-ecosystem/services/topics/link", payload);
+  return request(ENDPOINTS.serviceEcosystem.linkServiceTopic, { data: payload });
 }
 
 export async function unlinkServiceTopic(serviceTypeId, topicCode) {
-  return api.delete(`/service-ecosystem/services/${serviceTypeId}/topics/${topicCode}`);
+  return request(ENDPOINTS.serviceEcosystem.unlinkServiceTopic, {
+    params: { serviceTypeId, topicCode },
+  });
 }
 
 export async function getServiceFullEcosystem(serviceTypeId) {
-  return api.get(`/service-ecosystem/services/${serviceTypeId}/full-summary`);
+  return request(ENDPOINTS.serviceEcosystem.serviceFullEcosystem, {
+    params: { id: serviceTypeId },
+  });
 }
 
 export async function verifyProviderLicense(licenseId, payload) {
-  return api.patch(`/provider/governance/licenses/${licenseId}/verify`, payload);
+  return request(ENDPOINTS.serviceEcosystem.verifyProviderLicense, {
+    params: { id: licenseId },
+    data: payload,
+  });
 }
 
 export async function verifyProviderQualification(qualificationId, payload) {
-  return api.patch(`/provider/governance/qualifications/${qualificationId}/verify`, payload);
+  return request(ENDPOINTS.serviceEcosystem.verifyProviderQualification, {
+    params: { id: qualificationId },
+    data: payload,
+  });
 }
 
 export async function authorizeProviderScope(payload) {
-  return api.post("/provider/governance/scopes/authorize", payload);
+  return request(ENDPOINTS.serviceEcosystem.authorizeProviderScope, { data: payload });
 }
 
 export async function getProviderCredentials(userId) {
-  return api.get(`/provider/governance/providers/${userId}/credentials`);
+  return request(ENDPOINTS.serviceEcosystem.providerCredentials, {
+    params: { userId },
+  });
 }

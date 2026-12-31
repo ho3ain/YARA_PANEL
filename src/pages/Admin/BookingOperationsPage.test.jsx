@@ -58,6 +58,22 @@ test("renders booking operations list with status chips", async () => {
   });
 });
 
+test("renders pending, rejected, and no-show lifecycle chips", async () => {
+  bookingApi.listOpsBookings.mockResolvedValue({
+    items: [
+      { booking_id: "bk-pending", booking_number: "BK-PENDING", status: "PENDING_CONFIRMATION" },
+      { booking_id: "bk-rejected", booking_number: "BK-REJECTED", status: "REJECTED" },
+      { booking_id: "bk-no-show", booking_number: "BK-NO-SHOW", status: "NO_SHOW" },
+    ],
+    total: 3,
+  });
+  renderWithAuth(<BookingOperationsPage />, { user: ADMIN_USER });
+
+  expect(await screen.findByText("در انتظار تأیید پزشک")).toBeInTheDocument();
+  expect(screen.getByText("رد شده")).toBeInTheDocument();
+  expect(screen.getByText("عدم مراجعه بیمار")).toBeInTheDocument();
+});
+
 test("shows empty state when no bookings", async () => {
   bookingApi.listOpsBookings.mockResolvedValue({ items: [], total: 0 });
   renderWithAuth(<BookingOperationsPage />, { user: ADMIN_USER });

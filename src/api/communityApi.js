@@ -36,26 +36,6 @@ export const communityApi = {
       data,
     }),
 
-  // ── Author Policies ────────────────────────────────────────────────
-  listAuthorPolicies: () =>
-    request(ENDPOINTS.community.authorPolicies),
-
-  updateAuthorPolicy: (userId, data) =>
-    request(ENDPOINTS.community.updateAuthorPolicy, {
-      params: { userId },
-      data,
-    }),
-
-  // ── Scientific Reviewers ───────────────────────────────────────────
-  listReviewers: () =>
-    request(ENDPOINTS.community.reviewers),
-
-  updateReviewer: (userId, data) =>
-    request(ENDPOINTS.community.updateReviewer, {
-      params: { userId },
-      data,
-    }),
-
   // ── Reports & Content Moderation ───────────────────────────────────
   listAllReports: (params) =>
     request(ENDPOINTS.community.reports, { query: params }),

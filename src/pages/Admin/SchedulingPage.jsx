@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Box,
@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { bookingApi } from "../../api/bookingApi";
 import { normalizeApiError } from "../../api/http";
+import { normalizeProviderServices } from "../../utils/providerServices";
 
 /**
  * Phase 4 scheduling ops: real bookable availability per provider,
@@ -29,30 +30,47 @@ export default function SchedulingPage() {
   const [providerId, setProviderId] = useState("");
   const [feedback, setFeedback] = useState(null);
   const [days, setDays] = useState(14);
+  const [serviceTypeKey, setServiceTypeKey] = useState("");
   const [exceptionsText, setExceptionsText] = useState("");
 
-  const availabilityQ = useQuery({
-    queryKey: ["booking", "availability", providerId],
-    queryFn: () =>
-      bookingApi.listAvailability(providerId, {
-        service_type_key: "text_consultation",
-      }),
+  const servicesQ = useQuery({
+    queryKey: ["booking", "services", providerId],
+    queryFn: () => bookingApi.getProviderServices(providerId),
     enabled: Boolean(providerId),
+  });
+  const approvedServices = useMemo(
+    () => normalizeProviderServices(servicesQ.data),
+    [servicesQ.data],
+  );
+
+  useEffect(() => {
+    setServiceTypeKey("");
+  }, [providerId]);
+
+  const availabilityQ = useQuery({
+    queryKey: ["booking", "availability", providerId, serviceTypeKey],
+    queryFn: () =>
+      bookingApi.listAvailability(providerId, { service_type_key: serviceTypeKey }),
+    enabled: Boolean(providerId && serviceTypeKey),
   });
 
   const generateMutation = useMutation({
-    mutationFn: () =>
-      bookingApi.generateSlots(providerId, {
+    mutationFn: () => {
+      if (!approvedServices.some((service) => service.key === serviceTypeKey)) {
+        throw new Error("SERVICE_TYPE_REQUIRED");
+      }
+      return bookingApi.generateSlots(providerId, {
         days: Number(days) || 14,
-        service_type_key: "text_consultation",
-      }),
+        service_type_key: serviceTypeKey,
+      });
+    },
     onSuccess: (res) => {
       setFeedback({
         severity: "success",
         message: `تولید شد: ${res?.generated ?? 0} اسلات`,
       });
       queryClient.invalidateQueries({
-        queryKey: ["booking", "availability", providerId],
+        queryKey: ["booking", "availability", providerId, serviceTypeKey],
       });
     },
     onError: (err) =>
@@ -118,10 +136,31 @@ export default function SchedulingPage() {
           onChange={(e) => setDays(e.target.value)}
           sx={{ width: 140 }}
         />
+        <TextField
+          select
+          label="نوع خدمت"
+          value={serviceTypeKey}
+          onChange={(e) => setServiceTypeKey(e.target.value)}
+          disabled={servicesQ.isLoading || approvedServices.length === 0}
+          sx={{ minWidth: 220 }}
+          SelectProps={{ native: true }}
+        >
+          <option value="">انتخاب خدمت تأییدشده</option>
+          {approvedServices.map((service) => (
+            <option key={service.service_type_id ?? service.key} value={service.key}>
+              {service.name ?? service.key}
+            </option>
+          ))}
+        </TextField>
+        {servicesQ.isError ? (
+          <Alert severity="error">
+            {normalizeApiError(servicesQ.error).message}
+          </Alert>
+        ) : null}
         <Button
           variant="contained"
           onClick={() => generateMutation.mutate()}
-          disabled={!providerId || generateMutation.isPending}
+          disabled={!providerId || !approvedServices.some((service) => service.key === serviceTypeKey) || generateMutation.isPending}
         >
           تولید اسلات
         </Button>
@@ -165,6 +204,7 @@ export default function SchedulingPage() {
                   <TableCell>ظرفیت کل</TableCell>
                   <TableCell>رزروشده</TableCell>
                   <TableCell>باقی‌مانده</TableCell>
+                  <TableCell>محل خدمت</TableCell>
                   <TableCell>منطقه زمانی</TableCell>
                 </TableRow>
               </TableHead>
@@ -180,12 +220,13 @@ export default function SchedulingPage() {
                     <TableCell>{s.capacity_total}</TableCell>
                     <TableCell>{s.capacity_reserved}</TableCell>
                     <TableCell>{s.remaining_capacity}</TableCell>
+                    <TableCell>{s.location_title || s.location_address || "—"}</TableCell>
                     <TableCell>{s.display_timezone}</TableCell>
                   </TableRow>
                 ))}
                 {slots.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6}>اسلات آزادی یافت نشد</TableCell>
+                    <TableCell colSpan={7}>اسلات آزادی یافت نشد</TableCell>
                   </TableRow>
                 ) : null}
               </TableBody>

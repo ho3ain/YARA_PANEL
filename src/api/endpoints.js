@@ -762,6 +762,25 @@ export const ENDPOINTS = {
     createJourney: { method: "POST", path: "/consultation/journeys" },
   },
 
+  serviceEcosystem: {
+    professions: { method: "GET", path: "/provider/governance/professions" },
+    interventions: { method: "GET", path: "/service-ecosystem/interventions" },
+    upsertIntervention: { method: "POST", path: "/service-ecosystem/interventions" },
+    serviceInterventions: { method: "GET", path: "/service-ecosystem/services/{id}/interventions" },
+    linkServiceIntervention: { method: "POST", path: "/service-ecosystem/services/interventions/link" },
+    unlinkServiceIntervention: { method: "DELETE", path: "/service-ecosystem/services/{serviceTypeId}/interventions/{interventionId}" },
+    serviceDeliveryModes: { method: "GET", path: "/service-ecosystem/services/{id}/delivery-modes" },
+    upsertServiceDeliveryMode: { method: "POST", path: "/service-ecosystem/services/delivery-modes" },
+    serviceTopics: { method: "GET", path: "/service-ecosystem/services/{id}/topics" },
+    linkServiceTopic: { method: "POST", path: "/service-ecosystem/services/topics/link" },
+    unlinkServiceTopic: { method: "DELETE", path: "/service-ecosystem/services/{serviceTypeId}/topics/{topicCode}" },
+    serviceFullEcosystem: { method: "GET", path: "/service-ecosystem/services/{id}/full-summary" },
+    verifyProviderLicense: { method: "PATCH", path: "/provider/governance/licenses/{id}/verify" },
+    verifyProviderQualification: { method: "PATCH", path: "/provider/governance/qualifications/{id}/verify" },
+    authorizeProviderScope: { method: "POST", path: "/provider/governance/scopes/authorize" },
+    providerCredentials: { method: "GET", path: "/provider/governance/providers/{userId}/credentials" },
+  },
+
   /** Phase 6: Care Community Foundation & Contents Engine */
   community: {
     applications: { method: "GET", path: "/admin/community/applications" },
@@ -783,10 +802,6 @@ export const ENDPOINTS = {
     postRevisions: { method: "GET", path: "/community/posts/{postId}/revisions" },
     pendingPosts: { method: "GET", path: "/admin/community/pending-posts" },
     reviewPost: { method: "POST", path: "/admin/community/posts/{postId}/review" },
-    authorPolicies: { method: "GET", path: "/admin/community/author-policies" },
-    updateAuthorPolicy: { method: "PATCH", path: "/admin/community/author-policies/{userId}" },
-    reviewers: { method: "GET", path: "/admin/community/reviewers" },
-    updateReviewer: { method: "PATCH", path: "/admin/community/reviewers/{userId}" },
     feedOverview: { method: "GET", path: "/admin/community/feed/overview" },
     publishers: { method: "GET", path: "/admin/community/publishers" },
     decidePublisher: { method: "POST", path: "/admin/community/publishers/{userId}/decision" },

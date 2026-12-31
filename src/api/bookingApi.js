@@ -1,5 +1,5 @@
 import { ENDPOINTS } from "./endpoints";
-import { request } from "./http";
+import { request, serializeQuery } from "./http";
 
 const unwrap = (res) => res?.data ?? res;
 
@@ -165,11 +165,20 @@ export const bookingApi = {
 
   // ── Ops ─────────────────────────────────────────────────────────────
   listOpsBookings: (query) =>
-    request(ENDPOINTS.booking.opsBookings, { query }).then(unwrap),
+    request(ENDPOINTS.booking.opsBookings, {
+      query,
+      paramsSerializer: serializeQuery,
+    }).then(unwrap),
   listOpsTransactions: (query) =>
-    request(ENDPOINTS.booking.opsTransactions, { query }).then(unwrap),
+    request(ENDPOINTS.booking.opsTransactions, {
+      query,
+      paramsSerializer: serializeQuery,
+    }).then(unwrap),
   listOpsPayouts: (query) =>
-    request(ENDPOINTS.booking.opsPayouts, { query }).then(unwrap),
+    request(ENDPOINTS.booking.opsPayouts, {
+      query,
+      paramsSerializer: serializeQuery,
+    }).then(unwrap),
   processPayout: (payoutId) =>
     request(ENDPOINTS.booking.processPayout, {
       params: { payoutId },
@@ -186,7 +195,10 @@ export const bookingApi = {
       data,
     }).then(unwrap),
   listCommissions: (query) =>
-    request(ENDPOINTS.booking.opsCommissions, { query }).then(unwrap),
+    request(ENDPOINTS.booking.opsCommissions, {
+      query,
+      paramsSerializer: serializeQuery,
+    }).then(unwrap),
   listPolicies: (kind) =>
     request(ENDPOINTS.booking.listPolicies, { params: { kind } }).then(unwrap),
   createPolicyVersion: (kind, data) =>

@@ -60,9 +60,15 @@ export const ENDPOINTS = {
     document: { method: "GET", path: "/admin/provider-reviews/documents/{id}" },
   },
   auth: {
+    // The Panel has its own audience-checked auth flow. Keep the original
+    // routes declared for the mobile contract and for backwards compatibility,
+    // but authApi/client below consume only the Panel routes.
     login: { method: "POST", path: "/auth/login" },
     refresh: { method: "POST", path: "/auth/refresh" },
     me: { method: "GET", path: "/auth/me" },
+    panelLogin: { method: "POST", path: "/auth/panel/login" },
+    panelRefresh: { method: "POST", path: "/auth/panel/refresh" },
+    panelMe: { method: "GET", path: "/auth/panel/me" },
     logout: { method: "POST", path: "/auth/logout" },
     passwordChange: { method: "POST", path: "/auth/password/change" },
     passwordReset: { method: "POST", path: "/auth/password/reset" },

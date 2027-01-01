@@ -48,6 +48,22 @@ describe("describeAuthError — login", () => {
     expect(res).toMatchObject({ field: null, message: AUTH_MESSAGES.accountSuspended });
   });
 
+  it("maps a Panel role denial to a specific Persian message without rendering server text", () => {
+    const res = describeAuthError(
+      envelope({
+        code: "AUTH.PANEL_ROLE_NOT_ALLOWED",
+        status: 403,
+        message: "This account is not allowed to access the operations panel",
+      }),
+      "login",
+    );
+    expect(res).toMatchObject({
+      field: null,
+      message: AUTH_MESSAGES.panelRoleNotAllowed,
+    });
+    expect(res.message).not.toContain("operations panel");
+  });
+
   it("maps 429, 500 and network failures distinctly", () => {
     expect(describeAuthError(envelope({ status: 429 }), "login").message)
       .toBe(AUTH_MESSAGES.rateLimited);

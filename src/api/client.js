@@ -2,6 +2,8 @@ import axios from "axios";
 
 import { captureApiError } from "./diagnostics";
 import { API_URL } from "../config/env";
+import { clearSessionCache } from "../app/queryClient";
+import { ENDPOINTS } from "./endpoints";
 
 /**
  * The ONE API client of the Operations Panel (OPS-022).
@@ -22,6 +24,8 @@ const REQUEST_TIMEOUT_MS = 15000;
 export const AUTH_PATHS = new Set([
   "/auth/login",
   "/auth/refresh",
+  "/auth/panel/login",
+  "/auth/panel/refresh",
   "/auth/register/patient",
   "/auth/register/pharmacist",
   "/auth/logout",
@@ -60,6 +64,9 @@ export function accountSuspended() {
 let redirectingToLogin = false;
 export function sessionExpired() {
   clearSessionTokens();
+  // A refresh failure is also a session boundary: cached business data must
+  // not survive into the next account after the redirect to /login.
+  clearSessionCache();
   if (!redirectingToLogin) {
     redirectingToLogin = true;
     window.location.assign("/login");
@@ -82,7 +89,7 @@ export function normalizeApiError(error) {
   const correlationHeader = error?.response?.headers?.["x-request-id"];
 
   return {
-    code: data?.code ?? null,
+    code: data?.code ?? data?.error_code ?? null,
     status: error?.response?.status ?? null,
     message: data?.message ?? error?.message ?? "خطای ناشناخته",
     details: data?.details ?? undefined,
@@ -122,10 +129,13 @@ function createApiClient() {
     const { refreshToken } = readSessionTokens();
     if (!refreshToken) return null;
 
-    // Same instance so retries share the base config; the response
-    // interceptor skips its own refresh logic for /auth/* paths, so this
-    // cannot recurse.
-    const res = await api.post("/auth/refresh", { refresh_token: refreshToken });
+    // Use the Panel audience explicitly. The response interceptor skips
+    // refresh for AUTH_PATHS, so this cannot recurse; the backend also checks
+    // the current DB role before rotating the token.
+    const panelRefreshEndpoint = ENDPOINTS.auth.panelRefresh;
+    const res = await api.post(panelRefreshEndpoint.path, {
+      refresh_token: refreshToken,
+    });
 
     const next = res.data?.access_token
       ? { access_token: res.data.access_token, refresh_token: res.data.refresh_token }

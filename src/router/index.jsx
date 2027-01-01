@@ -661,7 +661,6 @@ export default function AppRouter() {
             element={
               <RequireRole roles={WORKSPACE_BY_KEY.doctor.roles}>
                 <RequirePermission
-                  workspaceKey="doctor"
                   codes={["doctor.conversation.read"]}
                 >
                   <DoctorThreadPage />
@@ -674,7 +673,6 @@ export default function AppRouter() {
             element={
               <RequireRole roles={WORKSPACE_BY_KEY.doctor.roles}>
                 <RequirePermission
-                  workspaceKey="doctor"
                   codes={["doctor.conversation.read"]}
                 >
                   <DoctorMessagesPage />
@@ -687,7 +685,6 @@ export default function AppRouter() {
             element={
               <RequireRole roles={WORKSPACE_BY_KEY.doctor.roles}>
                 <RequirePermission
-                  workspaceKey="doctor"
                   codes={["doctor.patients.view"]}
                 >
                   <DoctorPatientOverviewPage />
@@ -700,7 +697,6 @@ export default function AppRouter() {
             element={
               <RequireRole roles={WORKSPACE_BY_KEY.doctor.roles}>
                 <RequirePermission
-                  workspaceKey="doctor"
                   codes={["doctor.patients.view"]}
                 >
                   <DoctorPatientsPage />

@@ -12,6 +12,7 @@ import api, {
   normalizeApiError,
 } from "../client";
 import { ENDPOINTS } from "../endpoints";
+import { queryClient } from "../../app/queryClient";
 
 let transport;
 const originalLocation = window.location;
@@ -40,7 +41,7 @@ describe("API client (session + refresh contract)", () => {
     localStorage.setItem("access_token", "tok-1");
     transport.mockResolvedValue({ status: 200, data: {} });
 
-    await api.get(ENDPOINTS.auth.me.path);
+    await api.get(ENDPOINTS.auth.panelMe.path);
 
     const config = transport.mock.calls[0][0];
     expect(config.headers.Authorization).toBe("Bearer tok-1");
@@ -52,7 +53,7 @@ describe("API client (session + refresh contract)", () => {
     localStorage.setItem("refresh_token", "refresh-1");
 
     transport.mockImplementation(async (config) => {
-      if (config.url === "/auth/refresh") {
+      if (config.url === "/auth/panel/refresh") {
         return {
           status: 200,
           data: { access_token: "new-access", refresh_token: "new-refresh" },
@@ -73,7 +74,7 @@ describe("API client (session + refresh contract)", () => {
     expect(localStorage.getItem("access_token")).toBe("new-access");
     expect(localStorage.getItem("refresh_token")).toBe("new-refresh");
     const refreshCalls = transport.mock.calls.filter(
-      ([c]) => c.url === "/auth/refresh",
+      ([c]) => c.url === "/auth/panel/refresh",
     );
     expect(refreshCalls).toHaveLength(1);
   });
@@ -83,7 +84,7 @@ describe("API client (session + refresh contract)", () => {
     localStorage.setItem("refresh_token", "refresh-1");
 
     transport.mockImplementation(async (config) => {
-      if (config.url === "/auth/refresh") {
+      if (config.url === "/auth/panel/refresh") {
         return { status: 200, data: { access_token: "new-access" } };
       }
       if (config.headers.Authorization !== "Bearer new-access") {
@@ -102,7 +103,7 @@ describe("API client (session + refresh contract)", () => {
     ]);
 
     const refreshCalls = transport.mock.calls.filter(
-      ([c]) => c.url === "/auth/refresh",
+      ([c]) => c.url === "/auth/panel/refresh",
     );
     expect(refreshCalls).toHaveLength(1);
   });
@@ -112,7 +113,7 @@ describe("API client (session + refresh contract)", () => {
     localStorage.setItem("refresh_token", "dead");
 
     transport.mockImplementation(async (config) => {
-      if (config.url === "/auth/refresh") {
+      if (config.url === "/auth/panel/refresh") {
         throw Object.assign(new Error("401"), {
           config,
           response: { status: 401, data: { code: "UNAUTHORIZED" } },
@@ -137,7 +138,7 @@ describe("API client (session + refresh contract)", () => {
     localStorage.setItem("refresh_token", "refresh-1");
 
     transport.mockImplementation(async (config) => {
-      if (config.url === "/auth/refresh") {
+      if (config.url === "/auth/panel/refresh") {
         return { status: 200, data: { access_token: "still-bad" } };
       }
       throw Object.assign(new Error("401"), {
@@ -154,15 +155,43 @@ describe("API client (session + refresh contract)", () => {
     );
     // original + exactly one retry — never a third attempt
     expect(dataCalls).toHaveLength(2);
-    const refreshCalls = transport.mock.calls.filter(([c]) => c.url === "/auth/refresh");
+    const refreshCalls = transport.mock.calls.filter(([c]) => c.url === "/auth/panel/refresh");
     expect(refreshCalls).toHaveLength(1);
     expect(window.location.assign).toHaveBeenCalledWith("/login");
+  });
+
+  it("Panel role denial stays a plain 403 and never starts a refresh loop", async () => {
+    transport.mockImplementation(async (config) => {
+      throw Object.assign(new Error("403"), {
+        config,
+        response: {
+          status: 403,
+          data: {
+            code: "AUTH.PANEL_ROLE_NOT_ALLOWED",
+            message: "Not allowed for this Panel audience",
+          },
+        },
+      });
+    });
+
+    const error = await api
+      .post(ENDPOINTS.auth.panelLogin.path, {})
+      .catch((e) => e);
+
+    expect(error).toMatchObject({
+      code: "AUTH.PANEL_ROLE_NOT_ALLOWED",
+      status: 403,
+    });
+    expect(
+      transport.mock.calls.filter(([c]) => c.url === ENDPOINTS.auth.panelRefresh.path),
+    ).toHaveLength(0);
+    expect(window.location.assign).not.toHaveBeenCalled();
   });
 
   it("login itself never triggers the refresh flow (401 → plain rejection)", async () => {
     transport.mockImplementation(async () => {
       throw Object.assign(new Error("401"), {
-        config: { url: "/auth/login", headers: {} },
+        config: { url: "/auth/panel/login", headers: {} },
         response: {
           status: 401,
           data: { code: "INVALID_CREDENTIALS", message: "Invalid email or password" },
@@ -170,18 +199,22 @@ describe("API client (session + refresh contract)", () => {
       });
     });
 
-    const error = await api.post("/auth/login", {}).catch((e) => e);
+    const error = await api.post("/auth/panel/login", {}).catch((e) => e);
 
     expect(error.code).toBe("INVALID_CREDENTIALS");
     expect(error.message).toBe("Invalid email or password");
-    const refreshCalls = transport.mock.calls.filter(([c]) => c.url === "/auth/refresh");
+    const refreshCalls = transport.mock.calls.filter(([c]) => c.url === "/auth/panel/refresh");
     expect(refreshCalls).toHaveLength(0);
     expect(window.location.assign).not.toHaveBeenCalled();
   });
 
-  it("sessionExpired is idempotent (one redirect regardless of callers)", () => {
+  it("sessionExpired is idempotent and clears cached account data", () => {
+    queryClient.setQueryData(["private-account-data"], { secret: true });
+
     sessionExpired();
     sessionExpired();
+
+    expect(queryClient.getQueryData(["private-account-data"])).toBeUndefined();
     expect(window.location.assign).toHaveBeenCalledTimes(1);
   });
 

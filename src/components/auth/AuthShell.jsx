@@ -23,6 +23,7 @@ export default function AuthShell({ panelTitle, panelText, formTitle, children, 
       <Paper
         elevation={0}
         sx={{
+          position: "relative",
           width: "100%",
           maxWidth: 1024,
           display: "grid",
@@ -33,8 +34,43 @@ export default function AuthShell({ panelTitle, panelText, formTitle, children, 
           borderRadius: "24px",
         }}
       >
+        {/* Decorative only: a quiet wordmark, not an interactive brand asset.
+            The existing public PNGs are a generic React atom placeholder, so
+            they are intentionally not presented as the Yara identity. */}
+        <Box
+          aria-hidden="true"
+          sx={{
+            position: "absolute",
+            inset: 0,
+            display: "grid",
+            placeItems: "center",
+            overflow: "hidden",
+            pointerEvents: "none",
+            zIndex: 0,
+          }}
+        >
+          <Typography
+            component="span"
+            sx={{
+              color: (t) => (t.palette.mode === "dark" ? "primary.light" : "primary.main"),
+              fontSize: { xs: 72, md: 128 },
+              fontWeight: 900,
+              letterSpacing: "0.16em",
+              lineHeight: 1,
+              opacity: 0.055,
+              transform: "rotate(-12deg)",
+              userSelect: "none",
+              whiteSpace: "nowrap",
+            }}
+          >
+            YARA
+          </Typography>
+        </Box>
+
         <Box
           sx={{
+            position: "relative",
+            zIndex: 1,
             display: { xs: "none", md: "flex" },
             flexDirection: "column",
             justifyContent: "center",
@@ -53,7 +89,16 @@ export default function AuthShell({ panelTitle, panelText, formTitle, children, 
           </Typography>
         </Box>
 
-        <Box sx={{ p: { xs: 3, sm: 5, md: 6 }, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+        <Box
+          sx={{
+            position: "relative",
+            zIndex: 1,
+            p: { xs: 3, sm: 5, md: 6 },
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+          }}
+        >
           <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 1 }}>
             <ThemeModeToggle />
           </Box>

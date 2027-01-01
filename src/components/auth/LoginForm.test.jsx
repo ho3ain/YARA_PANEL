@@ -182,6 +182,21 @@ describe("LoginForm", () => {
     expect(await screen.findByText(AUTH_MESSAGES.accountSuspended)).toBeInTheDocument();
   });
 
+  it("shows the dedicated Persian Panel role denial without raw server text", async () => {
+    login.mockRejectedValueOnce({
+      code: "AUTH.PANEL_ROLE_NOT_ALLOWED",
+      status: 403,
+      message: "This account is not allowed to access the operations panel",
+      raw: {},
+    });
+    renderDoor();
+
+    await fillAndSubmit("patient@yara.example", "secret-1");
+
+    expect(await screen.findByText(AUTH_MESSAGES.panelRoleNotAllowed)).toBeInTheDocument();
+    expect(screen.queryByText(/operations panel/)).not.toBeInTheDocument();
+  });
+
   it("maps 429, 500 and network failures to their own honest Persian messages", async () => {
     renderDoor();
 

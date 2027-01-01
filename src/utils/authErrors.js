@@ -30,6 +30,8 @@ export const AUTH_MESSAGES = {
   networkError:
     "ارتباط با سرور برقرار نشد. اتصال اینترنت یا وضعیت سرور را بررسی کنید.",
   forbidden: "شما اجازهٔ انجام این عمل را ندارید.",
+  panelRoleNotAllowed:
+    "این حساب برای ورود به پنل عملیات مجاز نیست. فقط حساب‌های کارکنان با فضای کاری معتبر می‌توانند وارد شوند.",
   invalidInput: "اطلاعات واردشده معتبر نیست. لطفاً ورودی‌ها را بررسی کنید.",
   registerFailed: "ثبت‌نام در حال حاضر با مشکل مواجه شده است. لطفاً دوباره تلاش کنید.",
 };
@@ -98,6 +100,9 @@ export function describeAuthError(error, context = "login") {
 
   if (status === 429) return reply(null, AUTH_MESSAGES.rateLimited);
   if (status >= 500) return reply(null, AUTH_MESSAGES.serverError);
+  if (code === "AUTH.PANEL_ROLE_NOT_ALLOWED" || code === "PANEL_ROLE_NOT_ALLOWED") {
+    return reply(null, AUTH_MESSAGES.panelRoleNotAllowed);
+  }
   if (status === 403) return reply(null, AUTH_MESSAGES.forbidden);
 
   if (status === 400) {
